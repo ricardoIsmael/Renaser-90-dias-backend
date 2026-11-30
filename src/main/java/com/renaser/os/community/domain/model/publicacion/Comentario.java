@@ -66,6 +66,15 @@ public final class Comentario {
         this.actualizadoEn = ahora;
     }
 
+    /** Spec 061: la moderación devuelve a la vista un comentario que se ocultó sola y que Administración desestimó. */
+    public void restaurar(Instant ahora) {
+        if (!oculto) {
+            throw new IllegalStateException("El comentario no esta oculto");
+        }
+        this.oculto = false;
+        this.actualizadoEn = ahora;
+    }
+
     private void requireNoOculto() {
         if (oculto) {
             throw new IllegalStateException("El comentario ya esta oculto");

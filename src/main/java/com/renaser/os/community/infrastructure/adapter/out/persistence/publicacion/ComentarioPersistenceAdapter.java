@@ -65,6 +65,23 @@ class ComentarioPersistenceAdapter implements LoadComentarioPort, SaveComentario
     }
 
     @Override
+    public Map<PublicacionId, Integer> contarDeVariasSin(Collection<PublicacionId> publicacionIds, Collection<UserId> autoresExcluidos) {
+        if (autoresExcluidos.isEmpty()) {
+            return contarDeVarias(publicacionIds);
+        }
+        if (publicacionIds.isEmpty()) {
+            return Map.of();
+        }
+        List<UUID> publicaciones = publicacionIds.stream().map(PublicacionId::value).toList();
+        List<UUID> excluidos = autoresExcluidos.stream().map(UserId::value).toList();
+        Map<PublicacionId, Integer> resultado = new HashMap<>();
+        for (Object[] fila : repository.contarPorPublicacionSinAutores(publicaciones, excluidos)) {
+            resultado.put(PublicacionId.of((UUID) fila[0]), ((Number) fila[1]).intValue());
+        }
+        return resultado;
+    }
+
+    @Override
     public Comentario save(Comentario comentario) {
         var guardado = repository.saveAndFlush(mapper.toEntity(comentario));
         return mapper.toDomain(guardado);

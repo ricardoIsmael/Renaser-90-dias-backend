@@ -17,13 +17,19 @@ public class RechazoConCodigoException extends RuntimeException {
     /** 404 con motivo: existe, pero no hay lo que se pide (una persona que no sigue su programa). Un 404 sin motivo sigue siendo {@code NoSuchElementException}. */
     public static final int NO_ENCONTRADO = 404;
 
+    /** 422 (spec 061): la petición está bien formada, pero el contenido no se acepta (lenguaje no permitido en la comunidad). */
+    public static final int CONTENIDO_RECHAZADO = 422;
+    /** 429 (spec 061): se pasó un tope de uso con motivo (las denuncias del día). */
+    public static final int DEMASIADOS_PEDIDOS = 429;
+
     private final int estado;
     private final String codigo;
 
     public RechazoConCodigoException(int estado, String codigo, String mensaje) {
         super(mensaje);
-        if (estado != SOLICITUD_INVALIDA && estado != CONFLICTO && estado != NO_ENCONTRADO) {
-            throw new IllegalArgumentException("Solo 400, 404 o 409: " + estado);
+        if (estado != SOLICITUD_INVALIDA && estado != CONFLICTO && estado != NO_ENCONTRADO && estado != CONTENIDO_RECHAZADO
+                && estado != DEMASIADOS_PEDIDOS) {
+            throw new IllegalArgumentException("Solo 400, 404, 409, 422 o 429: " + estado);
         }
         this.estado = estado;
         this.codigo = codigo;
@@ -39,6 +45,14 @@ public class RechazoConCodigoException extends RuntimeException {
 
     public static RechazoConCodigoException noEncontrado(String codigo, String mensaje) {
         return new RechazoConCodigoException(NO_ENCONTRADO, codigo, mensaje);
+    }
+
+    public static RechazoConCodigoException contenidoRechazado(String codigo, String mensaje) {
+        return new RechazoConCodigoException(CONTENIDO_RECHAZADO, codigo, mensaje);
+    }
+
+    public static RechazoConCodigoException demasiadosPedidos(String codigo, String mensaje) {
+        return new RechazoConCodigoException(DEMASIADOS_PEDIDOS, codigo, mensaje);
     }
 
     public int estado() {

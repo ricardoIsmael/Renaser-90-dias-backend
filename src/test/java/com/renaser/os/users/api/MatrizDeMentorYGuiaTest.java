@@ -49,6 +49,8 @@ class MatrizDeMentorYGuiaTest {
             Permission.MANAGE_WELCOME,
             Permission.MANAGE_PHASE_ANIMALS,
             Permission.MANAGE_RADAR_VISIBILITY,
+            // spec 061 FR-032: el mentor y la guía no atienden denuncias; el servicio lo vuelve a exigir mientras el cumplimiento esté en sombra
+            Permission.HANDLE_REPORTS,
             Permission.VIEW_ALL_SUPPORT_CHATS,
             Permission.MANAGE_RENASER_BOX,
             Permission.MANAGE_PAYMENTS,

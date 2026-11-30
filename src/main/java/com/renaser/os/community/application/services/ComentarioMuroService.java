@@ -13,6 +13,7 @@ import com.renaser.os.community.domain.model.publicacion.Comentario;
 import com.renaser.os.community.domain.model.publicacion.ComentarioId;
 import com.renaser.os.community.domain.model.publicacion.Publicacion;
 import com.renaser.os.community.domain.model.publicacion.PublicacionId;
+import com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.IdGenerator;
 import com.renaser.os.shared.domain.NotAuthorizedException;
@@ -22,6 +23,7 @@ import com.renaser.os.users.api.CuentasCerradasFinder;
 import com.renaser.os.users.api.UserRole;
 import com.renaser.os.users.api.UserStatus;
 import com.renaser.os.users.api.UserSummaryFinder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,12 +51,27 @@ public class ComentarioMuroService implements EscribirComentarioUseCase, EditarC
     private final SinCuentasCerradas sinCerradas;
     /** Spec 024: el comentario es de la formación de su publicación; quien no la ve no la lee, ni comenta, ni reacciona. */
     private final AlcanceDeFormacionFinder formaciones;
+    /** Spec 061: bloqueos y silencios, normas aceptadas y filtro de lenguaje. */
+    private final ModeracionDeParticipacionPort moderacion;
 
+    /** Sin moderación de Comunidad: el comportamiento de antes de la spec 061 (así siguen compilando las pruebas que arman el servicio a mano). */
     public ComentarioMuroService(LoadPublicacionPort loadPublicacionPort, LoadComentarioPort loadComentarioPort,
                                   SaveComentarioPort saveComentarioPort,
                                   ConsultarPerfilUsuarioPort consultarPerfilUsuarioPort,
                                   UserSummaryFinder userSummaryFinder, Clock clock, IdGenerator idGenerator,
                                   CuentasCerradasFinder cuentasCerradas, AlcanceDeFormacionFinder formaciones) {
+        this(loadPublicacionPort, loadComentarioPort, saveComentarioPort, consultarPerfilUsuarioPort, userSummaryFinder,
+                clock, idGenerator, cuentasCerradas, formaciones, ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    @Autowired
+    public ComentarioMuroService(LoadPublicacionPort loadPublicacionPort, LoadComentarioPort loadComentarioPort,
+                                  SaveComentarioPort saveComentarioPort,
+                                  ConsultarPerfilUsuarioPort consultarPerfilUsuarioPort,
+                                  UserSummaryFinder userSummaryFinder, Clock clock, IdGenerator idGenerator,
+                                  CuentasCerradasFinder cuentasCerradas, AlcanceDeFormacionFinder formaciones,
+                                  ModeracionDeParticipacionPort moderacion) {
+        this.moderacion = moderacion;
         this.formaciones = formaciones;
         this.sinCerradas = new SinCuentasCerradas(cuentasCerradas);
         this.loadPublicacionPort = loadPublicacionPort;
@@ -71,11 +88,14 @@ public class ComentarioMuroService implements EscribirComentarioUseCase, EditarC
     public EscribirComentarioUseCase.Resultado escribir(EscribirComentarioCommand command) {
         requireVisible(command.publicacionId(), command.autorId());
         requireActorHabilitado(command.autorId());
+        // Spec 061 (FR-030, FR-033): las normas aceptadas (si el interruptor está prendido) y el filtro de lenguaje.
+        moderacion.exigirNormasAceptadas(command.autorId());
+        moderacion.exigirTextoPermitido(command.texto());
         // La identidad entra por el puerto IdGenerator, no la sortea el agregado (CLAUDE.MD sec. 5.4.7).
         Comentario comentario = Comentario.escribir(ComentarioId.of(idGenerator.newId()), command.publicacionId(),
                 command.autorId(), command.texto(), clock.now());
         Comentario guardado = saveComentarioPort.save(comentario);
-        int cantidad = totalVisible(command.publicacionId());
+        int cantidad = totalVisible(command.publicacionId(), moderacion.ocultasEnElMuro(command.autorId()));
         return new EscribirComentarioUseCase.Resultado(aVista(guardado), cantidad);
     }
 
@@ -87,6 +107,7 @@ public class ComentarioMuroService implements EscribirComentarioUseCase, EditarC
         if (!comentario.autorId().equals(command.actorId())) {
             throw new NotAuthorizedException("No autorizado");
         }
+        moderacion.exigirTextoPermitido(command.texto());
         comentario.editar(command.texto(), clock.now());
         return aVista(saveComentarioPort.save(comentario));
     }
@@ -102,7 +123,7 @@ public class ComentarioMuroService implements EscribirComentarioUseCase, EditarC
         }
         comentario.ocultar(clock.now());
         saveComentarioPort.save(comentario);
-        return new OcultarComentarioUseCase.Resultado(totalVisible(comentario.publicacionId()));
+        return new OcultarComentarioUseCase.Resultado(totalVisible(comentario.publicacionId(), moderacion.ocultasEnElMuro(command.actorId())));
     }
 
     @Override
@@ -111,11 +132,15 @@ public class ComentarioMuroService implements EscribirComentarioUseCase, EditarC
         List<Comentario> filas = loadComentarioPort.pagina(publicacionId, cursor, TAMANO_PAGINA);
         boolean hayMas = filas.size() > TAMANO_PAGINA;
         List<Comentario> cruda = hayMas ? filas.subList(0, TAMANO_PAGINA) : filas;
-        int total = totalVisible(publicacionId);
+        int total = totalVisible(publicacionId, moderacion.ocultasEnElMuro(actorId));
         // El cursor sale de la página CRUDA (D-243): la siguiente arranca donde terminó esta aunque su
         // último comentario sea de una cuenta cerrada y no se muestre. Ver `PublicacionMuroService.feed`.
         Instant siguiente = hayMas ? cruda.get(cruda.size() - 1).creadoEn() : null;
-        List<Comentario> pagina = sinCerradas.de(cruda, Comentario::autorId);
+        // Spec 061 (FR-021): sin los comentarios de quienes quien mira bloqueó o silenció; el cursor ya salió de la página cruda.
+        Set<UserId> ocultas = moderacion.ocultasEnElMuro(actorId);
+        Set<java.util.UUID> denunciados = moderacion.denunciadosPor(actorId);
+        List<Comentario> pagina = sinCerradas.de(cruda, Comentario::autorId).stream()
+                .filter(comentario -> !ocultas.contains(comentario.autorId()) && !denunciados.contains(comentario.id().value())).toList();
         // Los autores de toda la pagina en UNA consulta (V-6, D-180). Antes era una por comentario:
         // 30 comentarios, 30 consultas a `usuarios`.
         Map<UserId, PerfilUsuario> autores = consultarPerfilUsuarioPort.porIds(
@@ -125,12 +150,12 @@ public class ComentarioMuroService implements EscribirComentarioUseCase, EditarC
                 siguiente, total);
     }
 
-    /** Comentarios visibles sin los de cuentas cerradas (D-243): el número y la lista dicen lo mismo. */
-    private int totalVisible(PublicacionId publicacionId) {
+    /** Comentarios visibles sin los de cuentas cerradas (D-243) ni los de quienes quien mira bloqueó o silenció (spec 061): el número y la lista dicen lo mismo. */
+    private int totalVisible(PublicacionId publicacionId, Set<UserId> ocultasParaQuienMira) {
         Map<UserId, Integer> porAutor = loadComentarioPort.contarPorAutor(publicacionId);
         Set<UserId> cerradas = sinCerradas.cerradasEntre(List.copyOf(porAutor.keySet()), autor -> autor);
         return porAutor.entrySet().stream()
-                .filter(e -> !cerradas.contains(e.getKey()))
+                .filter(e -> !cerradas.contains(e.getKey()) && !ocultasParaQuienMira.contains(e.getKey()))
                 .mapToInt(Map.Entry::getValue)
                 .sum();
     }
