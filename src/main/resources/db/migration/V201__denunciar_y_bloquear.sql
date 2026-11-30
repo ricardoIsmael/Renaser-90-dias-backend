@@ -11,7 +11,7 @@
 --  · `aceptaciones_de_normas`: quién aceptó qué versión de las normas.
 --
 -- Por qué texto con CHECK y no tipos enum de Postgres: los valores de una lista cerrada que el dueño todavía puede ajustar (motivos, acciones) cambian con un
--- CHECK nuevo, sin el `ALTER TYPE ... ADD VALUE` que obliga a una migración aparte (V109, V154, V166, V200). Los umbrales (3 denuncias, 24 h, 20 al día), las
+-- CHECK nuevo, sin el `ALTER TYPE ... ADD VALUE` que obliga a una migración aparte (V109, V154, V166, V200). Los umbrales, los plazos, las
 -- normas y las palabras NO van en la base: son configuración (`renaser.moderacion.*`) y recursos, y cambian sin migración.
 --
 -- Borrado de cuenta: todas las llaves a `usuarios` son ON DELETE CASCADE (la persona denunciada o bloqueada, quien bloquea, quien acepta) o SET NULL (quien
