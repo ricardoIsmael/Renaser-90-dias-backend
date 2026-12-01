@@ -3,6 +3,7 @@ package com.renaser.os.rag.application.services;
 import com.renaser.os.rag.application.ports.in.espejosombra.GenerarInformeEspejoSombraUseCase;
 import com.renaser.os.rag.application.ports.in.espejosombra.ListarInformesEspejoSombraUseCase;
 import com.renaser.os.rag.application.ports.in.espejosombra.ObtenerInformeEspejoSombraUseCase;
+import com.renaser.os.rag.application.ports.out.espejosombra.AcompananteParaElEspejoPort;
 import com.renaser.os.rag.application.ports.out.espejosombra.LeerEntradasDiarioPort;
 import com.renaser.os.rag.application.ports.out.espejosombra.LeerEntradasDiarioPort.EntradaDiario;
 import com.renaser.os.rag.application.ports.out.espejosombra.LoadInformeEspejoSombraPort;
@@ -17,8 +18,6 @@ import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.IdGenerator;
 import com.renaser.os.shared.domain.NotAuthorizedException;
 import com.renaser.os.shared.domain.UserId;
-import com.renaser.os.users.api.ParticipacionPrograma;
-import com.renaser.os.users.api.ParticipacionProgramaFinder;
 import com.renaser.os.users.api.UserRole;
 import com.renaser.os.users.api.UserStatus;
 import com.renaser.os.users.api.UserSummary;
@@ -52,7 +51,7 @@ public class EspejoSombraService implements GenerarInformeEspejoSombraUseCase, O
     private final LeerEntradasDiarioPort leerEntradasPort;
     private final GenerarInsightSemanalPort generarInsightPort;
     private final UserSummaryFinder userSummaryFinder;
-    private final ParticipacionProgramaFinder participacionFinder;
+    private final AcompananteParaElEspejoPort acompanante;
     private final Clock clock;
     private final IdGenerator idGenerator;
 
@@ -61,14 +60,14 @@ public class EspejoSombraService implements GenerarInformeEspejoSombraUseCase, O
                                 LeerEntradasDiarioPort leerEntradasPort,
                                 GenerarInsightSemanalPort generarInsightPort,
                                 UserSummaryFinder userSummaryFinder,
-                                ParticipacionProgramaFinder participacionFinder,
+                                AcompananteParaElEspejoPort acompanante,
                                 Clock clock, IdGenerator idGenerator) {
         this.loadInformePort = loadInformePort;
         this.saveInformePort = saveInformePort;
         this.leerEntradasPort = leerEntradasPort;
         this.generarInsightPort = generarInsightPort;
         this.userSummaryFinder = userSummaryFinder;
-        this.participacionFinder = participacionFinder;
+        this.acompanante = acompanante;
         this.clock = clock;
         this.idGenerator = idGenerator;
     }
@@ -170,10 +169,15 @@ public class EspejoSombraService implements GenerarInformeEspejoSombraUseCase, O
     }
 
     /**
-     * El propio aprendiz, su mentor ASIGNADO (no cualquier mentor — mismo bug que se
+     * El propio aprendiz, el mentor o la guía que lo acompaña HOY (no cualquier mentor — mismo bug que se
      * corrigió en {@code support}, E-38), ADMIN o ALCHEMIST (D-47). Se resuelve la
      * visibilidad ANTES de tocar el informe puntual para que un tercero sin relación
      * reciba siempre 403, nunca 404 — no se filtra si el informe existe.
+     *
+     * <p><b>Corregido 2026-12-01 (#169, misma causa que #167).</b> Decía «su mentor ASIGNADO» y lo resolvía con el
+     * {@code mentor_id} de {@code participantes_programa}, que puede estar vacío o ser de un mentor anterior: el mentor de hoy recibía
+     * 403 y uno que ya rotó seguía leyendo los informes. Ahora es la asignación vigente de su grupo ({@link AcompananteParaElEspejoPort}),
+     * sin respaldo en el puntero viejo.
      */
     private void requireVisibilidad(UserId actorId, UserId participanteId) {
         UserSummary actor = requireActorActivo(actorId);
@@ -183,17 +187,10 @@ public class EspejoSombraService implements GenerarInformeEspejoSombraUseCase, O
         if (actorId.equals(participanteId)) {
             return;
         }
-        if (actor.role().actuaComoMentor() && esMentorAsignado(actorId, participanteId)) {
+        if (actor.role().actuaComoMentor() && acompanante.acompanaA(actorId, participanteId, clock.now())) {
             return;
         }
         throw new NotAuthorizedException("No tenes visibilidad sobre los informes de ese participante");
-    }
-
-    private boolean esMentorAsignado(UserId actorId, UserId participanteId) {
-        return participacionFinder.deParticipante(participanteId)
-                .map(ParticipacionPrograma::mentorId)
-                .map(actorId::equals)
-                .orElse(false);
     }
 
     private UserSummary requireActorActivo(UserId actorId) {

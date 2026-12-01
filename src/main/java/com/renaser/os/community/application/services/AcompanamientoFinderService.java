@@ -1,6 +1,7 @@
 package com.renaser.os.community.application.services;
 
 import com.renaser.os.community.api.AcompanamientoFinder;
+import com.renaser.os.community.api.AcompanantesDelAprendizFinder;
 import com.renaser.os.community.api.AprendicesDelAcompananteFinder;
 import com.renaser.os.community.api.MentorVigenteFinder;
 import com.renaser.os.community.application.ports.out.acompanamiento.LoadAsignacionesPort;
@@ -39,7 +40,8 @@ import java.util.UUID;
  * no escribe nada, y tenerla aparte deja a la vista qué expone {@code community}.
  */
 @Service
-class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigenteFinder, AprendicesDelAcompananteFinder {
+class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigenteFinder, AprendicesDelAcompananteFinder,
+        AcompanantesDelAprendizFinder {
 
     private final LoadAsignacionesPort loadAsignacionesPort;
     private final LoadCelulaPort loadCelulaPort;
@@ -173,6 +175,31 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
             }
         }
         return aprendices;
+    }
+
+    /**
+     * La pregunta inversa de {@link #aprendicesQueAcompana}: los grupos donde el aprendiz es APRENDIZ hoy salen de SU historial (una
+     * consulta); de cada uno se toman sus mentores y guías vigentes y a cada uno se le pregunta {@link #acompanaVigente} —la misma pregunta
+     * de arriba—, de modo que «quién lo acompaña» y «a quién acompaña» nunca difieren (#169).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UserId> acompanantesDe(UserId aprendiz, Instant instante) {
+        Set<UserId> acompanantes = new LinkedHashSet<>();
+        Set<CelulaId> consultados = new HashSet<>();
+        for (AsignacionCelula suya : loadAsignacionesPort.porUsuario(aprendiz)) {
+            // Solo los grupos de los que es aprendiz HOY: haber sido mentor o guía de uno no lo vuelve su aprendiz, ni lo que ya terminó.
+            if (suya.funcion() != FuncionAcompanamiento.APRENDIZ || !suya.vigenteEn(instante) || !consultados.add(suya.celulaId())) {
+                continue;
+            }
+            UUID grupoId = suya.celulaId().value();
+            for (UserId candidato : acompanantesVigentes(grupoId, instante)) {
+                if (acompanaVigente(candidato, grupoId, instante)) {
+                    acompanantes.add(candidato);
+                }
+            }
+        }
+        return acompanantes;
     }
 
     private boolean enLaFormacionDe(UserId actorId, UUID grupoId) {

@@ -21,8 +21,6 @@ import com.renaser.os.support.domain.model.ticketmentor.TicketMentorId;
 import com.renaser.os.shared.domain.AlcanceDeFormacion;
 import com.renaser.os.shared.domain.Formacion;
 import com.renaser.os.users.api.AlcanceDeFormacionFinder;
-import com.renaser.os.users.api.ParticipacionPrograma;
-import com.renaser.os.users.api.ParticipacionProgramaFinder;
 import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
 import com.renaser.os.users.api.UserRole;
@@ -53,7 +51,6 @@ public class TicketMentorService implements AbrirTicketMentorUseCase, ResponderT
     private final SaveTicketMentorPort saveTicketMentorPort;
     private final BuscarBibliotecaPort buscarBibliotecaPort;
     private final UserSummaryFinder userSummaryFinder;
-    private final ParticipacionProgramaFinder participacionFinder;
     private final AprendicesDelAcompanantePort aprendicesDelAcompanante;
     private final AlcanceDeFormacionFinder formaciones;
     private final ApplicationEventPublisher events;
@@ -62,14 +59,12 @@ public class TicketMentorService implements AbrirTicketMentorUseCase, ResponderT
 
     public TicketMentorService(LoadTicketMentorPort loadTicketMentorPort, SaveTicketMentorPort saveTicketMentorPort,
                                 BuscarBibliotecaPort buscarBibliotecaPort, UserSummaryFinder userSummaryFinder,
-                                ParticipacionProgramaFinder participacionFinder,
                                 AprendicesDelAcompanantePort aprendicesDelAcompanante, AlcanceDeFormacionFinder formaciones,
                                 ApplicationEventPublisher events, Clock clock, IdGenerator idGenerator) {
         this.loadTicketMentorPort = loadTicketMentorPort;
         this.saveTicketMentorPort = saveTicketMentorPort;
         this.buscarBibliotecaPort = buscarBibliotecaPort;
         this.userSummaryFinder = userSummaryFinder;
-        this.participacionFinder = participacionFinder;
         this.aprendicesDelAcompanante = aprendicesDelAcompanante;
         this.formaciones = formaciones;
         this.events = events;
@@ -260,16 +255,17 @@ public class TicketMentorService implements AbrirTicketMentorUseCase, ResponderT
     }
 
     /**
-     * El rol MENTOR no alcanza: tiene que ser EL mentor asignado a ese aprendiz. Antes
-     * faltaba esta verificacion y cualquier mentor podia responder o archivar el ticket de
-     * un aprendiz ajeno — el mensaje de error decia "solo el mentor asignado" pero el codigo
-     * solo miraba el rol (E-38, docs/BITACORA_ERRORES.md).
+     * El rol MENTOR no alcanza: tiene que ser quien acompaña HOY a ese aprendiz, según la asignación vigente de su grupo (la misma
+     * pregunta con la que {@link #propios} arma la lista de «los míos»). Antes faltaba esta verificacion y cualquier mentor podia
+     * responder o archivar el ticket de un aprendiz ajeno — el mensaje de error decia "solo el mentor asignado" pero el codigo solo
+     * miraba el rol (E-38, docs/BITACORA_ERRORES.md).
+     *
+     * <p><b>Corregido 2026-12-01 (#169, misma causa que #167).</b> Decía «el {@code mentor_id} de {@code participantes_programa}», que puede
+     * estar vacío o ser de un mentor anterior: el mentor de hoy recibía 403 y uno que ya rotó seguía operando el ticket. Ese campo ya no
+     * autoriza nada acá, ni siquiera como respaldo (reabriría el acceso del mentor rotado): sin asignación vigente, nadie lo opera.
      */
     private void requireMentorAsignado(UserId actorId, TicketMentor ticket) {
-        UserId mentorAsignado = participacionFinder.deParticipante(ticket.participanteId())
-                .map(ParticipacionPrograma::mentorId)
-                .orElse(null);
-        if (!actorId.equals(mentorAsignado)) {
+        if (!aprendicesDelAcompanante.aprendicesQueAcompana(actorId, clock.now()).contains(ticket.participanteId())) {
             throw new NotAuthorizedException("Solo el mentor asignado a ese aprendiz puede operar su ticket");
         }
     }

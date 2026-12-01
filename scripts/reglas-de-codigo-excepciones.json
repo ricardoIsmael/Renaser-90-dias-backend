@@ -49,13 +49,9 @@
     ]
   },
   "mentorIdDeParticipacionComoPermiso": {
-    "fecha": "2026-11-17",
-    "motivo": "Issue #167: «su mentor» es la asignación vigente del grupo (community.api), no participantes_programa.mentor_id, que puede estar vacío o ser de un mentor anterior. Estos tres usos ya existían el día que nació la regla; solo se achica: al migrar uno a AprendicesDelAcompananteFinder, se borra.",
-    "archivos": [
-      "src/main/java/com/renaser/os/notifications/infrastructure/adapter/in/event/TicketMentorAbiertoNotificationListener.java",
-      "src/main/java/com/renaser/os/rag/application/services/EspejoSombraService.java",
-      "src/main/java/com/renaser/os/support/application/services/TicketMentorService.java"
-    ]
+    "fecha": "2026-12-01",
+    "motivo": "Issue #167: «su mentor» es la asignación vigente del grupo (community.api), no participantes_programa.mentor_id, que puede estar vacío o ser de un mentor anterior. La lista llegó a cero con el issue #169 (TicketMentorService, EspejoSombraService y TicketMentorAbiertoNotificationListener ya preguntan por la asignación vigente) y se queda vacía a propósito: cualquier uso nuevo es una violación, no una excepción.",
+    "archivos": []
   },
   "avisoConClaveSinSuperar": {
     "fecha": "2026-11-17",
