@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Panel admin de personas (gap #7 de docs/PLAN_INTEGRACION_FRONTEND.md): listado paginado.
+ * Panel admin de personas (gap #7 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): listado paginado.
  *
  * <p><b>Corregido 2026-09-16 (D-138).</b> Aca decia "panel admin de aprendices", y era literal: el
  * listado filtraba {@code u.rol = 'APRENDIZ'} y las 7 cuentas de staff no aparecian nunca. Ahora

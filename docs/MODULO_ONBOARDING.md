@@ -1,8 +1,8 @@
 # Módulo `onboarding` — estado, reglas extraídas, decisiones y preguntas abiertas
 
 **Fecha:** 2026-08-25
-**Ola:** 4 (`chat` + `evidence` + `onboarding`, `docs/PLAN_DE_MODULOS.md`)
-**Documentos hermanos:** `CLAUDE.MD` (cómo), `docs/MODULOS_A_AVANZAR.md` (qué y en qué orden), `docs/PLAN_DE_MODULOS.md` (semilla de este módulo)
+**Ola:** 4 (`chat` + `evidence` + `onboarding`, `docs/historial/PLAN_DE_MODULOS.md`)
+**Documentos hermanos:** `CLAUDE.MD` (cómo), `docs/MODULOS_A_AVANZAR.md` (qué y en qué orden), `docs/historial/PLAN_DE_MODULOS.md` (semilla de este módulo)
 
 **Fuente de trabajo, para que quede explícito:** este módulo se construyó ÚNICAMENTE a partir de (1) el esquema real en `src/main/resources/db/migration/V1__baseline_renaser.sql`, (2) `CLAUDE.MD` y los docs de `docs/`, y (3) los módulos Java ya construidos (`users`, `points`, `phasecontracts`, `shared`) como plantilla estructural. **No se leyó ni se usó como referencia ningún código del backend viejo en Next.js** (hay varias copias en esta máquina, fuera de este repo — no se tocaron). Esto es intencional: es una reconstrucción desde cero sobre el esquema y sobre clean code/SOLID, no una migración literal — así que ninguna regla de negocio de este documento viene de "así lo hacía el viejo backend".
 
@@ -223,7 +223,7 @@ Log completo, reportes XML y cobertura conservados en
 - **Contrato de mentor/scope ampliado** — ver Q-O2.
 - **Atadura entre `MediaOnboarding` (clase FIRMA) y `HitoOnboarding.PACTO_FIRMADO`** — ver Q-O4.
 
-## 9. Dashboard admin (gap #8 de docs/PLAN_INTEGRACION_FRONTEND.md) — 2026-08-26
+## 9. Dashboard admin (gap #8 de docs/historial/PLAN_INTEGRACION_FRONTEND.md) — 2026-08-26
 
 `GET /api/v1/admin/onboarding/dashboard`: agregado de cuántos aprendices tienen onboarding
 iniciado/completado/con Pacto de Fase I firmado, más el desglose de grabaciones V90 por

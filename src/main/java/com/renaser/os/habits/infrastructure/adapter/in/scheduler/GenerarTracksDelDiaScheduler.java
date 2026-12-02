@@ -29,7 +29,7 @@ import org.springframework.stereotype.Component;
  * (quien lo lea tarde lo lee bien) y los cambios de horario que rigen hoy los promueve el propio caso de uso, por
  * participante, antes de generarle el dia.
  *
- * <p><b>{@code @SchedulerLock} (C-5, docs/informes/auditoria-fixes/C-5.md), y no es opcional.</b> Aunque
+ * <p><b>{@code @SchedulerLock} (C-5, docs/historial/informes/auditoria-fixes/C-5.md), y no es opcional.</b> Aunque
  * {@code registros_habito} tiene {@code UNIQUE (participante_id, habito_id, fecha_ejecucion)} (V1) y dos instancias no
  * pueden duplicar una fila, sin lock las DOS recorren el padron completo cada hora, duplicando el trabajo (y, el dia que
  * haya IA real en el camino de generacion, ese costo). Mismo patron de nombre de propiedad que

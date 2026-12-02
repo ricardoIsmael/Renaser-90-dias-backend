@@ -10,12 +10,14 @@ import com.renaser.os.chat.application.ports.out.participante.ListarUsuariosDeCo
 import com.renaser.os.chat.domain.model.conversacion.Conversacion;
 import com.renaser.os.shared.domain.Formacion;
 import com.renaser.os.shared.domain.NotAuthorizedException;
+import com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.api.AlcanceDeFormacionFinder;
 import com.renaser.os.users.api.UserRole;
 import com.renaser.os.users.api.UserStatus;
 import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -55,10 +57,24 @@ public class MiembroService implements ListarDirectorioMiembrosUseCase, ListarMi
     private final UserSummaryFinder userSummaryFinder;
     private final AlcanceDeFormacionFinder formaciones;
 
+    /** Spec 061 (FR-021): el directorio para escribir un 1 a 1 nuevo no muestra a quien quien mira bloqueó. */
+    private final ModeracionDeParticipacionPort moderacion;
+
+    /** Sin moderación de Comunidad: el comportamiento de antes de la spec 061. */
     public MiembroService(LoadConversacionPort loadConversacionPort,
                            ListarUsuariosDeConversacionPort listarUsuariosDeConversacionPort,
                            EsParticipantePort esParticipantePort, UserSummaryFinder userSummaryFinder,
                            AlcanceDeFormacionFinder formaciones) {
+        this(loadConversacionPort, listarUsuariosDeConversacionPort, esParticipantePort, userSummaryFinder, formaciones,
+                ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    @Autowired
+    public MiembroService(LoadConversacionPort loadConversacionPort,
+                           ListarUsuariosDeConversacionPort listarUsuariosDeConversacionPort,
+                           EsParticipantePort esParticipantePort, UserSummaryFinder userSummaryFinder,
+                           AlcanceDeFormacionFinder formaciones, ModeracionDeParticipacionPort moderacion) {
+        this.moderacion = moderacion;
         this.formaciones = formaciones;
         this.loadConversacionPort = loadConversacionPort;
         this.listarUsuariosDeConversacionPort = listarUsuariosDeConversacionPort;
@@ -98,7 +114,9 @@ public class MiembroService implements ListarDirectorioMiembrosUseCase, ListarMi
      * Es la regla de "a quien se le puede escribir" y nada mas — la busqueda por nombre, el
      * orden y la paginacion son del caso de uso, no de esta regla. */
     private List<MiembroResumen> destinatariosPosiblesDeUnDmNuevo(List<Conversacion> globales, UserId actorId) {
+        Set<UserId> bloqueadas = moderacion.bloqueadasPor(actorId);
         return resolverParticipantesDe(globales, actorId).stream()
+                .filter(u -> !bloqueadas.contains(u.id()))      // spec 061: a quien bloqueaste no lo ves ni lo buscas
                 .filter(u -> u.status() == UserStatus.ACTIVE)  // SUSPENDED no sirve como destino de un DM nuevo
                 .filter(u -> !u.id().equals(actorId))           // nunca mandarse un DM a uno mismo
                 .map(MiembroService::aResumen)

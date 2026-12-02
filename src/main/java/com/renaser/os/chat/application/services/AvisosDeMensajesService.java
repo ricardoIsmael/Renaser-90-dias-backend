@@ -13,9 +13,11 @@ import com.renaser.os.chat.domain.model.conversacion.TipoConversacion;
 import com.renaser.os.chat.domain.model.mensaje.Mensaje;
 import com.renaser.os.chat.domain.model.mensaje.MensajeId;
 import com.renaser.os.shared.domain.Formacion;
+import com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
@@ -55,12 +57,25 @@ public class AvisosDeMensajesService implements AvisosDeMensajesFinder {
     private final ConversacionAbiertaPort conversacionAbiertaPort;
     private final UserSummaryFinder userSummaryFinder;
     private final NombresDeLosChatsService nombresDeLosChats;
+    /** Spec 061 (FR-021, FR-022): a quien bloqueó a la autora del mensaje no se le avisa de nada suyo. */
+    private final ModeracionDeParticipacionPort moderacion;
 
     public AvisosDeMensajesService(LoadMensajePort loadMensajePort, LoadConversacionPort loadConversacionPort,
                                    ListarUsuariosDeConversacionPort listarUsuariosPort,
                                    PertenenciaVigentePort pertenenciaVigentePort, ContarNoLeidosPort contarNoLeidosPort,
                                    ConversacionAbiertaPort conversacionAbiertaPort, UserSummaryFinder userSummaryFinder,
                                    NombresDeLosChatsService nombresDeLosChats) {
+        this(loadMensajePort, loadConversacionPort, listarUsuariosPort, pertenenciaVigentePort, contarNoLeidosPort,
+                conversacionAbiertaPort, userSummaryFinder, nombresDeLosChats, ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    @Autowired
+    public AvisosDeMensajesService(LoadMensajePort loadMensajePort, LoadConversacionPort loadConversacionPort,
+                                   ListarUsuariosDeConversacionPort listarUsuariosPort,
+                                   PertenenciaVigentePort pertenenciaVigentePort, ContarNoLeidosPort contarNoLeidosPort,
+                                   ConversacionAbiertaPort conversacionAbiertaPort, UserSummaryFinder userSummaryFinder,
+                                   NombresDeLosChatsService nombresDeLosChats, ModeracionDeParticipacionPort moderacion) {
+        this.moderacion = moderacion;
         this.loadMensajePort = loadMensajePort;
         this.loadConversacionPort = loadConversacionPort;
         this.listarUsuariosPort = listarUsuariosPort;
@@ -105,9 +120,18 @@ public class AvisosDeMensajesService implements AvisosDeMensajesFinder {
                 .filter(u -> !mensaje.escritoPor(u))
                 .distinct()
                 .toList();
-        List<UserId> quePuedenVer = quePuedenVer(conversacion, candidatos);
+        List<UserId> quePuedenVer = sinQuienesBloquearonA(mensaje, quePuedenVer(conversacion, candidatos));
         Set<UserId> conElChatAbierto = conversacionAbiertaPort.laTienenAbierta(conversacion.id(), quePuedenVer);
         return quePuedenVer.stream().filter(u -> !conElChatAbierto.contains(u)).toList();
+    }
+
+    /** Spec 061: quien bloqueó a la autora no recibe aviso, ni en el 1 a 1 ni en el grupo. Un mensaje del programa no tiene autora que bloquear. */
+    private List<UserId> sinQuienesBloquearonA(Mensaje mensaje, List<UserId> destinatarios) {
+        if (mensaje.esDelPrograma() || destinatarios.isEmpty()) {
+            return destinatarios;
+        }
+        Set<UserId> losQueBloquearon = moderacion.queBloquearonA(mensaje.emisorId());
+        return losQueBloquearon.isEmpty() ? destinatarios : destinatarios.stream().filter(d -> !losQueBloquearon.contains(d)).toList();
     }
 
     private List<UserId> quePuedenVer(Conversacion conversacion, List<UserId> candidatos) {

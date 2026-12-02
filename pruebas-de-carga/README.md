@@ -1,7 +1,7 @@
 # Pruebas de carga (k6)
 
 Guion de carga y estrés de la API de Renaser 90 días **sin la IA**. Método y resultados de la primera
-corrida: `docs/informes/pruebas-de-carga-2026-10-01.md` y la decisión D-238 en
+corrida: `docs/historial/informes/pruebas-de-carga-2026-10-01.md` y la decisión D-238 en
 `docs/MODULOS_A_AVANZAR.md` §8.
 
 > **Nunca contra producción.** El guion escribe: completa hábitos, registra evidencias, manda

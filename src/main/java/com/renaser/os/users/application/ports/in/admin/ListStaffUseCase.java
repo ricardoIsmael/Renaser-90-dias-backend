@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Panel admin de staff (gap #6 de docs/PLAN_INTEGRACION_FRONTEND.md): mentores, lider de
+ * Panel admin de staff (gap #6 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): mentores, lider de
  * mentores, admin y alquimista — nunca TRAINEE, ese es el panel de aprendices (#7).
  */
 public interface ListStaffUseCase {

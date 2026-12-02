@@ -60,7 +60,7 @@ import java.util.Optional;
  * {@code renaser.security.mentor-enforcement=false}, o el valor que el dueño fije en Redis sin reiniciar
  * ({@link ControlDeLaMatrizDeMentor}, {@code scripts/despliegue/permisos-modo.sh}). La matriz de ADMIN y ALCHEMIST
  * sigue sin definirse: pasan cualquier permiso y lo resuelven los guards de cada servicio. Ese falla-abierto
- * esta documentado en {@code UserRole.can(Permission)} y en {@code docs/ENDPOINTS_FALTANTES.md} fila A-1: definir
+ * esta documentado en {@code UserRole.can(Permission)} y en {@code docs/historial/ENDPOINTS_FALTANTES.md} fila A-1: definir
  * que puede hacer cada uno de esos 2 roles es una regla de negocio que el dueño del proyecto todavia no dicto
  * (CLAUDE.MD §0.6).
  *

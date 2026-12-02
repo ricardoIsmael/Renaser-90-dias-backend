@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Confirma, contra la base real, la pregunta abierta del hueco #18
- * (docs/PLAN_INTEGRACION_FRONTEND.md #18, "¿DestinoVerdugo acepta habitos personales por
+ * (docs/historial/PLAN_INTEGRACION_FRONTEND.md #18, "¿DestinoVerdugo acepta habitos personales por
  * FK?"): {@code registros_habito.habito_id} referencia la tabla unificada {@code habitos}
  * (P-12, SISTEMA y PERSONAL en la misma tabla) y esta consulta NUNCA joinea con
  * {@code habitos.ambito} — filtra solo por dueño (`participante_id`). Por eso un evento

@@ -277,7 +277,7 @@ public class CelulaService implements CrearCelulaUseCase, ActualizarCelulaUseCas
         return sinCerradas.de(consultarMiembrosCelulaPort.deCelula(celulaId), id -> id);
     }
 
-    /** #25 (docs/PLAN_INTEGRACION_FRONTEND.md sec. 5): dashboard cross-cohorte — a
+    /** #25 (docs/historial/PLAN_INTEGRACION_FRONTEND.md sec. 5): dashboard cross-cohorte — a
      * diferencia de {@link #listarPorCohorte}, no exige elegir una cohorte primero.
      * Solo ADMIN/ALCHEMIST: un MENTOR sigue viendo la propia por {@code GET /me/cell}. */
     @Override

@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * Panel admin de personas (gap #7 de docs/PLAN_INTEGRACION_FRONTEND.md): listar,
+ * Panel admin de personas (gap #7 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): listar,
  * detalle, editar dia de programa. Solo ADMIN/ALCHEMIST — gate DENTRO del servicio
  * (CLAUDE.MD §5.4.6). Actor: resuelto desde la sesion, con respaldo temporal por el header
  * {@code X-Actor-Id} — ver nota de AccountRequestController.

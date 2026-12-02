@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-12 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
+ * Regresion de C-12 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
  * {@code SELECT ... FOR UPDATE} no bloquea una fila que todavia no existe, asi que dos
  * ajustes de puntos concurrentes sobre un participante RECIEN INSCRITO (ej. sus dos
  * primeros habitos completados casi a la vez el dia 1) llegaban los dos a

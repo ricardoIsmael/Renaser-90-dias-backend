@@ -58,7 +58,7 @@ public class RecomendacionService implements ConsultarRecomendacionDiariaUseCase
     }
 
     /**
-     * <b>C-1 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b> este
+     * <b>C-1 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b> este
      * método YA NO es {@code @Transactional}. Antes envolvía en una sola transacción la
      * llamada a {@link RecomendarClasePort} (IA) y el guardado de la recomendación,
      * reteniendo una conexión de Hikari mientras esperaba a la IA — con varios aprendices

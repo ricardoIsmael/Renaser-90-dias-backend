@@ -54,6 +54,13 @@ class CodigoPorWhatsAppDeAccesoServiceTest {
     private CodigoPorWhatsAppDeAccesoService service;
     private ListAppender<ILoggingEvent> lineas;
     private Logger log;
+    /** El nivel que tenia el logger antes de la prueba (null = heredado): se devuelve igual, suba lo que suba esta clase (#155). */
+    private Level nivelAnterior;
+    /**
+     * Los ids de las cuentas que armo la prueba. Son FIJOS y no {@code UUID.randomUUID()}: el chequeo de fugas busca trozos de digitos
+     * («987», el numero roto) y un id aleatorio los trae por casualidad una de cada 45 corridas (#155).
+     */
+    private final List<UserId> idsDeCuenta = new ArrayList<>();
 
     private final java.util.Set<String> numerosEnOtraCuenta = new java.util.HashSet<>();
 
@@ -92,16 +99,34 @@ class CodigoPorWhatsAppDeAccesoServiceTest {
         lineas = new ListAppender<>();
         lineas.start();
         log = (Logger) LoggerFactory.getLogger(CodigoPorWhatsAppDeAccesoService.class);
+        // El nivel del logger depende de lo que corrio antes en el mismo proceso (otra prueba, un contexto de Spring): se fija en INFO,
+        // que es el nivel de la linea que se comprueba, y se devuelve al terminar (#155, #108).
+        nivelAnterior = log.getLevel();
+        log.setLevel(Level.INFO);
         log.addAppender(lineas);
     }
 
     @AfterEach
     void soltarElRegistro() {
         log.detachAppender(lineas);
+        log.setLevel(nivelAnterior);
+    }
+
+    private UserId nuevoIdDeCuenta() {
+        return idDeCuenta(new UUID(0L, idsDeCuenta.size() + 1L));
+    }
+
+    private UserId idDeCuenta(UUID uuid) {
+        UserId id = UserId.of(uuid);
+        idsDeCuenta.add(id);
+        return id;
     }
 
     private UserId cuentaConContrasena(String email, String whatsappDeLaFicha) {
-        UserId id = UserId.of(UUID.randomUUID());
+        return cuentaConContrasena(nuevoIdDeCuenta(), email, whatsappDeLaFicha);
+    }
+
+    private UserId cuentaConContrasena(UserId id, String email, String whatsappDeLaFicha) {
         cuentas.put(email, new CredencialParaLogin(id, "$2a$hash", true));
         if (whatsappDeLaFicha != null) {
             fichas.put(id, whatsappDeLaFicha);
@@ -265,7 +290,7 @@ class CodigoPorWhatsAppDeAccesoServiceTest {
     @DisplayName("sin cuenta, sin contraseña o sin WhatsApp guardado la recuperacion termina igual, sin lanzar y sin mandar nada")
     void laRecuperacionNoRevelaNada() {
         cuentaConContrasena("sin-whatsapp@renaser.dev", null);
-        cuentas.put("solo-google@renaser.dev", new CredencialParaLogin(UserId.of(UUID.randomUUID()), null, true));
+        cuentas.put("solo-google@renaser.dev", new CredencialParaLogin(nuevoIdDeCuenta(), null, true));
 
         service.paraRecuperar(new CodigoDeRecuperacionCommand("nadie@renaser.dev", IP));
         service.paraRecuperar(new CodigoDeRecuperacionCommand("sin-whatsapp@renaser.dev", "190.1.1.9"));
@@ -312,7 +337,7 @@ class CodigoPorWhatsAppDeAccesoServiceTest {
         UserId conNumero = cuentaConContrasena("con-numero@renaser.dev", "+51 912345678");
         UserId sinNumero = cuentaConContrasena("sin-numero@renaser.dev", null);
         UserId numeroRoto = cuentaConContrasena("roto@renaser.dev", "987");
-        UserId soloGoogle = UserId.of(UUID.randomUUID());
+        UserId soloGoogle = nuevoIdDeCuenta();
         cuentas.put("solo-google@renaser.dev", new CredencialParaLogin(soloGoogle, null, true));
 
         whatsapp.configurado = false;
@@ -338,9 +363,36 @@ class CodigoPorWhatsAppDeAccesoServiceTest {
                 "[users.codigo-whatsapp] recuperacion: enviado (cuenta " + conNumero.value() + ")",
                 "[users.codigo-whatsapp] recuperacion: tope-numero (cuenta " + conNumero.value() + ")");
         assertThat(lineas.list).allMatch(e -> e.getLevel() == Level.INFO);
-        String todo = String.join("\n", lineasDelRegistro());
+        assertSinDatosPersonales(lineasDelRegistro(), recuperacion.codigos.getOrDefault("con-numero@renaser.dev", "sin-codigo"));
+    }
+
+    // spec 043 FR-011
+    @Test
+    @DisplayName("el chequeo de fugas mira lo escrito sin el id de la cuenta: un id con «987» o el numero guardado adentro no lo hace fallar (#155)")
+    void unIdQueSeParecealNumeroNoEsUnaFuga() {
+        UserId conSuerte = idDeCuenta(UUID.fromString("00000000-0000-4000-8000-912345678987"));
+        cuentaConContrasena(conSuerte, "con-suerte@renaser.dev", "+51 912345678");
+
+        pedir("con-suerte@renaser.dev", "190.2.2.2");
+
+        assertThat(lineasDelRegistro()).containsExactly("[users.codigo-whatsapp] recuperacion: enviado (cuenta " + conSuerte.value() + ")");
+        assertSinDatosPersonales(lineasDelRegistro(), "sin-codigo");
+        // y el chequeo sigue mordiendo: un numero de verdad en la linea si es una fuga
+        assertThatThrownBy(() -> assertSinDatosPersonales(List.of("recuperacion: enviado a +51912345678 (cuenta " + conSuerte.value() + ")"), "sin-codigo"))
+                .isInstanceOf(AssertionError.class);
+    }
+
+    /**
+     * Lo que nunca puede quedar en el registro: correo, numero, mascara y codigo. Se mira SIN los ids de cuenta, que el registro si lleva a
+     * proposito: un id es hexadecimal y puede traer por casualidad «987» o un trozo del numero, sin que sea una fuga (#155).
+     */
+    private void assertSinDatosPersonales(List<String> lineasEscritas, String codigo) {
+        String todo = String.join("\n", lineasEscritas);
+        for (UserId id : idsDeCuenta) {
+            todo = todo.replace(id.value().toString(), "<cuenta>");
+        }
         assertThat(todo).doesNotContain("@").doesNotContain("renaser.dev").doesNotContain("912345678").doesNotContain("987")
-                .doesNotContain("+51").doesNotContain("•").doesNotContain(recuperacion.codigos.getOrDefault("con-numero@renaser.dev", "sin-codigo"));
+                .doesNotContain("+51").doesNotContain("•").doesNotContain(codigo);
     }
 
     @Test

@@ -9,7 +9,7 @@ package com.renaser.os.habits.application.services;
  * poder marcar {@code noRollbackFor} en {@link RachaService#cerrar} sin también
  * inhibir el rollback de otros {@link IllegalStateException} que ese método puede
  * lanzar en otros puntos (guard clauses de {@code RachaSinCelular}/{@code
- * RegistroHabito} que sí deben revertir su escritura si fallan) — C-9, docs/informes/
+ * RegistroHabito} que sí deben revertir su escritura si fallan) — C-9, docs/historial/informes/
  * auditoria-seguridad-concurrencia-2026-09-01.html.
  *
  * <p>Extiende {@link IllegalStateException} para no tocar el contrato HTTP: sigue

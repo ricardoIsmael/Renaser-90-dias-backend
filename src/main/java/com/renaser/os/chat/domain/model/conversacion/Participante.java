@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /**
  * Un miembro de una conversacion (tabla `participantes_conversacion`, PK compuesta
- * `conversacion_id, usuario_id`). Parte del agregado `conversacion/` (PLAN_DE_MODULOS.md
+ * `conversacion_id, usuario_id`). Parte del agregado `conversacion/` (docs/historial/PLAN_DE_MODULOS.md
  * linea 132: "conversacion/ (con Participante)") — no es un agregado propio, no tiene
  * sentido sin su conversacion.
  *

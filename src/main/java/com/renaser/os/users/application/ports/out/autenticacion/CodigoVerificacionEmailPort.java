@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * Codigo de un solo uso para probar que el solicitante controla una casilla de correo, ANTES
- * de que exista ninguna cuenta (2026-08-27, docs/PLAN_INTEGRACION_FRONTEND.md — reemplaza el
+ * de que exista ninguna cuenta (2026-08-27, docs/historial/PLAN_INTEGRACION_FRONTEND.md — reemplaza el
  * {@code signInWithOtp}/{@code verifyOtp} de Supabase que el alta ya no puede usar). Vive solo
  * en Redis, mismo criterio de {@link TokenResetContrasenaPort}: la BD esta congelada (D-40) y
  * un codigo efimero no tiene sentido como tabla.

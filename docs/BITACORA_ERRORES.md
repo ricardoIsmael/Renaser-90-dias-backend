@@ -1344,7 +1344,7 @@ invalid accessor method in record ...ResultadoVerificacionDominio
 ## E-67 — Llamar a la IA dentro de `@Transactional` con `@Async` sin tope: el pool de Postgres se agota apenas conecta un proveedor real
 
 - **Fecha:** 2026-09-01
-- **Dónde:** `ProcesarValidacionV90Service.procesar` (`onboarding`), `EspejoSombraService.generar` (`rag`), `ConocimientoService.indexar` (`rag`), `RecomendacionService.recomendacion` (`academy`) — hallazgo **C-1** (crítico) de `docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html`.
+- **Dónde:** `ProcesarValidacionV90Service.procesar` (`onboarding`), `EspejoSombraService.generar` (`rag`), `ConocimientoService.indexar` (`rag`), `RecomendacionService.recomendacion` (`academy`) — hallazgo **C-1** (crítico) de `docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html`.
 - **Síntoma:** ninguno todavía en este entorno — **latente**, porque los 4 puertos de IA que estos servicios llaman son `NoOp` (responden en microsegundos). El síntoma real, el día que se conecte Gemini/otro proveedor: diez aprendices pidiendo validación V90 en el mismo minuto, con una IA de hasta 45s, dejan las diez conexiones de Hikari ocupadas — el pool completo — y **toda la API** (login, hábitos, chat, cualquier endpoint que necesite Postgres) empieza a devolver 500 después de esperar el `connection-timeout`. Los hilos virtuales no evitan nada de esto: el recurso que se agota es la conexión de base, no el hilo.
 - **Causa real:** los cuatro métodos tenían la misma forma — `@Transactional` envolviendo lectura + llamada a la IA + guardado en una sola transacción. Mientras la IA no responde, la transacción sigue abierta y la conexión de Postgres que la sostiene queda retenida, sin usarse para nada, todo ese tiempo. A esto se sumaba que `spring.threads.virtual.enabled=true` hace que Spring Boot arme el executor de `@Async` (usado por el despacho de validación V90) como `SimpleAsyncTaskExecutor` **sin ningún tope** salvo que se fije `spring.task.execution.simple.concurrency-limit` — que no estaba fijado —, así que no había ningún límite superior a cuántas de estas transacciones largas podían solaparse. Y el pool de Hikari nunca tuvo un tamaño propio: corría con el default sin documentar (10 conexiones).
 - **Por qué no dolía hasta ahora:** con los adaptadores `NoOp`, la "llamada a la IA" tarda microsegundos — la transacción se abre y cierra tan rápido que jamás compite por una conexión con nada más. El bug es invisible mientras nadie conecta un proveedor real, y por eso una auditoría de código (no de producción, sin incidente que lo disparara) fue lo que lo encontró.
@@ -1420,7 +1420,7 @@ invalid accessor method in record ...ResultadoVerificacionDominio
   `@Transactional(noRollbackFor = <ese tipo>)` — deliberadamente NO sobre
   `IllegalStateException` en general, porque eso habría enmascarado otros guard clauses de
   dominio que sí deben revertir su escritura si fallan (ver el informe completo,
-  `docs/informes/auditoria-fixes/C-6-C-9.md`, para el análisis fila por fila). Se descartó
+  `docs/historial/informes/auditoria-fixes/C-6-C-9.md`, para el análisis fila por fila). Se descartó
   `REQUIRES_NEW` para este punto puntual porque el registro/racha ya viene bajo bloqueo
   pesimista de la misma transacción — abrir una segunda transacción sobre la fila
   bloqueada por la primera, sin liberarla, es un auto-interbloqueo entre dos conexiones del
@@ -1697,7 +1697,7 @@ el incremento (`== 1`) — lo segundo no autorrepara nada si la clave ya estaba 
 ## E-83 — C-18: revisados los 113 `@Transactional` sin `readOnly` fuera de `habits`, ninguno era seguro de marcar; open-in-view apagado
 
 - **Fecha:** 2026-09-02
-- **Dónde:** `docs/informes/auditoria-fixes/C-18.md` (análisis completo),
+- **Dónde:** `docs/historial/informes/auditoria-fixes/C-18.md` (análisis completo),
   `src/main/resources/application.yaml`, `src/test/resources/application.yaml`
   (`spring.jpa.open-in-view: false`).
 - **Síntoma:** ninguno — es el cierre de un hallazgo de auditoría (C-18, baja), no un bug
@@ -3543,7 +3543,7 @@ procede. Resultado: **32 migraciones aplicadas, v33, 94 tablas, `vector` y `pgcr
 
 **Como evitar que vuelva a pasar:** este paso de arranque hay que correrlo en **cada base RDS
 nueva** (produccion, pruebas, la que sea) antes del primer Flyway. Esta escrito en
-`docs/INFRA_S3_BUCKET.md` y conviene moverlo al runbook de despliegue cuando exista.
+`docs/historial/INFRA_S3_BUCKET.md` y conviene moverlo al runbook de despliegue cuando exista.
 
 **La leccion general:** "pasa en local" y "pasa en el servicio administrado" no son lo mismo
 cuando la migracion hace DDL de privilegios. Postgres local corre como superusuario; RDS, Cloud
@@ -4119,7 +4119,7 @@ cuarto sintoma:**
 
    Como el Dia 1 nunca puede ser hoy, **todo aprendiz pasa su primera jornada en dia 0**, asi que
    esto no era un caso de borde: era el 100% de las altas recien aprobadas. Ya estaba anotado como
-   hueco abierto en `docs/informes/habits-personal-con-horario.md` ("bloquear antes con un mensaje
+   hueco abierto en `docs/historial/informes/habits-personal-con-horario.md` ("bloquear antes con un mensaje
    claro? usar `diaInicio = 1`?", decision de negocio sin confirmar) — y **D-103 la confirmo el
    2026-09-04** para la operacion hermana `DesbloqueoHabitoService.resolverDiaDesbloqueo`
    (`Math.max(1, diaActual)`), solo que nadie la trajo hasta aca.
@@ -5059,7 +5059,7 @@ crudo era 500.
 construidas a mano: traduccion (7 casos), adaptador de embeddings (3), adaptador de chat (1, con
 `ChatModel` simulado emitiendo `Flux.error`), handler web (1, `@WebMvcTest` → 503 + `Retry-After: 60`),
 servicio (1, mensaje propio + cuota liberada). Suite completa en verde — cifras en
-`docs/informes/auditoria-nfr-2026-09-06.md`. **Sin verificar en vivo:** provocar un 429 real
+`docs/historial/informes/auditoria-nfr-2026-09-06.md`. **Sin verificar en vivo:** provocar un 429 real
 implicaria agotar la cuota de produccion a proposito.
 
 **Como evitar que vuelva a pasar:**
@@ -5407,7 +5407,7 @@ Todo lo que se probo antes de eso habia salido bien y no era el problema: la con
 ## E-159 — "Avisame 15 minutos antes" volvía del servidor sin los minutos (2026-09-07)
 
 - **Síntoma:** al guardar un horario con recordatorio, `GET /habit-preferences` devolvía `reminderEnabled: true` con `reminderMinutesBefore: null`. Lo encontró el FLUJO 7 de `scripts/flujos-training.sh`, no una persona: el flujo guarda 15 minutos y vuelve a leer.
-- **Causa:** el PATCH difiere el cambio a mañana cuando la ventana de hoy ya arrancó (D-91) y se llevaba el recordatorio con las horas, al `CambioHorarioPendiente`. Pero la lectura no lo busca ahí: `ConsultaPreferenciasHorarioService.construirVista` saca el recordatorio **solo** de `PreferenciaHorario`, y `CambioProgramado` transporta únicamente las dos horas y la fecha efectiva. Entre el guardado y la promoción nocturna los minutos no existían para ningún lector. La misma forma que E-156 y que el defecto de §4 de `VERIFICACION_TRAINING_2026-09-07.md`: **dos caminos para el mismo dato y solo uno actualizado.**
+- **Causa:** el PATCH difiere el cambio a mañana cuando la ventana de hoy ya arrancó (D-91) y se llevaba el recordatorio con las horas, al `CambioHorarioPendiente`. Pero la lectura no lo busca ahí: `ConsultaPreferenciasHorarioService.construirVista` saca el recordatorio **solo** de `PreferenciaHorario`, y `CambioProgramado` transporta únicamente las dos horas y la fecha efectiva. Entre el guardado y la promoción nocturna los minutos no existían para ningún lector. La misma forma que E-156 y que el defecto de §4 de `docs/historial/VERIFICACION_TRAINING_2026-09-07.md`: **dos caminos para el mismo dato y solo uno actualizado.**
 - **Por qué casi no se ve:** el conjunto de avisos vive en el teléfono (`minutos_recordatorio` es UN número; la app soporta varios), así que en el dispositivo donde guardaste no se nota. Se nota en uno **sin** ese estado local — reinstalación o segundo teléfono —: el respaldo `previa.reminderMinutesBefore ?? 0` convertía "15 minutos antes" en "a la hora exacta", en silencio.
 - **Corrección:** el recordatorio se aplica **hoy**; las horas se siguen difiriendo. D-91 protege la ventana del día en curso —a qué hora te toca—, no la antelación del aviso, que cuelga de la hora que esté rigiendo, sea la vieja o la nueva. `asegurarPreferenciaVigente` pasó a llamarse `asegurarPreferenciaYRecordatorio` y carga la preferencia existente en lugar de salir temprano, así que **las horas quedan intactas en los dos caminos**. `PromocionCambioHorarioService` reescribe los mismos valores: idempotente.
 - **Prevención:** el test que se puso rojo era `siLaVentanaDeHoyYaArrancoElCambioQuedaDiferidoParaManana`, con `verify(savePreferenciaPort, never()).save(any())`. Esa aserción **no describía el invariante, describía la implementación**: lo que el día en curso protege son las horas, no que no se escriba la fila. Ahora captura lo guardado y verifica las horas viejas (08:00/10:00) más el recordatorio pedido. Lección: un `never()` sobre un puerto de escritura casi siempre es un invariante mal escrito — decí *qué* no puede cambiar, no *que no se escriba*.
@@ -5472,7 +5472,7 @@ Todo lo que se probo antes de eso habia salido bien y no era el problema: la con
      inválida dejaba a TODO el padrón sin avanzar, cada hora, con el único rastro de un stacktrace en
      el log del scheduler.
 
-- **Por qué pasó CI y una verificación manual.** `VERIFICACION_TRAINING_2026-09-07.md` §1 anotó
+- **Por qué pasó CI y una verificación manual.** `docs/historial/VERIFICACION_TRAINING_2026-09-07.md` §1 anotó
   `diaPrograma = 0` el mismo 2026-09-07 y lo dio por correcto — se estaba verificando otra cosa (que
   el "DÍA 1 DE 90" de la app era un `?? 1` inventado por el cliente), y nadie preguntó por qué el
   servidor decía 0 el día en que el programa arrancaba. **La pregunta que faltó: ¿este 0 es el
@@ -7498,7 +7498,7 @@ iniciales. Sin error en pantalla.
 permanente guardada en `usuarios.avatar_url`— y despues el `<Image>` pide esa URL de forma anonima
 y S3 responde **403**. Una imagen que no carga no muestra error: deja el hueco.
 
-Ya estaba escrito en `docs/INFRA_S3_BUCKET.md` §3 —*"es la unica pieza que hoy esta rota (...) S3
+Ya estaba escrito en `docs/historial/INFRA_S3_BUCKET.md` §3 —*"es la unica pieza que hoy esta rota (...) S3
 responde 403 porque falta la bucket policy"*— y se comprobo sin credenciales aprovechando que S3
 distingue los dos casos:
 
@@ -7511,7 +7511,7 @@ curl -o /dev/null -w "%{http_code}" https://s3-renaser90dias.s3.us-east-1.amazon
 403, porque S3 oculta hasta la existencia del objeto. El 403 sobre una clave que no existe prueba
 que el permiso falta, sin necesidad de conocer ninguna URL real de avatar.
 
-**Solucion.** Aplicar la politica de `docs/INFRA_S3_BUCKET.md` §3 sobre `s3-renaser90dias` y
+**Solucion.** Aplicar la politica de `docs/historial/INFRA_S3_BUCKET.md` §3 sobre `s3-renaser90dias` y
 desactivar **solo** `BlockPublicPolicy` y `RestrictPublicBuckets` de ese bucket. Es infraestructura,
 no despliegue: **no hace falta tocar codigo ni volver a subir el `.aab`.** Las fotos ya subidas
 aparecen solas en cuanto el permiso existe, porque la URL guardada ya es la correcta.
@@ -9812,7 +9812,7 @@ directamente**: se deriva con `diaProgramaDerivado`/`diaVigente`. Todo test de a
 la medianoche local y el barrido de las :05.
 
 **Riesgos del mismo análisis que quedaron como preguntas (no son este error, no se tocaron):** ver
-`docs/PROPUESTA_AJUSTE_DIAS_PROGRAMA.md` §4.1 — hábitos con `dia_desbloqueo` posterior al día destino que dejan de generarse
+`docs/historial/PROPUESTA_AJUSTE_DIAS_PROGRAMA.md` §4.1 — hábitos con `dia_desbloqueo` posterior al día destino que dejan de generarse
 al retroceder; rocas que cuentan semanas desde `fecha_inicio` sin el ajuste (semana 14 al retroceder); pacto de fase
 salteado al adelantar; ajuste antes del Día 1 que no sobrevive; fijar 90 por error gradúa en el barrido siguiente.
 
@@ -9896,7 +9896,7 @@ las ~2400 clases del proyecto en un solo grafo. No es un defecto del código: es
 **Síntoma.** `PUT /api/v1/admin/trainees/{id}/program-day` a alguien que todavía no empezó (no activó el programa, o su
 `fecha_inicio` es mañana) respondía **204** y escribía una fila en `ajustes_dia_programa`, pero `dias_ajuste_programa`
 quedaba en 0: al llegar el Día 1 el barrido derivaba 1 y el «día 5» desaparecía sin aviso. Fijado por la caracterización
-`caracterizacionFijarDiaAntesDelDiaUnoNoSobreviveAlArranque` (§4.1 de `docs/PROPUESTA_AJUSTE_DIAS_PROGRAMA.md`).
+`caracterizacionFijarDiaAntesDelDiaUnoNoSobreviveAlArranque` (§4.1 de `docs/historial/PROPUESTA_AJUSTE_DIAS_PROGRAMA.md`).
 
 **Causa real.** `ParticipacionPrograma.fijarDia` solo escribía el ajuste si el reloj había arrancado; si no, escribía la
 columna `dia_programa` a mano, que es justo lo que V20 había dejado de hacer. La cuenta derivada no puede representar
@@ -14437,7 +14437,7 @@ un día antes o después de lo que el grupo vive.
 decide por grupo con `VigenciaDeGrupos.zonaDe(cohorte)` y `ReglasDeVencimientoDeGrupo.tocaAvisar`. Cron, lock y
 deduplicación intactos. Para Lima (zona por defecto) el resultado es idéntico (`limaDeMadrugadaUtc…`, las pruebas
 previas sin cambio de expectativas). Pruebas nuevas con cohortes en Tokio y Los Ángeles que fallan contra lo viejo.
-Fila 17 añadida a `docs/informes/auditoria-fixes/C-5.md`.
+Fila 17 añadida a `docs/historial/informes/auditoria-fixes/C-5.md`.
 
 
 ## E-566 · Las 22 clases que siembran con `CURRENT_DATE` fuera de habits/points/rocks/rag: revisadas, ninguna se rompe por la zona (pruebas, VERIFICADO, 06/10)
@@ -16250,6 +16250,8 @@ mejor aún, con un `codigo`.
 
 **Cómo evitar que vuelva a pasar.** Una lectura que decide lo mismo que otra pantalla usa el MISMO caso de uso, no el puerto crudo. `CompuertaDeRocasMaterializaTest`.
 
+> **Agregado 2026-12-02** (app RENASER-LAB/Renaser-90-dias-frontend-#229). `CompuertaDeRocasMaterializaTest` usa dobles. Ahora también lo cubre `SerProponeConObjetivosDelDiagnosticoIT`, contra Postgres real: la persona termina su diagnóstico con los casos de uso de la app, nadie lee `/rocks/master`, y `proponer_plan_de_la_semana` deja la propuesta y crea las tres Rocas Maestras «por confirmar». Con la compuerta leyendo el puerto crudo, la prueba falla con «No se creó ninguna propuesta…» (comprobado). Desde la app no se puede aislar: Hoy llama a `/rocks/master`, que ya las crea.
+
 ## E-688 · Los avisos de acompañamiento se acumulaban: el mentor veía al mismo aprendiz varias veces con cifras viejas (backend, issue #165, 17/11, RESUELTO)
 
 **Causa real.** La clave de deduplicación del aviso (`origenEventoId`) identifica el EPISODIO, no el día, pero el episodio se mueve: el ancla de «sin actividad» es la obligación más vieja de una ventana de 45 días que avanza cada día, y la de «evidencia vencida» es la más vieja sin entregar. Cada vez que el ancla se movía, la clave cambiaba, el índice único no rechazaba nada y nacía otro `ACOMPANAMIENTO_ALUMNO`; nadie cerraba los anteriores. En la base `renaser_e2e_048`, el mentor tenía 45 avisos (40 sin leer), 9 de un mismo aprendiz.
@@ -16312,3 +16314,30 @@ mejor aún, con un `codigo`.
 - **Solución:** tope de 1.900 MB y modo reemplazo por defecto (una sola JVM, D-369). En producción se aplicó en caliente el 25/11 con `docker update --memory 1900m --memory-swap 1900m backend`, sin reinicio (health 200, 69 % del tope nuevo).
 - **Cómo evitarlo:** antes de tocar `MEMORIA` hay que medir el uso del contenedor (`docker stats`) y no solo el del servidor, y revisar `journalctl -k | grep "Killed process"`. Un tope por encima del 85 % de uso sostenido es aviso de OOM.
 
+## E-695 · El mentor de hoy no operaba el ticket de su aprendiz, no leía sus informes del Espejo Sombra y no recibía el aviso de ticket abierto: tres sitios más miraban `participantes_programa.mentor_id` y no la asignación vigente del grupo (backend, issue #169, misma causa que E-689, 01/12, RESUELTO)
+
+- **Fecha:** 2026-12-01
+- **Dónde:** `TicketMentorService.requireMentorAsignado` (responder y guardar en biblioteca), `EspejoSombraService.requireVisibilidad` (`GET /api/v1/espejo-sombra` y `/{id}`) y `TicketMentorAbiertoNotificationListener` (aviso `TICKET_ABIERTO`)
+- **Síntoma:** 403 al mentor que acompaña hoy al aprendiz: «Solo el mentor asignado a ese aprendiz puede operar su ticket» (responder y archivar) y «No tenes visibilidad sobre los informes de ese participante»; y el aviso «Nueva consulta de un aprendiz» no le llegaba a nadie (INFO `abierto por un aprendiz sin mentor asignado: no se avisa a nadie`) o le llegaba al mentor anterior.
+- **Causa real:** la de E-689. Dos fuentes de verdad para «su mentor»: la lista de «los míos», la ficha, el chat y la evidencia preguntan por la asignación vigente del grupo (`asignaciones_celula`, vía `community.api`), y estos tres sitios comparaban con el puntero `participantes_programa.mentor_id`, que puede estar vacío (grupos armados por asignación) o ser de un mentor que ya rotó. E-689 dejó los tres como excepciones fechadas de `scripts/reglas-de-codigo-excepciones.json` para migrarlos aparte.
+- **Solución:** los tres preguntan por la asignación vigente, sin el puntero ni como respaldo (un respaldo reabriría lo que la rotación cierra). `TicketMentorService` usa `AprendicesDelAcompanantePort` (el mismo de `propios()`); `EspejoSombraService` usa el puerto nuevo `AcompananteParaElEspejoPort` con su adaptador sobre `AprendicesDelAcompananteFinder`, como la evidencia; el oyente, que parte del aprendiz y no del mentor, usa la pregunta inversa nueva `community.api.AcompanantesDelAprendizFinder.acompanantesDe` (mentores y guías con asignación vigente en el grupo en curso del aprendiz, con el mismo criterio de «acompaña» que `aprendicesQueAcompana`). Sin migraciones. La lista `mentorIdDeParticipacionComoPermiso` quedó vacía.
+- **Quién queda sin acceso (consecuencia, decidida por lo más seguro, pendiente de confirmar con el dueño):** (1) un aprendiz sin asignación vigente (sin grupo, grupo cerrado o todavía no iniciado, o de una formación que el mentor no tiene activa) ya no lo opera ni lo lee nadie con el puntero, y su ticket nuevo no avisa a nadie; (2) un mentor cuyo grupo ya terminó deja de responder los tickets de sus exaprendices, igual que ya no los veía en su lista; (3) el aviso llega a cada acompañante vigente (el mentor y, si los hay, la guía o un segundo mentor), no a uno solo. ADMIN, ALQUIMISTA, el líder de su formación y el propio aprendiz siguen como antes.
+- **Cómo evitarlo:** `TicketDelMentorVigenteIT`, `EspejoSombraDelAcompananteIT` y `TicketAbiertoAvisaAlMentorVigenteIT` (vigente permitido con `mentor_id` vacío, guía vigente, mentor de otro grupo y mentor rotado con el puntero viejo, 403; el aviso llega al de hoy y no al anterior), más `AcompanamientoServiceTest` (la pregunta inversa coincide con `aprendicesQueAcompana`). La regla `permisos: nadie autoriza con participantes_programa.mentor_id` de `scripts/reglas-de-codigo.test.mjs` ya frena cualquier uso nuevo y ahora no admite excepciones.
+
+## E-696 · `CodigoPorWhatsAppDeAccesoServiceTest.laRecuperacionDiceEnElRegistroPorQueNoMando` fallaba una de cada ~45 corridas: el chequeo de fugas buscaba «987» en un texto con ids de cuenta aleatorios (backend, issue #155, 01/12, RESUELTO)
+
+- **Fecha:** 2026-12-01
+- **Dónde:** `src/test/java/com/renaser/os/users/application/services/CodigoPorWhatsAppDeAccesoServiceTest.java` (la prueba de #145/#147, que captura el registro con `ListAppender`)
+- **Síntoma:** en `scripts/verificar.sh` completo (14/11) falló una vez y corrida sola pasaba. El mensaje de ese día no se guardó; reproducido ahora, repitiendo la prueba 400 veces, fallan unas 6 con `Expecting actual: "[users.codigo-whatsapp] recuperacion: sin-numero (cuenta c9f6b52e-7c14-40f9-a145-285987a147b2) …" not to contain: "987"`.
+- **Causa real:** la sospecha del issue (otra prueba que cambia el nivel del logger y no lo devuelve) no es lo que pasa hoy: se revisaron todos los `setLevel` de las pruebas y cada uno se devuelve. Lo que hacía intermitente a la prueba era el azar: el registro escribe a propósito el id de la cuenta, la prueba los sacaba con `UUID.randomUUID()` y después exigía que el texto completo no contuviera «987» (el número roto de una cuenta). Un id es hexadecimal, y tres dígitos seguidos «987» caen en alguno de los cuatro ids el 2,2 % de las corridas (medido: 6 fallos en 400 repeticiones, todos por «987»). Además era frágil de verdad, aunque sin fallar hoy: no fijaba el nivel del logger, así que si una prueba anterior del mismo proceso lo dejaba apagado o por encima de INFO el appender no recibía nada (con una sonda que lo dejaba en OFF, la prueba vieja falló 400 de 400).
+- **Solución:** los ids de cuenta de la prueba son fijos; el chequeo de fugas (`assertSinDatosPersonales`) mira el registro sin los ids de cuenta; el nivel del logger se fija en INFO en `@BeforeEach` y se devuelve en `@AfterEach`. Prueba nueva `unIdQueSeParecealNumeroNoEsUnaFuga` (un id con «987» y el número guardado adentro no lo hace fallar; un número de verdad en la línea sí). Sin cambios de código de producción.
+- **Cómo evitarlo:** una prueba que busca un trozo corto de dígitos o de hexadecimal (`doesNotContain("987")`) en un texto con ids aleatorios flaquea: usa ids fijos o quítalos antes de mirar. Y una prueba que captura un logger fija su nivel y lo devuelve (`NivelDelLogSeRestauraTest` ya vigila que lo devuelva, #108). Revisadas las demás pruebas con `ListAppender`: ninguna comparte el choque de ids (sus cadenas buscadas son largas o con letras que un id no tiene); `CodigoPorWhatsAppServiceTest` (INFO) y `MeetSinClaveDeCifradoTest` (WARN) tampoco fijan el nivel, el mismo riesgo latente, sin fallar hoy.
+
+## E-697 · Las propuestas de SER para la Pastilla Renacer salían sin tildes (rag, #196, RESUELTO)
+
+- **Fecha:** 2026-12-02
+- **Dónde:** `rag/application/services/herramientas/PropuestaDeResumenEspiritu.java` (`resumen`, `pastillaRenacer`) y `EntregarResumenEspirituConfirmable.java`
+- **Síntoma:** en el E2E de la app (#230) la propuesta decía «Enviar tus respuestas de Espiritu…», «Tambien marca 'Pastilla Renacer'…» y, al confirmar, «Resumen de Espiritu enviado a tiempo; tambien se marca…». Fuera de plazo, «vencio».
+- **Causa real:** son textos que ve la persona escritos como comentarios internos (el código del paquete se escribe sin tildes) y la prueba solo comprobaba «a tiempo».
+- **Solución:** «Espíritu», «También», «también» y «venció»; `HerramientasDeEnfoqueDiarioTest.confirmarResumen` ahora compara el texto entero de la confirmación.
+- **Cómo evitarlo:** el texto que devuelve una herramienta de SER a la persona lleva tildes aunque el resto del archivo no; la prueba compara la frase completa, no una palabra suelta.

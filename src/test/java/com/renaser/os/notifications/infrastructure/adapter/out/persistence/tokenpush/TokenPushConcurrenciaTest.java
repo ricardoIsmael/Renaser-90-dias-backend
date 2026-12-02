@@ -28,7 +28,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): la app
+ * Regresion de C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): la app
  * movil reintenta {@code POST /push-tokens} con el MISMO token si el primer intento tarda o
  * el response se pierde — dos registros casi simultaneos del mismo token no deben terminar en
  * un 409 ni duplicar la fila. Requiere Postgres real: la carrera contra el

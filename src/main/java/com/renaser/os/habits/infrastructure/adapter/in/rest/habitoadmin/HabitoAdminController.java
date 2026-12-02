@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Panel admin de catalogo de habitos (hueco #11, docs/PLAN_INTEGRACION_FRONTEND.md #11).
+ * Panel admin de catalogo de habitos (hueco #11, docs/historial/PLAN_INTEGRACION_FRONTEND.md #11).
  * Rutas literales del contrato ya escrito por el cliente ({@code habitsAdmin.ts}). Solo
  * ADMIN/ALCHEMIST (gateado en el servicio, {@code HabitoAdminGuard}) — el actor lo resuelve
  * {@code @ActorAutenticado} desde la sesion propia, con respaldo por el header temporal

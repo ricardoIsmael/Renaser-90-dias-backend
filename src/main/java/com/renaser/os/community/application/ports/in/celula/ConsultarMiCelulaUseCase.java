@@ -14,8 +14,8 @@ import java.util.Optional;
  *
  * <p>Sin celula NO es un error (misma app/api/v1/me/cell/route.ts:32-34): {@link Optional#empty()}
  * y el controller responde 200 {@code {assigned:false}} (corregido 2026-09-02: antes era 404,
- * indistinguible de un error real para el cliente — ver comunidad-mentor-y-tribu.md), no una
- * excepcion.
+ * indistinguible de un error real para el cliente — ver
+ * docs/historial/informes/comunidad-mentor-y-tribu.md), no una excepcion.
  */
 public interface ConsultarMiCelulaUseCase {
 

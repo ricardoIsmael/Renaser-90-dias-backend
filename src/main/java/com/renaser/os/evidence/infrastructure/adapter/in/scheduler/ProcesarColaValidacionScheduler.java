@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  * <p>SIN IA en este alcance (ver {@code NoOpValidacionIAAdapter}): cada corrida solo
  * incrementa {@code intentosIa} hasta el fallback a {@code REVISION_MANUAL}.
  *
- * <p><b>C-5 (docs/informes/auditoria-fixes/C-5.md): {@code @SchedulerLock}, no opcional.</b>
+ * <p><b>C-5 (docs/historial/informes/auditoria-fixes/C-5.md): {@code @SchedulerLock}, no opcional.</b>
  * {@code EvidenciaService.pendientesLote} usa {@code FOR UPDATE SKIP LOCKED}, pero desde el
  * arreglo de C-4 ese lock solo dura lo que tarda el SELECT (la transacción que lo sostiene
  * ya no envuelve el procesamiento). Con dos instancias, el lock se libera en milisegundos y

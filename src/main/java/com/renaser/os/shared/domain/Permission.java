@@ -85,6 +85,16 @@ public enum Permission {
      */
     MODERATE_WALL,
 
+    /**
+     * Atender las denuncias de Comunidad (spec 061): ver la bandeja «Denuncias», abrir un caso y resolverlo. Guard: {@code BandejaDeDenunciasService} ->
+     * "Solo Administración y Alquimista atienden las denuncias".
+     *
+     * <p>Roles que lo satisfacen: ADMIN, ALCHEMIST e IT_SUPPORT activos, y nadie más (decisión del dueño del 30/11: «Administración y Alquimista, nadie
+     * más»; Soporte TI solo cuando no queda otro). Como MENTOR, TRAINEE_GUIDE, ADMIN y ALCHEMIST todavía no tienen matriz (A-1), el 403 de un mentor o una guía
+     * y el de una cuenta suspendida los da el servicio; el de TRAINEE y el de MENTOR_LEAD, el interceptor.
+     */
+    HANDLE_REPORTS,
+
     /** Guard: {@code CategoriaMuroService.requireAdmin} -> "Solo ADMIN/ALCHEMIST administran categorias del Muro". */
     MANAGE_WALL_CATEGORIES,
 
@@ -488,7 +498,7 @@ public enum Permission {
      * cuenta activa a proposito — alguien suspendido tiene que poder reclamar su suspension.
      *
      * <p>Usado por el interceptor que ejecuta {@code @RequiresPermission} (A-1,
-     * {@code docs/ENDPOINTS_FALTANTES.md}): sin este metodo, activar la verificacion
+     * {@code docs/historial/ENDPOINTS_FALTANTES.md}): sin este metodo, activar la verificacion
      * bloquearia a un aprendiz suspendido justo en el unico canal que le queda para escribirle
      * a soporte.
      */

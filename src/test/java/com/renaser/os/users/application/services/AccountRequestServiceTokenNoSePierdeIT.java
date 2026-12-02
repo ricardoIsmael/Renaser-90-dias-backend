@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Regresion de C-16 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html), la mitad
+ * Regresion de C-16 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html), la mitad
  * del hallazgo sobre el token de verificacion de email: antes, {@code submit()} consumia
  * {@code verificationToken} (GETDEL en Redis, de un solo uso) ANTES de intentar el INSERT -- si
  * el correo ya estaba registrado y el INSERT fallaba, el token ya estaba perdido y la persona

@@ -62,6 +62,9 @@ final class EntradasDelCatalogo {
                 oculta(ClavesDeFuncionalidad.RADAR_EN_FICHAS, "Programa", "Código Renaser en las fichas", "Que el mentor, la guía y el líder vean el Código Renaser de los aprendices en sus fichas.", ACOMPANAMIENTO),
                 normal("mapa", "Programa", "Mapa de Renacimiento", "El Mapa de Renacimiento.", TODOS, NO_APLICA),
                 normal("plan", "Programa", "Plan", "Rocas y objetivos: maestra, del mes, de la semana y del día; Verdugo.", TODOS, SALTA),
+                // Spec 058: Plan como ruta de niveles (R1). Nace APAGADA: el dueño la prueba primero en su teléfono con un despliegue «Solo probadores»;
+                // apagada se esconde y Plan se ve como siempre. Solo cambia cómo se ve Plan en la app: el servidor no hace nada distinto.
+                apagadaDeFabrica("plan.ruta", "Programa", "Plan como ruta", "Ver Plan como una ruta de niveles: la semana por eje, con cada acción en su día y su hora.", TODOS, NO_APLICA),
                 normal("clase_diaria", "Programa", "Clase diaria", "La clase diaria.", TODOS, NO_APLICA),
                 critica("habitos", "Hábitos", "Hábitos", "Los hábitos de hoy y completarlos.", TODOS, SALTA),
                 normal("habitos.foto", "Hábitos", "Evidencia con foto", "Subir la foto de un hábito.", TODOS, NO_APLICA),
@@ -75,6 +78,10 @@ final class EntradasDelCatalogo {
                 normal("muro.publicar", "Muro", "Publicar en el muro", "Publicar y subir fotos al muro.", TODOS, NO_APLICA),
                 normal("muro.comentarios", "Muro", "Comentarios", "Comentar en el muro.", TODOS, NO_APLICA),
                 normal("muro.reacciones", "Muro", "Reacciones", "Reaccionar en el muro.", TODOS, NO_APLICA),
+                // Spec 061 (D-370): denunciar, bloquear y atender denuncias de Comunidad y del chat. Prendida: es solo de la app nueva, la instalada no la llama.
+                normal("muro.denuncias", "Muro", "Denunciar y bloquear", "Denunciar publicaciones, comentarios, mensajes y personas, bloquearlas y la bandeja «Denuncias» de Administración.", TODOS, NO_APLICA),
+                // Spec 061 (D-370): exigir haber aceptado las normas para publicar, comentar o escribir a una persona. Nace APAGADA hasta que la app nueva esté en las dos tiendas.
+                naceApagada("muro.normas", "Muro", "Exigir las normas de la comunidad", "Pedir que se acepten las normas de la comunidad antes de publicar, comentar o escribirle a una persona.", TODOS, NO_APLICA),
                 critica("chat", "Chat", "Chat", "El chat entero: Tribu, salas y mensajes.", TODOS, POSPONE),
                 normal("chat.grupos", "Chat", "Chat de grupo", "Las conversaciones de grupo (célula) y la tarjeta del grupo.", TODOS, NO_APLICA),
                 normal("chat.global", "Chat", "Formación Renaser Global", "La conversación global.", TODOS, POSPONE),

@@ -9,7 +9,7 @@ import com.renaser.os.shared.domain.UserId;
 import java.util.List;
 
 /**
- * Panel admin de celulas/cohortes (#25, docs/PLAN_INTEGRACION_FRONTEND.md sec. 5): un
+ * Panel admin de celulas/cohortes (#25, docs/historial/PLAN_INTEGRACION_FRONTEND.md sec. 5): un
  * listado CROSS-COHORTE de todas las celulas, con el nombre/estado de su cohorte ya
  * resuelto — a diferencia de {@link ConsultarCelulasUseCase#listarPorCohorte}, que exige
  * elegir una cohorte primero. Solo ADMIN/ALCHEMIST (mismo criterio que el resto del panel

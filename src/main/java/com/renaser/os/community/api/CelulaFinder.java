@@ -23,7 +23,7 @@ public interface CelulaFinder {
     /**
      * La celula del participante, con lo minimo para mostrarla fuera de `community` — hoy
      * su unico consumidor es el agregador `GET /api/v1/ranking` de `points` (gap #24,
-     * docs/PLAN_INTEGRACION_FRONTEND.md §3/§5). Vacio si el participante todavia no tiene
+     * docs/historial/PLAN_INTEGRACION_FRONTEND.md §3/§5). Vacio si el participante todavia no tiene
      * celula asignada (estado normal del proceso, no un error — mismo criterio que
      * {@code ConsultarMiCelulaUseCase.miCelula}).
      *

@@ -97,7 +97,7 @@ public class UserController {
     }
 
     // ─── Avatar generico (gap #4) — mismo patron upload-url -> PUT -> confirmar
-    // que ya usan `rocks`/`onboarding`/`calendar` (docs/PLAN_INTEGRACION_FRONTEND.md §2) ──
+    // que ya usan `rocks`/`onboarding`/`calendar` (docs/historial/PLAN_INTEGRACION_FRONTEND.md §2) ──
 
     @RequiresPermission(value = Permission.USE_APP, scope = "self")
     @PostMapping("/me/avatar/upload-url")

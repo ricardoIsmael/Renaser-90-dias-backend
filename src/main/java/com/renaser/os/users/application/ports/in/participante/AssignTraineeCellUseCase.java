@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
 /**
- * Asigna una celula a un participante (gap #25 de docs/PLAN_INTEGRACION_FRONTEND.md §5).
+ * Asigna una celula a un participante (gap #25 de docs/historial/PLAN_INTEGRACION_FRONTEND.md §5).
  * Administrativo (ADMIN/ALCHEMIST), mismo criterio que {@link AssignMentorToTraineeUseCase}.
  *
  * <p>NO valida que {@code celulaId} exista: esa validacion es responsabilidad de

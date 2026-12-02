@@ -10,7 +10,7 @@ import java.time.LocalDate;
  * Version enriquecida de {@link GetMyProfileUseCase} para {@code POST /api/v1/users/me}:
  * ademas del {@link User}, trae el resumen de su participacion en el programa de 90 dias
  * (4to agregado de `users`, {@code ParticipacionPrograma}) cuando existe fila para el actor
- * - hueco #1 de docs/PLAN_INTEGRACION_FRONTEND.md ("TraineeProfile" que el frontend espera
+ * - hueco #1 de docs/historial/PLAN_INTEGRACION_FRONTEND.md ("TraineeProfile" que el frontend espera
  * dentro de la respuesta de perfil).
  *
  * <p>Deliberadamente NO se reusa {@link GetMyProfileUseCase}: ese puerto ya lo consume el
@@ -33,7 +33,7 @@ public interface GetMyFullProfileUseCase {
      * `traineeProfile` de la respuesta HTTP - no se expone el agregado completo (§8).
      *
      * @param goalType             vocabulario ingles (ver {@code TipoMeta}), null si no eligio meta todavia
-     * @param isProgramCompleted   ver docs/FEATURE_POST_PROGRAM.md - una vez true, currentPhase
+     * @param isProgramCompleted   ver docs/historial/FEATURE_POST_PROGRAM.md - una vez true, currentPhase
      *                             se queda en la fase final para siempre; es el UNICO campo que
      *                             sirve para detectar la graduacion
      */

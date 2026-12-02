@@ -40,7 +40,7 @@ public interface ConsultarResumenParticipacionPort {
     int contarMiembrosDeCelula(UUID celulaId);
 
     /**
-     * Panel admin de personas (gap #7 de docs/PLAN_INTEGRACION_FRONTEND.md): pagina de
+     * Panel admin de personas (gap #7 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): pagina de
      * TODOS los usuarios (cualquier rol, cualquier estado), con su resumen de programa
      * si tienen fila en `participantes_programa` (LEFT JOIN: para el staff normalmente no
      * hay, y por eso el programa de esas filas llega en cero).

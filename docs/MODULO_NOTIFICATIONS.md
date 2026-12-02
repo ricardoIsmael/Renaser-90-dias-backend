@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-08-24
 **Ola:** 3 (adelantada — primer consumidor real de eventos de dominio Modulith, cierra el Lote 2 junto a `habits`/`rocks`)
-**Documentos hermanos:** `CLAUDE.MD` (arquitectura y convenciones, §4.4 eventos de dominio) · [`MODULOS_A_AVANZAR.md`](MODULOS_A_AVANZAR.md) · [`PLAN_DE_MODULOS.md`](PLAN_DE_MODULOS.md) §"5. `notifications`" (semilla) · [`MODULO_SUPPORT.md`](MODULO_SUPPORT.md)/[`MODULO_PHASECONTRACTS.md`](MODULO_PHASECONTRACTS.md) (patrón de eventos en `api/` y nombres en español) · [`MODULO_HABITS.md`](MODULO_HABITS.md)/[`MODULO_ROCKS.md`](MODULO_ROCKS.md) (los 4 eventos que este módulo consume, ya construidos y documentados ahí)
+**Documentos hermanos:** `CLAUDE.MD` (arquitectura y convenciones, §4.4 eventos de dominio) · [`MODULOS_A_AVANZAR.md`](MODULOS_A_AVANZAR.md) · [`PLAN_DE_MODULOS.md`](historial/PLAN_DE_MODULOS.md) §"5. `notifications`" (semilla) · [`MODULO_SUPPORT.md`](MODULO_SUPPORT.md)/[`MODULO_PHASECONTRACTS.md`](MODULO_PHASECONTRACTS.md) (patrón de eventos en `api/` y nombres en español) · [`MODULO_HABITS.md`](MODULO_HABITS.md)/[`MODULO_ROCKS.md`](MODULO_ROCKS.md) (los 4 eventos que este módulo consume, ya construidos y documentados ahí)
 
 **Alcance:** bandeja de notificaciones persistida en servidor (`notificacion/`), preferencias por tipo (`preferencia/`) y tokens push móviles/Web (`tokenpush/`). Es la primera vez que la bandeja vive en el servidor en vez de ser local-por-dispositivo — señalado explícitamente en el encargo.
 

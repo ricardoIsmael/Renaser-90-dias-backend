@@ -64,8 +64,8 @@ public class EntregarResumenEspirituConfirmable implements AccionConfirmable {
         }
         int puntos = pastilla.map(HabitoDelDia::puntosEnJuego).orElse(0); // map con null deja el Optional vacio
         return CompletacionDeHabito.exitoConElHabito(aTiempo
-                ? "Resumen de Espiritu enviado a tiempo; tambien se marca 'Pastilla Renacer' de hoy."
-                : "Resumen de Espiritu guardado, pero fuera de plazo; tambien se marca 'Pastilla Renacer' de hoy.",
+                ? "Resumen de Espíritu enviado a tiempo; también se marca 'Pastilla Renacer' de hoy."
+                : "Resumen de Espíritu guardado, pero fuera de plazo; también se marca 'Pastilla Renacer' de hoy.",
                 pastilla, puntos);
     }
 

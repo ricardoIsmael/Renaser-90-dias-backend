@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 
 /**
- * C-7 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): "Outbox sin
+ * C-7 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): "Outbox sin
  * republicacion al reiniciar, sin limpieza y con listeners no idempotentes".
  *
  * <p>{@code spring.modulith.events.republish-outstanding-events-on-restart=true} (ver
@@ -31,7 +31,7 @@ import java.time.Duration;
  * reintentarian las mismas publicaciones incompletas cada 5 minutos, multiplicando por N el
  * trabajo que el outbox esta tratando de recuperar. Que los listeners sean idempotentes
  * evita el DANO, no el DESPERDICIO. Regla general para quien agregue un {@code @Scheduled}
- * nuevo: pasa primero por la tabla de docs/informes/auditoria-fixes/C-5.md y decide si lo
+ * nuevo: pasa primero por la tabla de docs/historial/informes/auditoria-fixes/C-5.md y decide si lo
  * necesita -- 3 de los 10 que habia lo necesitaban, no es automatico que si ni que no.
  *
  * <p>Es seguro reintentar automaticamente porque los listeners que consumen estos eventos ya

@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 
 /**
  * Autoservicio: el participante ve el catalogo activo + sus propios habitos PERSONAL, y puede
- * crear nuevos habitos PERSONAL (§3, docs/informes/habits-eleccion-y-personales.md). Reusa el
+ * crear nuevos habitos PERSONAL (§3, docs/historial/informes/habits-eleccion-y-personales.md). Reusa el
  * agregado {@link Habito} y su {@link SaveHabitoPort} — no hay un servicio admin duplicado para
  * esto: {@link com.renaser.os.habits.application.services.HabitoAdminService} sigue siendo solo
  * para el catalogo SISTEMA.
@@ -204,7 +204,7 @@ public class MisHabitosService implements ConsultarMisHabitosUseCase, CrearHabit
      * los fija siempre a PERSONAL/{@code command.actorId()} (blindaje de mass-assignment,
      * CLAUDE.MD §5.3.3, ver javadoc de {@link CrearHabitoPersonalUseCase}).
      *
-     * <p><b>Atomicidad (docs/informes/habits-personal-con-horario.md):</b> el {@link Habito} y
+     * <p><b>Atomicidad (docs/historial/informes/habits-personal-con-horario.md):</b> el {@link Habito} y
      * su {@link HorarioHabito} se guardan en el MISMO metodo {@code @Transactional} — no hace
      * falta {@code TransactionTemplate} ni una segunda anotacion, es el mismo patron que ya usa
      * {@code HorarioHabitoAdminService.crear} para habito+horario. Si {@code saveHorarioPort.save}
@@ -230,7 +230,7 @@ public class MisHabitosService implements ConsultarMisHabitosUseCase, CrearHabit
      * un aprendiz recien aprobado —que forzosamente esta en dia 0, porque el Dia 1 nunca puede ser
      * hoy— {@link HorarioHabito#crear} lo rechazaba con {@code "diaInicio fuera de rango 1..90:
      * 0"}: el alta entera se caia con un 400 que hablaba de un campo que el cliente jamas mando.
-     * El propio informe {@code docs/informes/habits-personal-con-horario.md} lo dejo anotado como
+     * El propio informe {@code docs/historial/informes/habits-personal-con-horario.md} lo dejo anotado como
      * hueco abierto ("¿bloquear antes con un mensaje claro? ¿usar diaInicio = 1?") por ser una
      * decision de negocio sin confirmar; <b>D-103 la confirmo</b> para la operacion hermana
      * ({@code DesbloqueoHabitoService.resolverDiaDesbloqueo}, mismo {@code Math.max(1, dia)}), asi

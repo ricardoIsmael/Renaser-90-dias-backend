@@ -1,5 +1,6 @@
 package com.renaser.os.rag.application.services;
 
+import com.renaser.os.rag.application.ports.out.espejosombra.AcompananteParaElEspejoPort;
 import com.renaser.os.rag.application.ports.out.espejosombra.LeerEntradasDiarioPort;
 import com.renaser.os.rag.application.ports.out.espejosombra.LeerEntradasDiarioPort.EntradaDiario;
 import com.renaser.os.rag.application.ports.out.espejosombra.LoadInformeEspejoSombraPort;
@@ -24,9 +25,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -59,7 +62,7 @@ class EspejoSombraServiceTest {
     private IdGenerator idGenerator;
 
     private FakeUserSummaryFinder actores;
-    private FakeParticipacionProgramaFinder participaciones;
+    private Set<String> acompanamientos;
     private EspejoSombraService service;
 
     private UserId trainee;
@@ -70,9 +73,9 @@ class EspejoSombraServiceTest {
     @BeforeEach
     void setUp() {
         actores = new FakeUserSummaryFinder();
-        participaciones = new FakeParticipacionProgramaFinder();
+        acompanamientos = new HashSet<>();
         service = new EspejoSombraService(loadInformePort, saveInformePort, leerEntradasPort, generarInsightPort,
-                actores, participaciones, CLOCK, idGenerator);
+                actores, acompananteDelAprendiz(), CLOCK, idGenerator);
         // lenient: la mayoria de los casos no llega a generar un informe (idempotencia, semana vacia, consultas).
         lenient().when(idGenerator.newId()).thenReturn(ID_GENERADO);
 
@@ -82,7 +85,7 @@ class EspejoSombraServiceTest {
         admin = UserId.of(UUID.randomUUID());
         actores.conActor(trainee, UserRole.TRAINEE).conActor(mentorAsignado, UserRole.MENTOR)
                 .conActor(otroMentor, UserRole.MENTOR).conActor(admin, UserRole.ADMIN);
-        participaciones.conMentorAsignado(trainee, mentorAsignado);
+        acompanamientos.add(mentorAsignado + ">" + trainee);
     }
 
     // ---- generar(): idempotencia, semana vacia, IA no disponible ----
@@ -178,6 +181,31 @@ class EspejoSombraServiceTest {
                 .isInstanceOf(NotAuthorizedException.class);
     }
 
+    // #169: «su mentor» es quien lo acompaña hoy; no hay otro puntero que valga, ni como respaldo.
+    @Test
+    void elMentorQueDejoDeAcompanarNoVeElInformeYElDeHoyLoVe() {
+        InformeEspejoSombra informe = informeDePrueba();
+        when(loadInformePort.byId(informe.id())).thenReturn(Optional.of(informe));
+        UserId mentorDeHoy = UserId.of(UUID.randomUUID());
+        actores.conActor(mentorDeHoy, UserRole.MENTOR);
+        acompanamientos.remove(mentorAsignado + ">" + trainee);
+        acompanamientos.add(mentorDeHoy + ">" + trainee);
+
+        assertThatThrownBy(() -> service.porId(mentorAsignado, informe.id())).isInstanceOf(NotAuthorizedException.class);
+        assertThat(service.porId(mentorDeHoy, informe.id())).isEqualTo(informe);
+    }
+
+    @Test
+    void laGuiaQueAcompanaHoyVeElInforme() {
+        InformeEspejoSombra informe = informeDePrueba();
+        when(loadInformePort.byId(informe.id())).thenReturn(Optional.of(informe));
+        UserId guia = UserId.of(UUID.randomUUID());
+        actores.conActor(guia, UserRole.TRAINEE_GUIDE);
+        acompanamientos.add(guia + ">" + trainee);
+
+        assertThat(service.porId(guia, informe.id())).isEqualTo(informe);
+    }
+
     @Test
     void unTraineeAjenoNoVeElInformeDeOtro() {
         InformeEspejoSombra informe = informeDePrueba();
@@ -223,6 +251,11 @@ class EspejoSombraServiceTest {
         assertThat(service.deParticipante(mentorAsignado, trainee)).hasSize(1);
         assertThatThrownBy(() -> service.deParticipante(otroMentor, trainee))
                 .isInstanceOf(NotAuthorizedException.class);
+    }
+
+    /** Quién acompaña a quién HOY, como lo respondería {@code community} (que es quien lo decide; acá solo se arma el escenario). */
+    private AcompananteParaElEspejoPort acompananteDelAprendiz() {
+        return (acompanante, aprendiz, instante) -> acompanamientos.contains(acompanante + ">" + aprendiz);
     }
 
     private InformeEspejoSombra informeDePrueba() {

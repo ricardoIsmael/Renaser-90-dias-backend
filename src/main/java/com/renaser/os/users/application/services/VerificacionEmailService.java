@@ -16,7 +16,7 @@ import java.time.Duration;
 
 /**
  * Verificacion de propiedad de un email ANTES del alta de cuenta (2026-08-27,
- * docs/PLAN_INTEGRACION_FRONTEND.md — reemplaza el {@code signInWithOtp}/{@code verifyOtp} de
+ * docs/historial/PLAN_INTEGRACION_FRONTEND.md — reemplaza el {@code signInWithOtp}/{@code verifyOtp} de
  * Supabase que el registro ya no puede usar desde que {@code AccountRequestService.submit}
  * genera su propio UUID). Disenado contra guias externas, no inventado (ver commit): OWASP
  * Multifactor Authentication Cheat Sheet ("apply strict attempt limits" — de ahi

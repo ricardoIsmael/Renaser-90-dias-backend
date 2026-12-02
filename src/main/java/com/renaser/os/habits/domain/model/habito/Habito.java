@@ -69,7 +69,7 @@ public final class Habito {
     }
 
     /**
-     * Alta desde el panel admin (hueco #11, docs/PLAN_INTEGRACION_FRONTEND.md #11):
+     * Alta desde el panel admin (hueco #11, docs/historial/PLAN_INTEGRACION_FRONTEND.md #11):
      * variante de {@link #crearDeSistema(HabitoId, String, TipoHabito, String, ExigenciaEvidencia, Instant)}
      * que además fija descripcion/opcionalidad desde el alta, en vez de dejarlas en su
      * default y forzar un segundo PATCH. {@code claveSistema} queda null a proposito — el

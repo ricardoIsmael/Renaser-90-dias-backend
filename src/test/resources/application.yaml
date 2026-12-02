@@ -3,7 +3,7 @@ spring:
   # `PuertoDeAdministracionIT` pruebe lo que corre en produccion.
   config:
     import: classpath:actuator.yaml
-  # C-14 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): espeja el bloque
+  # C-14 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): espeja el bloque
   # de main -- sin esto, TODA la suite corria con hilos de plataforma (el default de Tomcat/
   # el pool de @Async) mientras produccion corre con hilos virtuales, asi que las pruebas no
   # ejercitaban el mismo modelo de concurrencia que el sistema real.
@@ -64,7 +64,7 @@ spring:
     mcp:
       server:
         enabled: false
-  # C-18 (docs/informes/auditoria-fixes/C-18.md): espeja el bloque de main -- sin esto, los
+  # C-18 (docs/historial/informes/auditoria-fixes/C-18.md): espeja el bloque de main -- sin esto, los
   # tests seguirian ejercitando open-in-view=true (el default de Boot) mientras produccion
   # corre con false, y un futuro @OneToMany/@ManyToOne perezoso que rompiera un DTO armado
   # fuera del servicio recien se notaria en produccion, no en la suite. Mismo criterio que

@@ -41,7 +41,7 @@ public record UserResponse(String id, String email, UserRole role, UserStatus st
                 RolPersonalizadoResponse.de(user.rolPersonalizado().orElse(null)));
     }
 
-    /** Hueco #1 (docs/PLAN_INTEGRACION_FRONTEND.md): version enriquecida para
+    /** Hueco #1 (docs/historial/PLAN_INTEGRACION_FRONTEND.md): version enriquecida para
      * {@code POST /api/v1/users/me} — ver
      * {@link com.renaser.os.users.application.ports.in.user.GetMyFullProfileUseCase}. */
     public static UserResponse from(MyProfile profile) {

@@ -40,7 +40,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Cierra un hueco de cobertura detectado al revisar C-14 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
+ * Cierra un hueco de cobertura detectado al revisar C-14 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
  * ni {@code RegistroService.completar} (el hot-path mas transitado del sistema — CLAUDE.MD §3
  * lo usa como EL ejemplo canonico de "resolver un habit del dia") ni ningun otro test tenian
  * una regresion automatizada de la carrera que el propio codigo de produccion documenta a mano

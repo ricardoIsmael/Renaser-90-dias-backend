@@ -1,7 +1,7 @@
 # Módulo `calendar` — Eventos, recurrencia, RSVP y recordatorios
 
 **Fecha:** 2026-08-24
-**Ola:** ver `docs/PLAN_DE_MODULOS.md` — construido en paralelo con `academy` y `community`
+**Ola:** ver `docs/historial/PLAN_DE_MODULOS.md` — construido en paralelo con `academy` y `community`
 **Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/MODULOS_A_AVANZAR.md` (qué y en qué orden) · `docs/MODULO_ROCKS.md`/`docs/MODULO_SUPPORT.md` (patrones replicados acá)
 
 ---

@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresión de C-5 (docs/informes/auditoria-fixes/C-5.md): dos "instancias" corriendo el
+ * Regresión de C-5 (docs/historial/informes/auditoria-fixes/C-5.md): dos "instancias" corriendo el
  * mismo barrido {@code evidence-procesar-cola-validacion} al mismo tiempo deben producir
  * UNA sola ejecución efectiva del caso de uso, no dos.
  *

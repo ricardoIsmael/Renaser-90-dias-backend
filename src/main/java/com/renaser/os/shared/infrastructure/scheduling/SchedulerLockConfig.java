@@ -10,8 +10,8 @@ import javax.sql.DataSource;
 
 /**
  * Lock distribuido para los pocos {@code @Scheduled} que de verdad lo necesitan con N
- * instancias (C-5, docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html — ver el
- * analisis caso por caso en docs/informes/auditoria-fixes/C-5.md). NO se aplica a los once
+ * instancias (C-5, docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html — ver el
+ * analisis caso por caso en docs/historial/informes/auditoria-fixes/C-5.md). NO se aplica a los once
  * schedulers del repo por las dudas: la mayoria ya es segura por diseno (idempotencia de
  * dominio, {@code INSERT ... ON CONFLICT}, o {@code FOR UPDATE SKIP LOCKED} de vida corta) y
  * agregarle un lock encima solo suma una fila de contencion y un modo de falla nuevo sin

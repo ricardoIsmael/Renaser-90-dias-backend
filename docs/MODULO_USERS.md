@@ -405,7 +405,7 @@ en puntos distintos, sin conflicto real con el trabajo paralelo.
 
 ### Gap #1 — investigado primero, no asumido
 
-El encargo pedía verificar si `docs/PLAN_INTEGRACION_FRONTEND.md` ("no existe `TraineeProfile`
+El encargo pedía verificar si `docs/historial/PLAN_INTEGRACION_FRONTEND.md` ("no existe `TraineeProfile`
 como dominio") seguía vigente contra D-33/§6.bis (`ParticipacionPrograma` YA es el 4to
 agregado). **D-33 tenía razón; el documento de gaps estaba desactualizado.** Lo que de
 verdad faltaba, verificado contra `services/profile.ts`/`useProgramStartDate.ts` del

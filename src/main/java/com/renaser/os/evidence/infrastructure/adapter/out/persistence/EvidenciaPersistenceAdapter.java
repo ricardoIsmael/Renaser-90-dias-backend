@@ -47,7 +47,7 @@ class EvidenciaPersistenceAdapter implements LoadEvidenciaPort, SaveEvidenciaPor
     }
 
     /**
-     * C-4 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code @Transactional}
+     * C-4 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code @Transactional}
      * explícito y propio, a diferencia del resto de los métodos de lectura de esta clase.
      * {@code EvidenciaService.procesarLote} ya NO envuelve esta llamada en una transacción
      * externa (para no volver a atar el lock a las llamadas de IA que siguen después) —

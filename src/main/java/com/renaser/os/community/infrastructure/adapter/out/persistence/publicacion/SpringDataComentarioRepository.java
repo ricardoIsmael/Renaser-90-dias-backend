@@ -51,4 +51,13 @@ interface SpringDataComentarioRepository extends JpaRepository<ComentarioJpaEnti
             GROUP BY c.publicacionId
             """)
     List<Object[]> contarPorPublicacion(@Param("publicacionIds") Collection<UUID> publicacionIds);
+
+    /** Spec 061: el conteo del feed sin los comentarios de las personas que quien mira bloqueó o silenció. */
+    @Query("""
+            SELECT c.publicacionId, COUNT(c) FROM ComentarioJpaEntity c
+            WHERE c.publicacionId IN :publicacionIds AND c.oculto = false AND c.autorId NOT IN :autoresExcluidos
+            GROUP BY c.publicacionId
+            """)
+    List<Object[]> contarPorPublicacionSinAutores(@Param("publicacionIds") Collection<UUID> publicacionIds,
+                                                  @Param("autoresExcluidos") Collection<UUID> autoresExcluidos);
 }

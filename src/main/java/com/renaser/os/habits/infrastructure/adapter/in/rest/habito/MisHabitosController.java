@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * Autoservicio: catalogo SISTEMA activo + habitos PERSONAL propios del actor, sin filtrar por
  * dia — a diferencia de {@code GET /habit-tracks/today}, que solo trae los tracks de hoy. El
- * {@code POST} (§3, docs/informes/habits-eleccion-y-personales.md) da de alta un habito PROPIO.
+ * {@code POST} (§3, docs/historial/informes/habits-eleccion-y-personales.md) da de alta un habito PROPIO.
  */
 @RestController
 @RequestMapping("/api/v1/habits")

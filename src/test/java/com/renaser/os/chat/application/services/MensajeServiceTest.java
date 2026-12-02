@@ -111,9 +111,13 @@ class MensajeServiceTest {
 
     /** La lectura no se prueba acá (ver {@code MarcaDeLeidoEnElListadoTest}): la comunidad no la tiene. */
     private MensajeService servicioCon(Clock reloj) {
+        return servicioCon(reloj, com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    private MensajeService servicioCon(Clock reloj, com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort moderacion) {
         return new MensajeService(loadConversacionPort, esParticipantePort, new AccesoAChatsDeGrupo(pertenenciaVigentePort, org.mockito.Mockito.mock(com.renaser.os.chat.application.ports.out.participante.GruposEnCursoPort.class), userSummaryFinder),
                 marcarLeidoPort, saveMensajePort, loadMensajePort, publicarMensajeFanoutPort, userSummaryFinder,
-                almacenamientoPort, conversacion -> ConfirmacionDeLectura.sinDobleMarca(), reloj, idGenerator, publicados::add, metricas, new com.renaser.os.chat.application.services.InterruptoresDelChat(new com.renaser.os.shared.infrastructure.interruptores.TodoPrendido(), org.mockito.Mockito.mock(com.renaser.os.chat.application.ports.out.conversacion.LoadConversacionPort.class)), new com.renaser.os.chat.application.services.VisibilidadPermisiva());
+                almacenamientoPort, conversacion -> ConfirmacionDeLectura.sinDobleMarca(), reloj, idGenerator, publicados::add, metricas, new com.renaser.os.chat.application.services.InterruptoresDelChat(new com.renaser.os.shared.infrastructure.interruptores.TodoPrendido(), org.mockito.Mockito.mock(com.renaser.os.chat.application.ports.out.conversacion.LoadConversacionPort.class)), new com.renaser.os.chat.application.services.VisibilidadPermisiva(), moderacion);
     }
 
     /** D-221: lo que se publicó para el aviso push. */
@@ -198,6 +202,31 @@ class MensajeServiceTest {
         // Sin transaccion Spring activa en el test (unit puro): el fanout se dispara
         // sincrono, tras el save — nunca antes.
         verify(publicarMensajeFanoutPort).publicar(any());
+    }
+
+    // spec 061 FR-021: el empuje en vivo de un grupo no cambia con los bloqueos (las apps instaladas no conocen campos nuevos y un empuje distinto delataría el bloqueo)
+    @Test
+    @DisplayName("el empuje en vivo de un grupo es el mismo mensaje con y sin bloqueos: nada de texto vacío ni campos nuevos")
+    void elEmpujeDeUnGrupoNoCambiaConBloqueos() {
+        UserId quienBloqueo = UserId.of(UUID.randomUUID());
+        when(esParticipantePort.esParticipante(any(), any())).thenReturn(true);
+        var conBloqueo = new com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort() {
+            @Override
+            public java.util.Set<UserId> queBloquearonA(UserId persona) {
+                return java.util.Set.of(quienBloqueo);
+            }
+        };
+
+        servicioCon(CLOCK, conBloqueo).enviar(comandoDeTexto(activo));
+        servicioCon(CLOCK, com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort.SIN_MODERACION).enviar(comandoDeTexto(activo));
+
+        var empujados = org.mockito.ArgumentCaptor.forClass(Mensaje.class);
+        verify(publicarMensajeFanoutPort, org.mockito.Mockito.times(2)).publicar(empujados.capture());
+        Mensaje conBloqueos = empujados.getAllValues().get(0);
+        Mensaje sinBloqueos = empujados.getAllValues().get(1);
+        assertThat(conBloqueos.texto()).isEqualTo("hola").isEqualTo(sinBloqueos.texto());
+        assertThat(conBloqueos.tipo()).isEqualTo(sinBloqueos.tipo());
+        assertThat(conBloqueos.mediaRuta()).isEqualTo(sinBloqueos.mediaRuta());
     }
 
     // ─── De donde puede venir la media de un mensaje ──────────────────────────────────────

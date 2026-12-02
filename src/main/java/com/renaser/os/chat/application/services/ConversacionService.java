@@ -24,6 +24,7 @@ import com.renaser.os.chat.domain.model.conversacion.Participante;
 import com.renaser.os.chat.domain.model.mensaje.Mensaje;
 import com.renaser.os.community.api.FotoPropiaDelGrupoFinder;
 import com.renaser.os.shared.domain.AlcanceDeFormacion;
+import com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.Formacion;
 import com.renaser.os.shared.domain.ObjetoDeOtraFormacionException;
@@ -38,6 +39,7 @@ import com.renaser.os.users.api.UserStatus;
 import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -79,7 +81,7 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
     private final IdGenerator idGenerator;
     /**
      * Transaccion PROPIA (REQUIRES_NEW) para {@link #crearDirectaConAmbosParticipantes} — C-10
-     * (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html). Mismo criterio que
+     * (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html). Mismo criterio que
      * {@code EspirituService}/{@code RegistroService}: crea una fila nueva (nunca toca una ya
      * bloqueada por la transaccion en curso), asi que aislarla no arriesga un auto-interbloqueo.
      */
@@ -92,7 +94,10 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
     private final VisibilidadPorFormacion visibilidad;
     /** Spec 035: la imagen de cada formación, para la comunidad general y los grupos sin foto propia. */
     private final ConsultarImagenDeLaFormacionUseCase imagenesDeFormacion;
+    /** Spec 061: los chats 1 a 1 con alguien bloqueado no se listan, y su último mensaje no se lee en la bandeja. */
+    private final ModeracionDeParticipacionPort moderacion;
 
+    /** Sin moderación de Comunidad: el comportamiento de antes de la spec 061 (así siguen compilando las pruebas que arman el servicio a mano). */
     public ConversacionService(LoadConversacionPort loadConversacionPort, SaveConversacionPort saveConversacionPort,
                                 AgregarParticipantePort agregarParticipantePort,
                                 EsParticipantePort esParticipantePort,
@@ -105,6 +110,27 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
                                 CuentasCerradasFinder cuentasCerradas, AlcanceDeFormacionFinder formaciones,
                                 FormacionesFinder catalogo, VisibilidadPorFormacion visibilidad,
                                 ConsultarImagenDeLaFormacionUseCase imagenesDeFormacion) {
+        this(loadConversacionPort, saveConversacionPort, agregarParticipantePort, esParticipantePort, accesoAChatsDeGrupo,
+                marcarLeidoPort, anunciarLectura, contarNoLeidosPort, loadMensajePort, listarUsuariosPort, userSummaryFinder,
+                fotosDeGrupos, nombresDeLosChats, clock, idGenerator, transactionManager, cuentasCerradas, formaciones,
+                catalogo, visibilidad, imagenesDeFormacion, ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    @Autowired
+    public ConversacionService(LoadConversacionPort loadConversacionPort, SaveConversacionPort saveConversacionPort,
+                                AgregarParticipantePort agregarParticipantePort,
+                                EsParticipantePort esParticipantePort,
+                                AccesoAChatsDeGrupo accesoAChatsDeGrupo, MarcarLeidoPort marcarLeidoPort,
+                                AnunciarLecturaUseCase anunciarLectura,
+                                ContarNoLeidosPort contarNoLeidosPort, LoadMensajePort loadMensajePort,
+                                ListarUsuariosDeConversacionPort listarUsuariosPort,
+                                UserSummaryFinder userSummaryFinder, FotoPropiaDelGrupoFinder fotosDeGrupos,
+                                NombresDeLosChatsService nombresDeLosChats, Clock clock, IdGenerator idGenerator, PlatformTransactionManager transactionManager,
+                                CuentasCerradasFinder cuentasCerradas, AlcanceDeFormacionFinder formaciones,
+                                FormacionesFinder catalogo, VisibilidadPorFormacion visibilidad,
+                                ConsultarImagenDeLaFormacionUseCase imagenesDeFormacion,
+                                ModeracionDeParticipacionPort moderacion) {
+        this.moderacion = moderacion;
         this.imagenesDeFormacion = imagenesDeFormacion;
         this.formaciones = formaciones;
         this.catalogo = catalogo;
@@ -182,7 +208,7 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
     }
 
     /**
-     * C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code obtenerOCrear}
+     * C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code obtenerOCrear}
      * es un check-then-act clasico ("traeme la conversacion directa, y si no existe creala").
      * Dos llamadas casi simultaneas del mismo par de usuarios (la app movil reintenta) pueden
      * ver las dos {@code porClaveDirecta(clave)} vacio y las dos intentar el INSERT — la
@@ -224,7 +250,9 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
            las DIRECTAS: filtrar antes obligaria a recorrer dos veces para ahorrar nada. */
         Map<ConversacionId, UserId> otros = listarUsuariosPort.otroParticipanteDeDirectas(
                 abribles.stream().map(Conversacion::id).toList(), actorId);
-        List<Conversacion> conversaciones = sinDirectosConCuentasCerradas(abribles, otros);
+        Set<UserId> bloqueadas = moderacion.bloqueadasPor(actorId);
+        Set<java.util.UUID> denunciados = moderacion.denunciadosPor(actorId);
+        List<Conversacion> conversaciones = sinDirectosConBloqueados(sinDirectosConCuentasCerradas(abribles, otros), otros, bloqueadas);
         List<ConversacionId> ids = conversaciones.stream().map(Conversacion::id).toList();
         Map<ConversacionId, Mensaje> ultimos = loadMensajePort.ultimosPorConversacion(ids);
         Map<ConversacionId, Long> noLeidos = contarNoLeidosPort.contarNoLeidos(actorId, ids);
@@ -240,13 +268,28 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
                 .map(c -> {
                     UserId otro = c.tipo() == TipoConversacion.DIRECTA ? otros.get(c.id()) : null;
                     UserSummary perfil = otro != null ? perfiles.get(otro) : null;
-                    return new ConversacionResumen(c, ultimos.get(c.id()), noLeidos.getOrDefault(c.id(), 0L),
+                    return new ConversacionResumen(c, LeyendasDeModeracion.ultimoParaMostrar(ultimos.get(c.id()), actorId, bloqueadas, denunciados),
+                            noLeidos.getOrDefault(c.id(), 0L),
                             otro, perfil != null ? perfil.fullName() : null,
                             perfil != null ? perfil.avatarUrl() : null,
                             c.celulaId() != null ? fotosPropias.get(c.celulaId()) : null, nombres.get(c.id()),
                             conImagenDeLaFormacion(c) ? imagenes.get(c.formacion()) : null);
                 })
                 .sorted(Comparator.comparing(ConversacionService::actividadDe).reversed())
+                .toList();
+    }
+
+    /**
+     * Spec 061 (FR-021): saca de la lista el chat 1 a 1 con una persona que quien mira bloqueó. La conversación y sus mensajes siguen en la base; si
+     * desbloquea, vuelve a verse todo. Los grupos no cambian: ahí lo que se esconde es el mensaje, no el chat.
+     */
+    private static List<Conversacion> sinDirectosConBloqueados(List<Conversacion> conversaciones,
+                                                               Map<ConversacionId, UserId> otros, Set<UserId> bloqueadas) {
+        if (bloqueadas.isEmpty()) {
+            return conversaciones;
+        }
+        return conversaciones.stream()
+                .filter(c -> c.tipo() != TipoConversacion.DIRECTA || !bloqueadas.contains(otros.get(c.id())))
                 .toList();
     }
 

@@ -23,6 +23,7 @@ import com.renaser.os.chat.domain.model.mensaje.Mensaje;
 import com.renaser.os.chat.domain.model.mensaje.MensajeId;
 import com.renaser.os.chat.domain.model.mensaje.TipoMensaje;
 import com.renaser.os.shared.application.ports.out.AlmacenamientoPort;
+import com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.IdGenerator;
 import com.renaser.os.shared.domain.NotAuthorizedException;
@@ -32,6 +33,7 @@ import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
 import com.renaser.os.chat.api.MensajeDeChatGuardadoEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -76,7 +78,10 @@ public class MensajeService implements EnviarMensajeUseCase, ListarMensajesUseCa
 
     /** Spec 024: la regla única de quién ve cada conversación por formación. */
     private final VisibilidadPorFormacion visibilidad;
+    /** Spec 061: normas aceptadas, filtro de lenguaje y bloqueos (lo de una persona bloqueada no se entrega ni se muestra). */
+    private final ModeracionDeParticipacionPort moderacion;
 
+    /** Sin moderación de Comunidad: el comportamiento de antes de la spec 061 (así siguen compilando las pruebas que arman el servicio a mano). */
     public MensajeService(LoadConversacionPort loadConversacionPort, EsParticipantePort esParticipantePort,
                            AccesoAChatsDeGrupo accesoAChatsDeGrupo,
                            MarcarLeidoPort marcarLeidoPort, SaveMensajePort saveMensajePort,
@@ -85,6 +90,22 @@ public class MensajeService implements EnviarMensajeUseCase, ListarMensajesUseCa
                            ConsultarLecturaUseCase consultarLectura, Clock clock, IdGenerator idGenerator,
                            ApplicationEventPublisher eventos, RegistrarMetricaDelChatPort metricas,
                            InterruptoresDelChat interruptoresDelChat, VisibilidadPorFormacion visibilidad) {
+        this(loadConversacionPort, esParticipantePort, accesoAChatsDeGrupo, marcarLeidoPort, saveMensajePort, loadMensajePort,
+                publicarMensajeFanoutPort, userSummaryFinder, almacenamientoPort, consultarLectura, clock, idGenerator, eventos,
+                metricas, interruptoresDelChat, visibilidad, ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    @Autowired
+    public MensajeService(LoadConversacionPort loadConversacionPort, EsParticipantePort esParticipantePort,
+                           AccesoAChatsDeGrupo accesoAChatsDeGrupo,
+                           MarcarLeidoPort marcarLeidoPort, SaveMensajePort saveMensajePort,
+                           LoadMensajePort loadMensajePort, PublicarMensajeFanoutPort publicarMensajeFanoutPort,
+                           UserSummaryFinder userSummaryFinder, AlmacenamientoPort almacenamientoPort,
+                           ConsultarLecturaUseCase consultarLectura, Clock clock, IdGenerator idGenerator,
+                           ApplicationEventPublisher eventos, RegistrarMetricaDelChatPort metricas,
+                           InterruptoresDelChat interruptoresDelChat, VisibilidadPorFormacion visibilidad,
+                           ModeracionDeParticipacionPort moderacion) {
+        this.moderacion = moderacion;
         this.visibilidad = visibilidad;
         this.metricas = metricas;
         this.interruptoresDelChat = interruptoresDelChat;
@@ -120,6 +141,7 @@ public class MensajeService implements EnviarMensajeUseCase, ListarMensajesUseCa
         if (command.origenMedia() != OrigenMedia.MURO_COMPARTIDO) {
             interruptoresDelChat.exigirMedia(command.mediaMime(), command.actorId());
         }
+        exigirNormasYLenguaje(conversacion, command);
         // Después de la participación, a propósito: a quien no está en la conversación se le dice 403 antes
         // de contarle nada sobre el mensaje que quiso citar.
         Cita cita = citaPedida(command);
@@ -138,12 +160,39 @@ public class MensajeService implements EnviarMensajeUseCase, ListarMensajesUseCa
         Mensaje guardado = saveMensajePort.save(mensaje);
         // El emisor "ya leyo" hasta el mensaje que acaba de escribir.
         marcarLeidoPort.marcarLeido(command.conversacionId(), command.actorId(), ahora);
-        publicarDespuesDelCommit(guardado);
-        avisarQueSeGuardo(guardado);
+        // Spec 061 (FR-022): el mensaje se guarda igual (quien lo escribió no nota nada), pero si el otro de un 1 a 1 lo bloqueó, ni se empuja en vivo ni se avisa.
+        if (!loBloqueoElOtro(conversacion, command.actorId())) {
+            publicarDespuesDelCommit(guardado);
+            avisarQueSeGuardo(guardado);
+        }
         if (guardado.mediaRuta() != null && command.origenMedia() != OrigenMedia.MURO_COMPARTIDO) {
             metricas.mediaEnviada(guardado.tipo());
         }
         return paraMostrar.recienEnviado(guardado, cita, command.actorId(), firmaDelProgramaEn(conversacion));
+    }
+
+    /**
+     * Spec 061 (FR-030, FR-033): para escribirle a personas (grupo, comunidad y 1 a 1; no el soporte) hay que haber aceptado las normas —si el interruptor
+     * {@code muro.normas} está prendido— y el texto pasa por el filtro de lenguaje. Se pide antes de guardar nada.
+     */
+    private void exigirNormasYLenguaje(Conversacion conversacion, EnviarMensajeCommand command) {
+        if (conversacion.tipo() == TipoConversacion.SOPORTE || command.origenMedia() == OrigenMedia.MURO_COMPARTIDO) {
+            return;
+        }
+        moderacion.exigirNormasAceptadas(command.actorId());
+        moderacion.exigirTextoPermitido(command.texto());
+    }
+
+    /*
+     * Spec 061: el empuje en vivo de un GRUPO no cambia con los bloqueos (decisión del 30/11): las apps instaladas no conocen ningún campo nuevo y un empuje
+     * distinto dejaría ver que alguien bloqueó a alguien. La app nueva tapa en vivo lo de quien la persona bloqueó, con su lista de bloqueos; al leer por REST
+     * sigue la leyenda. En un 1 a 1 con bloqueo sí se corta el empuje (ver loBloqueoElOtro).
+     */
+
+    /** Si en este chat 1 a 1 el otro bloqueó a quien escribe. Los grupos y la comunidad no se cortan: ahí cada quien esconde lo suyo al leer. */
+    private boolean loBloqueoElOtro(Conversacion conversacion, UserId autor) {
+        return conversacion.tipo() == TipoConversacion.DIRECTA
+                && moderacion.queBloquearonA(autor).stream().anyMatch(quien -> esParticipantePort.esParticipante(conversacion.id(), quien));
     }
 
     /** Con qué nombre firma el programa en esta conversación (spec 035): el de su formación. */
@@ -256,7 +305,9 @@ public class MensajeService implements EnviarMensajeUseCase, ListarMensajesUseCa
         List<Mensaje> resultado = hayMas ? pagina.subList(0, limiteEfectivo) : pagina;
         Instant siguienteCursor = hayMas ? resultado.get(resultado.size() - 1).creadoEn() : null;
 
-        List<MensajeEnriquecido> enriquecidos = conMarcaDeEntrega(paraMostrar.deLaPagina(resultado, actorId, firmaDelProgramaEn(conversacion)),
+        List<MensajeEnriquecido> enriquecidos = conMarcaDeEntrega(
+                LeyendasDeModeracion.deLaPagina(paraMostrar.deLaPagina(resultado, actorId, firmaDelProgramaEn(conversacion)),
+                        actorId, moderacion.bloqueadasPor(actorId), moderacion.denunciadosPor(actorId)),
                 conversacion, actorId);
         return new PaginaMensajes(enriquecidos, siguienteCursor, hayMas);
     }

@@ -33,7 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Prueba de la corrección de C-4 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html)
+ * Prueba de la corrección de C-4 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html)
  * contra Postgres real (Testcontainers) — a propósito SIN {@code @Transactional} de clase,
  * mismo motivo que {@code ProcesarValidacionV90ServiceTransaccionIT} (que probó C-1): esa
  * anotación abriría una transacción ambiente ANTES de invocar el caso de uso bajo prueba,

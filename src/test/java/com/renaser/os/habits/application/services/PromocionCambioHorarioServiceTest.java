@@ -182,7 +182,7 @@ class PromocionCambioHorarioServiceTest {
     }
 
     /**
-     * C-6 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): un pendiente que
+     * C-6 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): un pendiente que
      * falla al guardar su preferencia no debe impedir que el otro pendiente, vencido en el
      * mismo barrido, se promueva igual.
      */

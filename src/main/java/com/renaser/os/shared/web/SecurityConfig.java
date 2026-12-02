@@ -201,6 +201,9 @@ public class SecurityConfig {
                                 "/api/v1/semaforo/**")
                         .authenticated()
                         // La formacion de la sesion y la activa del personal (spec 022): el id sale de la sesion.
+                        // Spec 061: denunciar, bloquear, normas de la comunidad y la bandeja de denuncias. Siempre con sesión; el permiso lo pide cada endpoint.
+                        .requestMatchers("/api/v1/reports/**", "/api/v1/admin/reports/**", "/api/v1/me/blocks/**", "/api/v1/community/rules/**")
+                        .authenticated()
                         .requestMatchers("/api/v1/me/formacion", "/api/v1/me/formacion/**").authenticated()
                         // «Tu Caja Renaser» (D-219): la caja propia; el id sale de la sesion.
                         .requestMatchers("/api/v1/me/caja", "/api/v1/me/caja/**").authenticated()

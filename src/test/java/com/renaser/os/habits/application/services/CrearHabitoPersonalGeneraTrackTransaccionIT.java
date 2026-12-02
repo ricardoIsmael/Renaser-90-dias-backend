@@ -37,7 +37,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 /**
- * Cierra docs/informes/habits-eleccion-y-personales.md §3/§4.4: un habito PERSONAL sin
+ * Cierra docs/historial/informes/habits-eleccion-y-personales.md §3/§4.4: un habito PERSONAL sin
  * {@code HorarioHabito} nunca generaba {@code registro_habito}. Requiere Postgres real: lo que
  * se prueba es que {@code MisHabitosService.crear} guarda {@code Habito} + {@code HorarioHabito}
  * en la MISMA transaccion (atomicidad real de {@code @Transactional} sobre un
@@ -207,7 +207,7 @@ class CrearHabitoPersonalGeneraTrackTransaccionIT {
      * La garantia de atomicidad que este archivo existe para proteger: {@code Habito} y
      * {@code HorarioHabito} se guardan en la MISMA transaccion, y si el segundo paso falla no
      * puede quedar un habito PERSONAL sin horario — el bug original de
-     * docs/informes/habits-personal-con-horario.md.
+     * docs/historial/informes/habits-personal-con-horario.md.
      *
      * <p>El fallo se inyecta en el puerto de salida y no con una entrada invalida a proposito:
      * despues de D-115 <b>ningun comando aceptado puede construir un {@code HorarioHabito}

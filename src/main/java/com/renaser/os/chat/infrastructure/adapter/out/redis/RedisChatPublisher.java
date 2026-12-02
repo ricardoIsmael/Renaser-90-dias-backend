@@ -19,7 +19,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Adaptador del {@code FanoutPort} (PLAN_DE_MODULOS.md linea 133) sobre Redis Pub/Sub —
+ * Adaptador del {@code FanoutPort} (docs/historial/PLAN_DE_MODULOS.md linea 133) sobre Redis Pub/Sub —
  * CLAUDE.MD §5.2.1: el mensaje ya esta commiteado en Postgres antes de que este metodo se
  * llame (ver {@code MensajeService.publicarDespuesDelCommit}); esto es solo el empujon en
  * vivo a quien ya esta mirando la pantalla. Fire-and-forget: si Redis esta caido, el envio

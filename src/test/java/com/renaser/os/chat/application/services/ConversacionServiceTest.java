@@ -617,4 +617,33 @@ class ConversacionServiceTest {
 
         verify(saveConversacionPort, never()).save(any());
     }
+
+    // spec 061 FR-021, FR-022
+    @Test
+    void elChatDirectoConUnaPersonaBloqueadaNoSeListaNiSusNoLeidosSeCuentan() {
+        Conversacion conBloqueada = Conversacion.crearDirecta(ConversacionId.of(UUID.randomUUID()), "a", CLOCK.now());
+        Conversacion conActiva = Conversacion.crearDirecta(ConversacionId.of(UUID.randomUUID()), "b", CLOCK.now());
+        UserId bloqueada = UserId.of(UUID.randomUUID());
+        var moderacion = new com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort() {
+            @Override
+            public java.util.Set<UserId> bloqueadasPor(UserId quien) {
+                return java.util.Set.of(bloqueada);
+            }
+        };
+        var conBloqueos = new ConversacionService(loadConversacionPort, saveConversacionPort, agregarParticipantePort,
+                esParticipantePort, new AccesoAChatsDeGrupo(pertenenciaVigentePort, gruposEnCursoPort, userSummaryFinder), marcarLeidoPort, anunciarLectura, contarNoLeidosPort,
+                loadMensajePort, listarUsuariosPort, userSummaryFinder, fotosDeGrupos,
+                new NombresDeLosChatsService(grupos -> java.util.Map.of(), userSummaryFinder, org.mockito.Mockito.mock(com.renaser.os.users.api.FormacionesFinder.class)), CLOCK, idGenerator, transactionManager, cuentasCerradas, new com.renaser.os.users.api.AlcanceDeFormacionSoloEscuela(), org.mockito.Mockito.mock(com.renaser.os.users.api.FormacionesFinder.class), new com.renaser.os.chat.application.services.VisibilidadPermisiva(), imagenesDeFormacion, moderacion);
+        when(loadConversacionPort.misConversaciones(activo)).thenReturn(List.of(conBloqueada, conActiva));
+        when(listarUsuariosPort.otroParticipanteDeDirectas(any(), eq(activo)))
+                .thenReturn(Map.of(conBloqueada.id(), bloqueada, conActiva.id(), otroActivo));
+        when(cuentasCerradas.cerradasEntre(any())).thenReturn(java.util.Set.of());
+        when(loadMensajePort.ultimosPorConversacion(any())).thenReturn(Map.of());
+        when(contarNoLeidosPort.contarNoLeidos(eq(activo), any())).thenReturn(Map.of());
+        when(userSummaryFinder.findByIds(any())).thenReturn(Map.of());
+
+        assertThat(conBloqueos.listar(activo)).extracting(r -> r.conversacion().id()).containsExactly(conActiva.id());
+        // Los no leídos se piden solo para lo que se lista: el 1 a 1 con la persona bloqueada no suma al badge.
+        verify(contarNoLeidosPort).contarNoLeidos(eq(activo), eq(List.of(conActiva.id())));
+    }
 }
