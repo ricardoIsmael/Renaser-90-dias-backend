@@ -133,10 +133,10 @@ public class PropuestaDeResumenEspiritu implements HerramientaAgente {
     static String resumenDe(EspirituDeHoy espiritu, String resumen, MomentoDelAprendiz momento) {
         AudioDeHoy audio = espiritu.audio();
         String plazo = momento.ahora().isAfter(audio.fechaLimite())
-                ? ", FUERA DE PLAZO (vencio a las " + momento.horaDe(audio.fechaLimite()) + "): queda guardado pero "
+                ? ", FUERA DE PLAZO (venció a las " + momento.horaDe(audio.fechaLimite()) + "): queda guardado pero "
                         + "no cuenta como a tiempo"
                 : ", a tiempo (vence a las " + momento.horaDe(audio.fechaLimite()) + ")";
-        return "Enviar tus respuestas de Espiritu del audio " + audio.dia()
+        return "Enviar tus respuestas de Espíritu del audio " + audio.dia()
                 + (audio.titulo() == null ? "" : " '" + audio.titulo() + "'") + plazo + ": \"" + visible(resumen)
                 + "\"" + pastillaRenacer(espiritu.puntosPastillaRenacer());
     }
@@ -145,7 +145,7 @@ public class PropuestaDeResumenEspiritu implements HerramientaAgente {
         if (puntos == null) {
             return "";
         }
-        return ". Tambien marca 'Pastilla Renacer' de hoy como hecha"
+        return ". También marca 'Pastilla Renacer' de hoy como hecha"
                 + (puntos > 0 ? " (+" + puntos + " puntos si lo confirmas ahora)" : "");
     }
 

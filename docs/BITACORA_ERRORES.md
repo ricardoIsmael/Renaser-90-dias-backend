@@ -16312,3 +16312,12 @@ mejor aún, con un `codigo`.
 - **Solución:** tope de 1.900 MB y modo reemplazo por defecto (una sola JVM, D-367). En producción se aplicó en caliente el 25/11 con `docker update --memory 1900m --memory-swap 1900m backend`, sin reinicio (health 200, 69 % del tope nuevo).
 - **Cómo evitarlo:** antes de tocar `MEMORIA` hay que medir el uso del contenedor (`docker stats`) y no solo el del servidor, y revisar `journalctl -k | grep "Killed process"`. Un tope por encima del 85 % de uso sostenido es aviso de OOM.
 
+
+## E-697 · Las propuestas de SER para la Pastilla Renacer salían sin tildes (rag, #196, RESUELTO)
+
+- **Fecha:** 2026-12-02
+- **Dónde:** `rag/application/services/herramientas/PropuestaDeResumenEspiritu.java` (`resumen`, `pastillaRenacer`) y `EntregarResumenEspirituConfirmable.java`
+- **Síntoma:** en el E2E de la app (#230) la propuesta decía «Enviar tus respuestas de Espiritu…», «Tambien marca 'Pastilla Renacer'…» y, al confirmar, «Resumen de Espiritu enviado a tiempo; tambien se marca…». Fuera de plazo, «vencio».
+- **Causa real:** son textos que ve la persona escritos como comentarios internos (el código del paquete se escribe sin tildes) y la prueba solo comprobaba «a tiempo».
+- **Solución:** «Espíritu», «También», «también» y «venció»; `HerramientasDeEnfoqueDiarioTest.confirmarResumen` ahora compara el texto entero de la confirmación.
+- **Cómo evitarlo:** el texto que devuelve una herramienta de SER a la persona lleva tildes aunque el resto del archivo no; la prueba compara la frase completa, no una palabra suelta.
