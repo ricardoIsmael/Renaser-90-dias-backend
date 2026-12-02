@@ -78,6 +78,10 @@ final class EntradasDelCatalogo {
                 normal("muro.publicar", "Muro", "Publicar en el muro", "Publicar y subir fotos al muro.", TODOS, NO_APLICA),
                 normal("muro.comentarios", "Muro", "Comentarios", "Comentar en el muro.", TODOS, NO_APLICA),
                 normal("muro.reacciones", "Muro", "Reacciones", "Reaccionar en el muro.", TODOS, NO_APLICA),
+                // Spec 061 (D-370): denunciar, bloquear y atender denuncias de Comunidad y del chat. Prendida: es solo de la app nueva, la instalada no la llama.
+                normal("muro.denuncias", "Muro", "Denunciar y bloquear", "Denunciar publicaciones, comentarios, mensajes y personas, bloquearlas y la bandeja «Denuncias» de Administración.", TODOS, NO_APLICA),
+                // Spec 061 (D-370): exigir haber aceptado las normas para publicar, comentar o escribir a una persona. Nace APAGADA hasta que la app nueva esté en las dos tiendas.
+                naceApagada("muro.normas", "Muro", "Exigir las normas de la comunidad", "Pedir que se acepten las normas de la comunidad antes de publicar, comentar o escribirle a una persona.", TODOS, NO_APLICA),
                 critica("chat", "Chat", "Chat", "El chat entero: Tribu, salas y mensajes.", TODOS, POSPONE),
                 normal("chat.grupos", "Chat", "Chat de grupo", "Las conversaciones de grupo (célula) y la tarjeta del grupo.", TODOS, NO_APLICA),
                 normal("chat.global", "Chat", "Formación Renaser Global", "La conversación global.", TODOS, POSPONE),

@@ -244,6 +244,53 @@ class ComentarioMuroServiceTest {
         verify(consultarPerfilUsuarioPort, never()).porId(any());
     }
 
+    // spec 061 FR-021
+    @Test
+    void laPaginaYElContadorNoIncluyenALosQueQuienMiraBloqueo() {
+        Publicacion publicacion = publicacionVisible();
+        when(loadPublicacionPort.porId(publicacion.id())).thenReturn(Optional.of(publicacion));
+        when(loadComentarioPort.pagina(publicacion.id(), null, 30))
+                .thenReturn(List.of(comentarioDe(autor, publicacion.id()), comentarioDe(otro, publicacion.id())));
+        when(loadComentarioPort.contarPorAutor(publicacion.id())).thenReturn(java.util.Map.of(autor, 1, otro, 1));
+        when(consultarPerfilUsuarioPort.porIds(any())).thenReturn(java.util.Map.of());
+        var bloqueandoAOtro = new com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort() {
+            @Override
+            public java.util.Set<UserId> ocultasEnElMuro(UserId quienMira) {
+                return java.util.Set.of(otro);
+            }
+        };
+        var conBloqueos = new ComentarioMuroService(loadPublicacionPort, loadComentarioPort, saveComentarioPort, consultarPerfilUsuarioPort,
+                userSummaryFinder, CLOCK, idGenerator, cuentasCerradas, new com.renaser.os.users.api.AlcanceDeFormacionSoloEscuela(), bloqueandoAOtro);
+
+        var pagina = conBloqueos.pagina(autor, publicacion.id(), null);
+
+        assertThat(pagina.comentarios()).hasSize(1);
+        assertThat(pagina.comentarios().get(0).comentario().autorId()).isEqualTo(autor);
+        assertThat(pagina.total()).as("el contador dice lo mismo que la lista").isEqualTo(1);
+    }
+
+    // spec 061 (decisión del 30/11)
+    @Test
+    void elComentarioQueQuienMiraDenuncioNoSaleEnSuPagina() {
+        Publicacion publicacion = publicacionVisible();
+        when(loadPublicacionPort.porId(publicacion.id())).thenReturn(Optional.of(publicacion));
+        Comentario denunciado = comentarioDe(otro, publicacion.id());
+        Comentario normal = comentarioDe(otro, publicacion.id());
+        when(loadComentarioPort.pagina(publicacion.id(), null, 30)).thenReturn(List.of(denunciado, normal));
+        when(loadComentarioPort.contarPorAutor(publicacion.id())).thenReturn(java.util.Map.of(otro, 2));
+        when(consultarPerfilUsuarioPort.porIds(any())).thenReturn(java.util.Map.of());
+        var moderacion = new com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort() {
+            @Override
+            public java.util.Set<UUID> denunciadosPor(UserId quien) {
+                return java.util.Set.of(denunciado.id().value());
+            }
+        };
+        var conModeracion = new ComentarioMuroService(loadPublicacionPort, loadComentarioPort, saveComentarioPort, consultarPerfilUsuarioPort,
+                userSummaryFinder, CLOCK, idGenerator, cuentasCerradas, new com.renaser.os.users.api.AlcanceDeFormacionSoloEscuela(), moderacion);
+
+        assertThat(conModeracion.pagina(autor, publicacion.id(), null).comentarios()).extracting(c -> c.comentario().id()).containsExactly(normal.id());
+    }
+
     /** Un autor que ya no existe no rompe la pagina: sale sin nombre ni avatar, como antes. */
     @Test
     void unAutorInexistenteSaleSinNombre() {

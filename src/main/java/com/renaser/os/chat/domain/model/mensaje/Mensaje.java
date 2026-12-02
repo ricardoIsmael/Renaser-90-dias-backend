@@ -177,6 +177,28 @@ public final class Mensaje {
         return tipo == TipoMensaje.SISTEMA;
     }
 
+    /** Spec 061 (FR-012): el mismo mensaje retirado por moderación ({@code oculto = true}); nada más cambia, ni siquiera su texto guardado. */
+    public Mensaje ocultadoPorModeracion() {
+        return new Mensaje(id, conversacionId, emisorId, tipo, texto, mediaBucket, mediaRuta, mediaMime, mediaBytes, mediaDuracionS,
+                true, eliminadoEn, respuestaAId, creadoEn);
+    }
+
+    /** Spec 061: el mensaje que la moderación había retirado vuelve a verse (se desestimó la denuncia). */
+    public Mensaje restauradoPorModeracion() {
+        return new Mensaje(id, conversacionId, emisorId, tipo, texto, mediaBucket, mediaRuta, mediaMime, mediaBytes, mediaDuracionS,
+                false, eliminadoEn, respuestaAId, creadoEn);
+    }
+
+    /**
+     * Spec 061 (FR-021, FR-038): lo que ve quien NO debe ver este mensaje (lo escribió alguien que bloqueó, o lo retiró la moderación): el mismo mensaje pero de
+     * TEXTO, con la leyenda en lugar de su texto y sin foto ni audio. Una app vieja pinta un mensaje de texto normal con la leyenda, nunca un hueco. No se
+     * guarda: es solo lo que se muestra.
+     */
+    public Mensaje conLeyenda(String leyenda) {
+        return new Mensaje(id, conversacionId, emisorId, TipoMensaje.TEXTO, leyenda, null, null, null, null, null,
+                oculto, eliminadoEn, respuestaAId, creadoEn);
+    }
+
     /**
      * Quién firma este mensaje ante quien lo lee: el emisor, o el programa si es de SISTEMA. Nunca la
      * persona guardada en un mensaje del programa, aunque sea quien lo está mirando.
