@@ -25,7 +25,7 @@ public interface LoadEvidenciaPort {
      * {@code penalizacionAplicada=true} antes de que ninguno escriba y ambos le pidan a
      * {@code points} que revierta la penalización dos veces — mismo patrón que
      * {@code rocks.LoadRocaDiariaPort.byIdParaEscritura} (C-2/C-13,
-     * docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html).
+     * docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html).
      */
     Optional<Evidencia> byIdParaEscritura(EvidenciaId id);
 

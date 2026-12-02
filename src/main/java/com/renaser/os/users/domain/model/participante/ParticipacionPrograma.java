@@ -94,7 +94,7 @@ public final class ParticipacionPrograma {
     private TipoMeta tipoMeta;
     /** `nombre_reto_personal` — self-editable via {@link #renombrarRetoPersonal}. */
     private String nombreRetoPersonal;
-    /** `programa_completado_en` — ver docs/FEATURE_POST_PROGRAM.md. Lo escribe
+    /** `programa_completado_en` — ver docs/historial/FEATURE_POST_PROGRAM.md. Lo escribe
      * {@link #graduarSiLlegoAlUltimoDia}, desde el barrido del reloj, una sola vez.
      * (Hasta el 2026-09-15 este javadoc decia "ningun caso de uso marca la graduacion
      * hoy": era cierto — los tres campos existian sin un solo escritor.) */
@@ -405,7 +405,7 @@ public final class ParticipacionPrograma {
 
     /**
      * Ajuste operativo de un ADMIN/ALCHEMIST (panel admin de aprendices, gap #7 de
-     * docs/PLAN_INTEGRACION_FRONTEND.md): "este aprendiz viajo dos semanas, devolvelo al
+     * docs/historial/PLAN_INTEGRACION_FRONTEND.md): "este aprendiz viajo dos semanas, devolvelo al
      * dia 34".
      *
      * <p><b>Que cambio en V20:</b> ya no escribe {@link #diaPrograma} a mano — eso era
@@ -588,7 +588,7 @@ public final class ParticipacionPrograma {
 
     /**
      * <b>La graduacion</b> — reglas confirmadas por el dueño del proyecto el 2026-09-14
-     * (docs/FEATURE_POST_PROGRAM.md): se gradua <b>al llegar al dia 90, sin condiciones</b>
+     * (docs/historial/FEATURE_POST_PROGRAM.md): se gradua <b>al llegar al dia 90, sin condiciones</b>
      * (no se miran habitos cumplidos, ni puntos, ni firmas de fase), {@link #diaPostPrograma}
      * queda en <b>0</b>, y los habitos <b>se le siguen generando</b> — nada del barrido de
      * `habits` mira esta bandera, y el padron del reloj se pagina por `programa_activado_en`,
@@ -642,7 +642,7 @@ public final class ParticipacionPrograma {
     }
 
     /**
-     * Panel admin de celulas (gap #25, docs/PLAN_INTEGRACION_FRONTEND.md §5). `users` es
+     * Panel admin de celulas (gap #25, docs/historial/PLAN_INTEGRACION_FRONTEND.md §5). `users` es
      * dueño de la columna `participantes_programa.celula_id`, pero NO de la existencia de
      * la celula misma (eso vive en `community.domain.model.celula.Celula`, otro modulo) —
      * por eso este metodo no valida el UUID contra nada, solo escribe el valor que el

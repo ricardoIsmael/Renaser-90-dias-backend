@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * Contrato publico de `users` para los totales historicos de Codigo Renaser (RADAR) que
- * necesita la pantalla de logros (gap #22 PLAN_INTEGRACION_FRONTEND.md,
+ * necesita la pantalla de logros (gap #22 docs/historial/PLAN_INTEGRACION_FRONTEND.md,
  * {@code GET /profile/logros}). Vive en `users.api` por el mismo motivo que
  * {@link HabitoLogrosFinder}. Agregacion en SQL sobre `registros_radar` (append-only),
  * nunca trayendo registros a memoria para contarlos.

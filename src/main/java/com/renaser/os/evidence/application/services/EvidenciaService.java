@@ -198,7 +198,7 @@ public class EvidenciaService implements RegistrarEvidenciaPort, ConsultarEviden
      * importa nada interno de {@code points}: solo {@link AjustarPuntosPort}, su API
      * pública.
      *
-     * <p><b>C-13 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html), MEDIO:</b>
+     * <p><b>C-13 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html), MEDIO:</b>
      * el {@code if (estadoValidacion == ANULADA_ADMIN) return} de arriba solo hace
      * idempotente la llamada SECUENCIAL (una vez que la primera ya hizo commit). Dos
      * admins (o un doble clic) que leen la MISMA fila al mismo tiempo ven ambos
@@ -233,7 +233,7 @@ public class EvidenciaService implements RegistrarEvidenciaPort, ConsultarEviden
      * incrementa {@code intentosIa} hasta el fallback a {@code REVISION_MANUAL} — ver
      * javadoc de {@link ProcesarColaValidacionUseCase}.
      *
-     * <p><b>C-4 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html), ALTO:</b>
+     * <p><b>C-4 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html), ALTO:</b>
      * este método YA NO es {@code @Transactional}. La versión vieja envolvía en una sola
      * transacción la lectura con {@code FOR UPDATE SKIP LOCKED} Y hasta 25 llamadas a la
      * IA — con un proveedor real (45s calibrados para audio, CLAUDE.MD §7) eso retiene
@@ -413,7 +413,7 @@ public class EvidenciaService implements RegistrarEvidenciaPort, ConsultarEviden
      * ({@link #anular}). El resto de los hermanos de esta clase ({@link #porId},
      * {@link #revisar}) no arriesgan un doble efecto de la misma forma — {@code revisar}
      * solo aplica sobre {@code REVISION_MANUAL} y no está en el alcance de C-13 (ver
-     * {@code docs/informes/auditoria-fixes/C-4-C-13.md}).
+     * {@code docs/historial/informes/auditoria-fixes/C-4-C-13.md}).
      */
     private Evidencia requireEvidenciaParaEscritura(EvidenciaId id) {
         return loadEvidenciaPort.byIdParaEscritura(id)

@@ -81,7 +81,7 @@ public class HomeAgregadoService implements ConsultarResumenHomeUseCase {
             "weekStatus/todayStatus/avatarState: ningun modulo calcula la clasificacion de 9 "
                     + "categorias por dia que espera HomeSummaryResponse — no es un finder de "
                     + "lectura existente, es una regla de negocio nueva (gap #21, "
-                    + "docs/PLAN_INTEGRACION_FRONTEND.md)");
+                    + "docs/historial/PLAN_INTEGRACION_FRONTEND.md)");
 
     private final ConsultarPuntajeUseCase consultarPuntajeUseCase;
     private final ParticipacionProgramaFinder participacionProgramaFinder;

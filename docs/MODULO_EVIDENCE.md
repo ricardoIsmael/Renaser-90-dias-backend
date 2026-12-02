@@ -1,10 +1,10 @@
 # Módulo `evidence` — validación de evidencia (SIN IA en este alcance)
 
 **Fecha:** 2026-08-25
-**Ola:** 5 en el plan original (`docs/PLAN_DE_MODULOS.md`), pero esta pasada construye **solo la parte sin IA** — la integración real con Gemini/Vertex vía Spring AI queda pospuesta, por decisión explícita del encargo.
+**Ola:** 5 en el plan original (`docs/historial/PLAN_DE_MODULOS.md`), pero esta pasada construye **solo la parte sin IA** — la integración real con Gemini/Vertex vía Spring AI queda pospuesta, por decisión explícita del encargo.
 **Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/MODULOS_A_AVANZAR.md` §evidence · `docs/MODULO_ROCKS.md` (RK-2, cerrado acá) · `docs/MODULO_HABITS.md` (D-H6, cerrado acá) · `docs/MODULO_POINTS.md`/`MODULO_PHASECONTRACTS.md`/`MODULO_SUPPORT.md` (patrones replicados)
 
-**Fuente de verdad usada para esta tarea**: `CLAUDE.MD`, `docs/MODULOS_A_AVANZAR.md`, `docs/PLAN_DE_MODULOS.md`, `docs/MODULO_ROCKS.md`, `docs/MODULO_HABITS.md`, el esquema real en `src/main/resources/db/migration/V1__baseline_renaser.sql`, y los módulos Java ya construidos (`points`, `rocks`, `habits`, `phasecontracts`, `support`) como plantilla estructural. **No se leyó ni se usó como referencia el código Next.js viejo** (ninguna de las copias en `Backend90dias`/`renaser backend`/`renaser90 dias`) — este es un backend nuevo, reconstruido desde el esquema y CLAUDE.MD, no una migración literal. Donde el esquema no deja una regla de negocio clara, se documenta como pregunta abierta en vez de inventarla.
+**Fuente de verdad usada para esta tarea**: `CLAUDE.MD`, `docs/MODULOS_A_AVANZAR.md`, `docs/historial/PLAN_DE_MODULOS.md`, `docs/MODULO_ROCKS.md`, `docs/MODULO_HABITS.md`, el esquema real en `src/main/resources/db/migration/V1__baseline_renaser.sql`, y los módulos Java ya construidos (`points`, `rocks`, `habits`, `phasecontracts`, `support`) como plantilla estructural. **No se leyó ni se usó como referencia el código Next.js viejo** (ninguna de las copias en `Backend90dias`/`renaser backend`/`renaser90 dias`) — este es un backend nuevo, reconstruido desde el esquema y CLAUDE.MD, no una migración literal. Donde el esquema no deja una regla de negocio clara, se documenta como pregunta abierta en vez de inventarla.
 
 ---
 

@@ -9,7 +9,7 @@ import java.util.Set;
  *
  * <p>No se usa `estado_onboarding.completado` porque es UNA fila por usuario con UN flujo actual, y
  * los seis flujos la comparten: marcar ahi mezclaria "termino el Dia 0" con "termino el mapa". Es
- * el pendiente que docs/PENDIENTES_2026-09-05.md §3.5 pedia resolver una sola vez, porque las
+ * el pendiente que docs/historial/PENDIENTES_2026-09-05.md §3.5 pedia resolver una sola vez, porque las
  * etapas 3, 4 y 5 van a necesitar lo mismo.
  */
 public interface EtapaOnboardingPort {

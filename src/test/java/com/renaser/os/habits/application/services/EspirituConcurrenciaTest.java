@@ -31,7 +31,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
+ * Regresion de C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
  * {@code consultar()} es una lectura que, si hace falta, desbloquea el siguiente audio
  * escribiendo una fila nueva — dos lecturas concurrentes del mismo participante no deben
  * duplicar la fila ni terminar en un 409. Requiere Postgres real: la carrera contra el

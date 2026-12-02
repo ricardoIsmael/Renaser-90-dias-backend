@@ -177,7 +177,7 @@ El documento consolida 6 "Leyes Maestras". Las verifiqué contra el código porq
 
 ## 6. Qué cambia en el plan que armamos ayer
 
-El [`PLAN_INTEGRACION_FRONTEND.md`](PLAN_INTEGRACION_FRONTEND.md) listaba 31 GAPs desde la perspectiva "qué le falta al backend para que la app funcione". Este documento agrega una perspectiva distinta y complementaria: **"qué le falta al backend para que el producto esté completo"**. Se solapan bastante, pero no del todo — y lo que aporta de nuevo es prioridad de negocio, que es justo lo que le faltaba a esa lista.
+El [`PLAN_INTEGRACION_FRONTEND.md`](historial/PLAN_INTEGRACION_FRONTEND.md) listaba 31 GAPs desde la perspectiva "qué le falta al backend para que la app funcione". Este documento agrega una perspectiva distinta y complementaria: **"qué le falta al backend para que el producto esté completo"**. Se solapan bastante, pero no del todo — y lo que aporta de nuevo es prioridad de negocio, que es justo lo que le faltaba a esa lista.
 
 **Reordenamiento que propongo, con criterio de senior:**
 

@@ -63,7 +63,7 @@ public class AccountRequestService implements SubmitAccountRequestUseCase, Appro
     private static final int RATE_LIMIT_PER_HOUR = 60;
 
     /**
-     * C-16 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): antes este limite
+     * C-16 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): antes este limite
      * se chequeaba con un {@code COUNT} de Postgres y DESPUES se insertaba -- check-then-act,
      * ninguna de las dos operaciones era atomica entre si, y varios envios concurrentes desde
      * la misma IP podian pasar el chequeo a la vez y superar el limite. {@code registrarIntento}
@@ -146,7 +146,7 @@ public class AccountRequestService implements SubmitAccountRequestUseCase, Appro
      * token no existe, ya vencio, o certifica un email distinto al del comando (alguien
      * verifico un correo e intento usarlo para dar de alta otro), la solicitud ni se arma.
      *
-     * <p><b>C-16 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b> el correo
+     * <p><b>C-16 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b> el correo
      * se chequea contra lo que YA existe ({@link #rejectIfEmailYaRegistrado}) ANTES de consumir
      * {@code verificationToken} — antes ese chequeo llegaba recien con el UNIQUE de Postgres,
      * despues de haber gastado un token de un solo uso en un intento que iba a fallar igual.

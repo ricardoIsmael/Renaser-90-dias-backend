@@ -498,7 +498,7 @@ public enum Permission {
      * cuenta activa a proposito — alguien suspendido tiene que poder reclamar su suspension.
      *
      * <p>Usado por el interceptor que ejecuta {@code @RequiresPermission} (A-1,
-     * {@code docs/ENDPOINTS_FALTANTES.md}): sin este metodo, activar la verificacion
+     * {@code docs/historial/ENDPOINTS_FALTANTES.md}): sin este metodo, activar la verificacion
      * bloquearia a un aprendiz suspendido justo en el unico canal que le queda para escribirle
      * a soporte.
      */

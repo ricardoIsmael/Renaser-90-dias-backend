@@ -14,7 +14,7 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * Avatar generico (gap #4 de docs/PLAN_INTEGRACION_FRONTEND.md), mismo patron
+ * Avatar generico (gap #4 de docs/historial/PLAN_INTEGRACION_FRONTEND.md), mismo patron
  * "upload-url -> PUT -> confirmar" ya establecido en `rocks`/`habits`/`onboarding`/`calendar`.
  * Clase propia (no {@code UserAccountService}) porque es un concepto separado del resto de
  * "mi perfil" — sube y confirma un archivo, no edita campos sueltos.

@@ -101,7 +101,7 @@ class ProcesarValidacionV90ServiceTest {
     }
 
     /**
-     * C-1/C-3 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): con Gemini
+     * C-1/C-3 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): con Gemini
      * real, {@link ValidacionIAPort#validar} puede lanzar (timeout, error de red) — a
      * diferencia del {@code NoOpValidacionIAAdapter} de hoy, que nunca lanza. Antes de este
      * cambio, {@code procesar()} no capturaba esa excepcion: se propagaba sin llegar nunca a
@@ -125,7 +125,7 @@ class ProcesarValidacionV90ServiceTest {
     }
 
     /**
-     * C-3 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): a diferencia del
+     * C-3 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): a diferencia del
      * test anterior (la IA lanza, ya cubierto por C-1), aca lo que falla es GUARDAR el
      * veredicto ya calculado (ej. Postgres se cae en ese instante). Sin rescate, la grabacion
      * queda en PROCESANDO para siempre porque nunca se llega a persistir la transicion. Se

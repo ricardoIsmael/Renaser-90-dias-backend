@@ -7,7 +7,7 @@
 
 ## 1. Qué cambié
 
-Reusé todo lo que ya existía (§3 de `docs/informes/habits-eleccion-y-personales.md` ya había dejado el endpoint, el comando, el DTO y el servicio construidos — solo faltaba la pieza del horario, exactamente como esa nota dejó documentado en su pregunta abierta §4.4). No creé ningún servicio, puerto ni adaptador nuevo — todo lo que necesitaba (`SaveHorarioHabitoPort`, `HorarioHabito.crear`) ya estaba, construido para el panel admin.
+Reusé todo lo que ya existía (§3 de `docs/historial/informes/habits-eleccion-y-personales.md` ya había dejado el endpoint, el comando, el DTO y el servicio construidos — solo faltaba la pieza del horario, exactamente como esa nota dejó documentado en su pregunta abierta §4.4). No creé ningún servicio, puerto ni adaptador nuevo — todo lo que necesitaba (`SaveHorarioHabitoPort`, `HorarioHabito.crear`) ya estaba, construido para el panel admin.
 
 | Archivo | Cambio |
 |---|---|
@@ -115,7 +115,7 @@ for (Habito habito : catalogo) {
 2. **`habitoPersonalSinHoraLimiteGeneraTrackDelDia`** — el caso más común del catálogo real (mayoría de horarios sin `horaLimite`) también genera track.
 3. **`siElHorarioEsInvalidoNoQuedaNingunHabitoHuerfano`** — la prueba de atomicidad: fuerza `dia_programa = 0`, confirma que `crear(...)` lanza y que no queda ninguna fila en `habitos` para ese participante. Ver §6 sobre esta misma condición como riesgo de UX.
 
-**No se agregó** una prueba de reflexión ni de autorización negativa nueva: el endpoint `POST /api/v1/habits` ya tenía `@RequiresPermission(Permission.USE_APP)` desde el encargo anterior (`docs/informes/habits-eleccion-y-personales.md`), sin cambios en esta pasada — las pruebas de rol/suspensión ya existentes (`crearHabitoPersonalSuspendidoRechazado`) siguen cubriendo eso, solo actualizadas para el nuevo constructor.
+**No se agregó** una prueba de reflexión ni de autorización negativa nueva: el endpoint `POST /api/v1/habits` ya tenía `@RequiresPermission(Permission.USE_APP)` desde el encargo anterior (`docs/historial/informes/habits-eleccion-y-personales.md`), sin cambios en esta pasada — las pruebas de rol/suspensión ya existentes (`crearHabitoPersonalSuspendidoRechazado`) siguen cubriendo eso, solo actualizadas para el nuevo constructor.
 
 ---
 
@@ -125,7 +125,7 @@ No encontré ningún error nuevo de configuración/entorno durante esta pasada �
 
 ## Para el registro de decisiones
 
-- **Cerrado: pregunta 4 de `docs/informes/habits-eleccion-y-personales.md` §4** ("¿cómo se resuelve que un hábito personal recién creado no genere tracks?"). Decisión del dueño del proyecto (2026-09-02): el aprendiz elige `triggerTime`/`limitTime` al crear el hábito, en vez de un horario por defecto autogenerado o un hábito sin horario.
+- **Cerrado: pregunta 4 de `docs/historial/informes/habits-eleccion-y-personales.md` §4** ("¿cómo se resuelve que un hábito personal recién creado no genere tracks?"). Decisión del dueño del proyecto (2026-09-02): el aprendiz elige `triggerTime`/`limitTime` al crear el hábito, en vez de un horario por defecto autogenerado o un hábito sin horario.
 - Se agregó un invariante nuevo al agregado `HorarioHabito` (`horaLimite` posterior a `horaDisparo`) que antes no existía en ningún lado del código — ni en el alta admin, ni en la edición admin. Se aplicó tanto a `crear` como a `actualizarHoras` para que proteja el invariante de forma pareja, no solo en el camino nuevo.
 - `diaFin = null` / `tipoDia = TODOS` para todo hábito personal, sin excepción — no hay ningún camino (hoy) para que un aprendiz le ponga un rango de días o un `tipoDia` distinto a su propio hábito. Si eso se pide en el futuro, es una extensión del comando, no un cambio de esta decisión.
 

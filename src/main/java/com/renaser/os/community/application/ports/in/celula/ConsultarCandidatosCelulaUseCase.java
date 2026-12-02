@@ -10,7 +10,7 @@ import com.renaser.os.users.api.UserRole;
 import java.util.List;
 
 /**
- * Pickers del panel admin de celulas (#25, docs/PLAN_INTEGRACION_FRONTEND.md sec. 5):
+ * Pickers del panel admin de celulas (#25, docs/historial/PLAN_INTEGRACION_FRONTEND.md sec. 5):
  * "que mentores/aprendices existen y no estan asignados" — antes documentado como fuera
  * de alcance (CM-3, docs/MODULO_COMMUNITY.md sec. 5) porque `users.api` solo exponia
  * lectura de un usuario a la vez. Ahora que {@code users.api.ParticipacionProgramaFinder}

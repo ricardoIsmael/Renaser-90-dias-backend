@@ -5,7 +5,7 @@
 que las credenciales de la cuenta nueva estén disponibles (ver §5).
 
 > Documento hermano: [`CLAUDE.md`](../CLAUDE.md) §11 (decisión de S3 sobre Google Drive) y
-> [`BITACORA_ERRORES.md`](BITACORA_ERRORES.md).
+> [`BITACORA_ERRORES.md`](../BITACORA_ERRORES.md).
 
 ---
 

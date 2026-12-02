@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * {@code GET /api/v1/home} — agregador del resumen del dia para la pantalla de Inicio
- * (gap #21, docs/PLAN_INTEGRACION_FRONTEND.md §5). {@code points} compone lo que HOY tiene
+ * (gap #21, docs/historial/PLAN_INTEGRACION_FRONTEND.md §5). {@code points} compone lo que HOY tiene
  * contrato publico, usando los finders ya expuestos en {@code @NamedInterface} de cada
  * modulo dueno (CLAUDE.MD sec. 4.3/5.1):
  *

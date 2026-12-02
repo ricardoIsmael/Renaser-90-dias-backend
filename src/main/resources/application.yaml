@@ -43,7 +43,7 @@ spring:
   mvc:
     async:
       request-timeout: ${MVC_ASYNC_REQUEST_TIMEOUT:120s}
-  # C-1 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): con hilos
+  # C-1 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): con hilos
   # virtuales habilitados, Spring Boot usa un SimpleAsyncTaskExecutor sin tope propio para
   # @Async — sin `simple.concurrency-limit`, cada despacho (hoy solo onboarding, la
   # validacion V90) lanza un hilo mas sin ningun limite. 20 concurrentes duplica el
@@ -136,8 +136,8 @@ spring:
         # Namespace nuevo para no intentar leer sesiones antiguas serializadas con JDK. El
         # cambio invalida las sesiones existentes y obliga a iniciar sesion una vez.
         namespace: ${REDIS_SESSION_NAMESPACE:renaser:session:v2}
-  # C-18 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html,
-  # docs/informes/auditoria-fixes/C-18.md): open-in-view estaba activo por default (sin esta
+  # C-18 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html,
+  # docs/historial/informes/auditoria-fixes/C-18.md): open-in-view estaba activo por default (sin esta
   # clave) y mantenia la sesion de Hibernate abierta durante todo el renderizado de la
   # respuesta HTTP -- una transaccion de facto sin limite claro, contraria al patron de
   # transaccion corta de CLAUDE.MD S3. Se apaga porque en este repo el riesgo clasico
@@ -209,7 +209,7 @@ spring:
   # produccion: produccion no fija RENASIA_CHAT_MODEL, asi que toma este default; revisar su precio.
   ai.google.genai.chat.model: ${RENASIA_CHAT_MODEL:gemini-3.5-flash-lite}
   # C-7: el outbox de Spring Modulith (event_publication, V2) no tenia ninguna configuracion
-  # propia. Analisis completo en docs/informes/auditoria-fixes/C-7.md.
+  # propia. Analisis completo en docs/historial/informes/auditoria-fixes/C-7.md.
   modulith:
     events:
       # Si el proceso muere entre el commit del evento y que el listener termine, la fila queda
@@ -296,7 +296,7 @@ renaser:
   # lock-at-most-for: si el proceso muere sin soltar el lock, este es el tiempo que el barrido
   # queda bloqueado -- tiene que superar lo que tarda la corrida mas lenta, o dos instancias se
   # solapan igual. lock-at-least-for: evita que dos instancias con relojes desfasados por
-  # milisegundos entren las dos. Justificacion de cada valor en docs/informes/auditoria-fixes/C-5.md
+  # milisegundos entren las dos. Justificacion de cada valor en docs/historial/informes/auditoria-fixes/C-5.md
   # EventPublicationMaintenanceScheduler (shared/infrastructure/event), C-7.
   eventos:
     # E-360 (2026-09-27): cuantos listeners de eventos (@ApplicationModuleListener) corren a la vez;
@@ -369,8 +369,8 @@ renaser:
       users-avanzar-dia-programa:
         lock-at-most-for: PT30M
         lock-at-least-for: PT30S
-      # Barrido nocturno que genera los tracks del dia (habits-barrido-nocturno.md). Sin
-      # lock, dos instancias recorren el padron completo y duplican el trabajo por
+      # Barrido nocturno que genera los tracks del dia (docs/historial/informes/habits-barrido-nocturno.md).
+      # Sin lock, dos instancias recorren el padron completo y duplican el trabajo por
       # participante (el UNIQUE de registros_habito evita filas duplicadas, pero no evita
       # el trabajo doble ni, el dia que haya IA en el camino, el costo doble).
       habits-generar-tracks-del-dia:

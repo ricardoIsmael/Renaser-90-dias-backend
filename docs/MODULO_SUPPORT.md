@@ -1,6 +1,6 @@
 # Módulo `support` — estado, reglas extraídas y decisiones
 
-**Documentos hermanos:** `CLAUDE.MD` (arquitectura y convenciones) · [`MODULOS_A_AVANZAR.md`](MODULOS_A_AVANZAR.md) · [`PLAN_DE_MODULOS.md`](PLAN_DE_MODULOS.md) §"9. `support`" (semilla de este módulo) · [`MODULO_USERS.md`](MODULO_USERS.md) (canon de estructura, `users.api`)
+**Documentos hermanos:** `CLAUDE.MD` (arquitectura y convenciones) · [`MODULOS_A_AVANZAR.md`](MODULOS_A_AVANZAR.md) · [`docs/historial/PLAN_DE_MODULOS.md`](historial/PLAN_DE_MODULOS.md) §"9. `support`" (semilla de este módulo) · [`MODULO_USERS.md`](MODULO_USERS.md) (canon de estructura, `users.api`)
 
 **Alcance:** tickets al mentor (Sistema de Tickets de Mentoría + Biblioteca de Sabiduría) y tickets de soporte técnico (Contactar Soporte). Dos agregados independientes, `ticketmentor/` y `ticketsoporte/`, sin relación entre sí salvo que ambos son "alguien le escribe a alguien y espera una respuesta".
 
@@ -68,7 +68,7 @@ Fuente: `docs/FEATURE_SUPPORT.md`, `src/features/support/{schema,repository,serv
 
 - **`ticketmentor/`**: `TicketMentor` (máquina `EstadoTicketMentor` ABIERTO→RESPONDIDO, sin reapertura, `guardarEnBiblioteca()` exige RESPONDIDO — mismo invariante que el `CHECK respondido_coherente` del SQL), `TicketMentorId`, `EstadoTicketMentor`.
 - **`ticketsoporte/`**: `TicketSoporte` (`EstadoTicketSoporte` ABIERTO→RESUELTO, `resolver()` idempotente), `TicketSoporteId`, `CategoriaSoporte`, `EstadoTicketSoporte`, `AdjuntoSoporte` (value object bucket+ruta, D-34: nunca una URL).
-- **Decisión de nombres, distinta de `users`:** los enums/campos de dominio quedaron en **español** (`EstadoTicketMentor.ABIERTO/RESPONDIDO`, `CategoriaSoporte.TECNICO/CUENTA/...`), a diferencia de `users` (`UserRole.TRAINEE`, inglés). Motivo: el encargo nombró explícitamente las clases en español (`AbrirTicketMentorUseCase`, `GuardarEnBibliotecaUseCase`...) y `PLAN_DE_MODULOS.md` ya usa español para los 13 módulos restantes — `users` es la excepción histórica (construida primero, siguiendo `CLAUDE.MD` §5 tal cual estaba redactado entonces), no el patrón a copiar para módulos nuevos. La traducción español↔inglés para el contrato HTTP se hace explícita en los DTOs de salida/entrada (§2).
+- **Decisión de nombres, distinta de `users`:** los enums/campos de dominio quedaron en **español** (`EstadoTicketMentor.ABIERTO/RESPONDIDO`, `CategoriaSoporte.TECNICO/CUENTA/...`), a diferencia de `users` (`UserRole.TRAINEE`, inglés). Motivo: el encargo nombró explícitamente las clases en español (`AbrirTicketMentorUseCase`, `GuardarEnBibliotecaUseCase`...) y `docs/historial/PLAN_DE_MODULOS.md` ya usa español para los 13 módulos restantes — `users` es la excepción histórica (construida primero, siguiendo `CLAUDE.MD` §5 tal cual estaba redactado entonces), no el patrón a copiar para módulos nuevos. La traducción español↔inglés para el contrato HTTP se hace explícita en los DTOs de salida/entrada (§2).
 
 ### 1.2 Aplicación
 
@@ -118,7 +118,7 @@ Mismo caso que arriba: las rutas `/admin/support-tickets/**` no estaban en la li
 
 ### 2.3 Cambio deliberado de contrato: adjuntos (D-34)
 
-El flujo viejo (`RenaserPlayStoreCopy/src/services/support.ts:124-170`) subía el archivo **directo a Supabase Storage** (bucket público `Evidence`) y mandaba `attachmentUrl` ya armada en el body de `POST /support-tickets`. Eso ya no es posible: la app no tiene credenciales de S3 (D-34, `docs/PLAN_DE_MODULOS.md`). Flujo nuevo:
+El flujo viejo (`RenaserPlayStoreCopy/src/services/support.ts:124-170`) subía el archivo **directo a Supabase Storage** (bucket público `Evidence`) y mandaba `attachmentUrl` ya armada en el body de `POST /support-tickets`. Eso ya no es posible: la app no tiene credenciales de S3 (D-34, `docs/historial/PLAN_DE_MODULOS.md`). Flujo nuevo:
 
 1. App llama `POST /support-tickets/attachments/upload-url` → recibe `{bucket, path, uploadUrl}` (`uploadUrl` firmada por `AlmacenamientoPort.firmarSubida`; desde el 2026-08-31 hay adaptador real, `S3AlmacenamientoAdapter` — se activa con `STORAGE_PROVEEDOR=s3` + credenciales resolubles por el SDK, ver D-54 en `docs/MODULOS_A_AVANZAR.md`. Sin esa propiedad sigue el default `NoOpAlmacenamientoAdapter`, que devuelve un placeholder).
 2. App sube el archivo directo a `uploadUrl`.

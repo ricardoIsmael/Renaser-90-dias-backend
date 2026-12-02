@@ -4,7 +4,7 @@ import com.renaser.os.community.application.ports.in.celula.ConsultarCandidatosC
 
 /** Sin {@code programDay}/{@code currentPhase}/{@code coherenceScore}: esos campos viven
  * en un {@code TraineeProfile} que `users` todavia no construyo como dominio propio
- * (gap #1, docs/PLAN_INTEGRACION_FRONTEND.md sec. 5) ni en `points` (coherenceScore) —
+ * (gap #1, docs/historial/PLAN_INTEGRACION_FRONTEND.md sec. 5) ni en `points` (coherenceScore) —
  * no se inventan valores default para rellenarlos.
  *
  * <p>{@code cellId} null si el aprendiz no esta hoy en ningun grupo; con valor, es el grupo del

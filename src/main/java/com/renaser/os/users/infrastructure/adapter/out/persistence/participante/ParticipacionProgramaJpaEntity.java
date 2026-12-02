@@ -21,7 +21,7 @@ import java.util.UUID;
  * queda fuera a proposito (nullable/DEFAULT en Postgres, no hace falta que Hibernate lo
  * conozca para un INSERT valido). {@code tipo_meta}, {@code nombre_reto_personal} y
  * {@code programa_completado_en} SI se mapean desde 2026-08-26 (hueco #1 de
- * docs/PLAN_INTEGRACION_FRONTEND.md — el frontend real espera estos 3 campos dentro de
+ * docs/historial/PLAN_INTEGRACION_FRONTEND.md — el frontend real espera estos 3 campos dentro de
  * `traineeProfile`). {@code dia_programa_avanzado_el} SI se mapea desde D-66
  * (`AvanzarDiaProgramaScheduler` ya existe y lo necesita para la idempotencia del cron).
  *

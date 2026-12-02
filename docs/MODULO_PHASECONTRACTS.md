@@ -106,7 +106,7 @@ No se puede arreglar acá: tocar `users/**` está fuera de alcance de esta tarea
 
 ### 2.3 A dónde migrar esto
 
-`docs/PLAN_DE_MODULOS.md` (sección "0. Cierre de `users`") ya prevé agregar un 4º agregado `participante` a `users` (`ParticipantePrograma`). Cuando eso exista, la migración natural es: `users/api` expone una proyección primitiva (día de programa + rol/estado como tipos seguros para consumo externo, no los enums de dominio), y este puerto + adaptador se borran enteros, reemplazados por una llamada a esa API.
+`docs/historial/PLAN_DE_MODULOS.md` (sección "0. Cierre de `users`") ya prevé agregar un 4º agregado `participante` a `users` (`ParticipantePrograma`). Cuando eso exista, la migración natural es: `users/api` expone una proyección primitiva (día de programa + rol/estado como tipos seguros para consumo externo, no los enums de dominio), y este puerto + adaptador se borran enteros, reemplazados por una llamada a esa API.
 
 ---
 

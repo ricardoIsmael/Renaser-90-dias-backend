@@ -45,7 +45,7 @@ public interface LoadAccountRequestPort {
     long countSubmittedFromIpSince(String requestIp, Instant since);
 
     /**
-     * Panel admin de solicitudes de cuenta (gap #9 de docs/PLAN_INTEGRACION_FRONTEND.md):
+     * Panel admin de solicitudes de cuenta (gap #9 de docs/historial/PLAN_INTEGRACION_FRONTEND.md):
      * pagina de solicitudes, {@code statusFilter == null} = cualquier estado. Con {@code formacion} (spec 025), las pendientes siempre y las
      * aceptadas que la eligieron; {@code null} = sin filtro.
      */

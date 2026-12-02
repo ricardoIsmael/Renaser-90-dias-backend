@@ -26,7 +26,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
+ * Regresion de C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
  * {@code obtenerOCrear} es "traeme la conversacion directa, y si no existe creala" — dos
  * llamadas concurrentes del mismo par de usuarios no deben crear dos conversaciones ni
  * terminar en un 409. Requiere Postgres real: la carrera contra el

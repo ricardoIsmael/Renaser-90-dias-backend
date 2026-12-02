@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
  * promueve los cambios de ESA persona antes de generarle el dia ({@code promoverLosDe}); este barrido solo cubre a quien
  * ya tenia su dia armado cuando su cambio llego a regir. Ninguna de las dos cosas espera a la otra.
  *
- * <p><b>C-5 (docs/informes/auditoria-fixes/C-5.md): {@code @SchedulerLock}, no opcional.</b>
+ * <p><b>C-5 (docs/historial/informes/auditoria-fixes/C-5.md): {@code @SchedulerLock}, no opcional.</b>
  * Antes de E-557, {@code promover} leia los pendientes SIN {@code FOR UPDATE} y {@code aplicarAhora}/{@code registrar}
  * (historial) eran INSERT puros: dos instancias que leyeran el mismo pendiente antes de que cualquiera lo borrara
  * APLICABAN el cambio dos veces e INSERTABAN dos filas en {@code historial_cambios_horario}, la tabla que cobra el cupo

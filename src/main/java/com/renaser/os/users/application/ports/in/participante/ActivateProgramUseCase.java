@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * D-66: activa el programa tras Terminos y Condiciones. Cierra el gap documentado en docs/GAPS_FRONTEND_BACKEND.md
+ * D-66: activa el programa tras Terminos y Condiciones. Cierra el gap documentado en docs/historial/GAPS_FRONTEND_BACKEND.md
  * §7 ({@code POST /api/v1/onboarding/activate-program} "no existe").
  *
  * <p><b>Spec 036 (D-309, 2026-11-02): la persona ya no elige el Dia 1.</b> El programa empieza siempre MAÑANA en su

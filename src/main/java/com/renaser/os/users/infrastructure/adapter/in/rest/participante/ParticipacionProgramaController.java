@@ -110,7 +110,7 @@ public class ParticipacionProgramaController {
     }
 
     /**
-     * Hueco #1 (docs/PLAN_INTEGRACION_FRONTEND.md): {@code services/profile.ts#updateTraineeProfile}
+     * Hueco #1 (docs/historial/PLAN_INTEGRACION_FRONTEND.md): {@code services/profile.ts#updateTraineeProfile}
      * del frontend real ya le pega a esta ruta exacta. Vive aca, no en {@code UserController},
      * porque el campo pertenece al 4to agregado de `users` (`participantes_programa`), no a
      * `usuarios` — mismo criterio que el resto de este controller.
@@ -130,7 +130,7 @@ public class ParticipacionProgramaController {
      * que empieza — sin esto la app tendria que adivinar la aritmetica de {@link #activateProgram} a ciegas (ver javadoc de
      * {@link ConsultarActivacionProgramaUseCase}). <b>Spec 036 (D-309):</b> es UNA fecha, mañana en la zona de la persona;
      * ya no hay nada que elegir. Ruta bajo {@code /onboarding} porque asi la espera el cliente movil real
-     * (docs/GAPS_FRONTEND_BACKEND.md §7), aunque el agregado viva en `users` — mismo criterio que
+     * (docs/historial/GAPS_FRONTEND_BACKEND.md §7), aunque el agregado viva en `users` — mismo criterio que
      * {@code /api/v1/mentor/activate-tracking} arriba.
      */
     @RequiresPermission(value = Permission.USE_APP, scope = "self por construccion: el endpoint no recibe traineeId")

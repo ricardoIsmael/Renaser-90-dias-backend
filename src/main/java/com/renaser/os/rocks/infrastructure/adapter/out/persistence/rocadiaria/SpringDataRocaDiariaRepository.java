@@ -46,7 +46,7 @@ interface SpringDataRocaDiariaRepository extends JpaRepository<RocaDiariaJpaEnti
      * toque o un reintento por timeout de red hacian que dos requests concurrentes leyeran la
      * misma roca con {@code completada = false}, ambas pasaran la validacion en memoria y ambas
      * completaran: doble evidencia, doble premio, dos {@code RocaCompletadaEvent} (C-2,
-     * docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html).
+     * docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM RocaDiariaJpaEntity r WHERE r.id = :id")

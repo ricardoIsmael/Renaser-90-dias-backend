@@ -21,7 +21,7 @@ import java.util.List;
  * congelada y no tiene columna de contador, y Redis ya esta en el stack (lo usa
  * {@code chat} para el fanout).
  *
- * <p><b>Corregido (C-8, docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b>
+ * <p><b>Corregido (C-8, docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b>
  * {@code INCR} y {@code EXPIRE} corrian como dos comandos separados; si el proceso moria
  * entre uno y otro la clave quedaba sin TTL para siempre. Ahora ambos corren dentro del
  * mismo script Lua (ver javadoc de {@code LimitarSolicitudesResetRedisAdapter}, mismo

@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * Contrato publico de `users` para los totales historicos de habitos que necesita la
- * pantalla de logros (gap #22 PLAN_INTEGRACION_FRONTEND.md, {@code GET /profile/logros}).
+ * pantalla de logros (gap #22 docs/historial/PLAN_INTEGRACION_FRONTEND.md, {@code GET /profile/logros}).
  * Vive en `users.api` (no en `habits.api`) por el mismo motivo que {@code PorcentajeRocasFinder}
  * en `points.api`: `habits` ya depende de `users` para validar al actor, asi que `users` no
  * puede depender de `habits` en la otra direccion sin crear un ciclo — DIP, el proveedor

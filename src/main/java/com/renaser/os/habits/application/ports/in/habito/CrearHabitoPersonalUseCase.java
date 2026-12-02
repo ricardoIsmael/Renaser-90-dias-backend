@@ -24,7 +24,7 @@ import java.util.Set;
  * {@code participanteId} ni {@code ambito}: el {@code ambito} lo fuerza la factoria
  * {@link Habito#crearPersonal} en el dominio, no un valor que viaje por HTTP.
  *
- * <p><b>Cierra el hueco de docs/informes/habits-eleccion-y-personales.md §3/§4.4:</b> un
+ * <p><b>Cierra el hueco de docs/historial/informes/habits-eleccion-y-personales.md §3/§4.4:</b> un
  * habito PERSONAL sin {@link HorarioHabito} nunca generaba {@code registro_habito} (ver
  * {@code RegistroService.generarInterno}), y la unica via para crear un horario era el panel
  * admin. Decision del dueno del proyecto (2026-09-02): el propio aprendiz elige la hora al

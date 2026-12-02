@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Panel admin de solicitudes de cuenta (gap #9 de docs/PLAN_INTEGRACION_FRONTEND.md): listado paginado. */
+/** Panel admin de solicitudes de cuenta (gap #9 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): listado paginado. */
 public interface ListAccountRequestsUseCase {
 
     PaginaAccountRequests listar(ListAccountRequestsCommand command);

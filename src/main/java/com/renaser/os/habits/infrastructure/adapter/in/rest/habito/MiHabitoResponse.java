@@ -15,7 +15,7 @@ import java.util.List;
  *
  * <p>{@code isDeactivatable} es de solo lectura: no existe forma de que un aprendiz lo escriba
  * (no esta en {@code CreatePersonalHabitRequest} ni en {@code UpdateHabitPreferenceRequest} — ver
- * docs/informes/habits-campo-desactivable.md). Los 4 habitos con {@code isDeactivatable=false}
+ * docs/historial/informes/habits-campo-desactivable.md). Los 4 habitos con {@code isDeactivatable=false}
  * los fija la migracion V18; hoy no hay caso de uso que pueda cambiarlo en caliente.
  *
  * <p>{@code systemKey} expone {@code Habito.claveSistema} — la identidad FUNCIONAL estable de un

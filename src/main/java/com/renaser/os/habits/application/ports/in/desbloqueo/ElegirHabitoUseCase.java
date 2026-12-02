@@ -21,7 +21,7 @@ import jakarta.validation.constraints.NotNull;
  * rechazar los personales los dejaba sin interruptor.
  *
  * <p><b>Simplificaciones deliberadas, NO confirmadas por negocio (ver
- * docs/informes/habits-eleccion-y-personales.md §4 para las preguntas abiertas):</b>
+ * docs/historial/informes/habits-eleccion-y-personales.md §4 para las preguntas abiertas):</b>
  * <ul>
  *   <li>No hay un maximo de habitos elegibles: cualquier habito de catalogo activo se puede
  *       agregar.</li>

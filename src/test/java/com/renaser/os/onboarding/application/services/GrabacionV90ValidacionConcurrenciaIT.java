@@ -32,7 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Regresion de C-3 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): dos
+ * Regresion de C-3 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): dos
  * {@code POST .../validation} concurrentes sobre la MISMA grabacion V90 (doble clic,
  * reintento del cliente por timeout) no deben disparar dos llamadas a la IA ni perder el
  * contador de intentos. Requiere Postgres real: el bloqueo pesimista de

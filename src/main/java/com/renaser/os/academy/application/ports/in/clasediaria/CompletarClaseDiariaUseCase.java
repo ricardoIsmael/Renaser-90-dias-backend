@@ -15,7 +15,7 @@ import java.util.UUID;
  * Espejo de {@code completeClaseDiaria} (RenaserBack {@code clase-diaria/service.ts:60-90}).
  *
  * <p>Relacion real con `habits` (investigada contra el repo viejo, ver
- * `docs/MODULO_ACADEMY.md` §6 AC-13 y `docs/PLAN_INTEGRACION_FRONTEND.md` #23): completar la
+ * `docs/MODULO_ACADEMY.md` §6 AC-13 y `docs/historial/PLAN_INTEGRACION_FRONTEND.md` #23): completar la
  * Clase Diaria son DOS escrituras relacionadas pero separadas, no un solo concepto —
  * {@code clase-diaria/service.ts:77-83}:
  * <pre>

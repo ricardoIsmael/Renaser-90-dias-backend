@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Regresion de C-9 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html) para
+ * Regresion de C-9 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html) para
  * {@link RachaService#cerrar}: mismo defecto que {@code CompletarRegistroExpiracionTransaccionIT}
  * pero del lado de "Dia sin celular" — antes, cerrar una racha cuyo plazo ya vencio
  * revertia, junto con el {@code throw}, el {@code racha.expirar()+save} Y el

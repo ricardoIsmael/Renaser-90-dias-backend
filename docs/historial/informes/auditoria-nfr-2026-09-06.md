@@ -194,7 +194,7 @@ El párrafo de §7 se lee en cada sesión; decía que dos problemas seguían abi
 
 ### 5.3 La pasada en vivo de endpoints autenticados queda para mañana — **PENDIENTE (token)**
 
-`docs/informes/pruebas-endpoints-en-vivo.md` (2026-08-31) recorrió 221 endpoints con `curl`. Hoy se verificaron en vivo los públicos y el borde (§2.2, §3.1, login 401/429 esta mañana); los autenticados necesitan una sesión, que esta máquina no tiene. Con el token del dueño se repite el barrido contra producción.
+`docs/historial/informes/pruebas-endpoints-en-vivo.md` (2026-08-31) recorrió 221 endpoints con `curl`. Hoy se verificaron en vivo los públicos y el borde (§2.2, §3.1, login 401/429 esta mañana); los autenticados necesitan una sesión, que esta máquina no tiene. Con el token del dueño se repite el barrido contra producción.
 
 ---
 

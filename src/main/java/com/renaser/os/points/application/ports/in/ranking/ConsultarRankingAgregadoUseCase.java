@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * {@code GET /api/v1/ranking} — agregador de un solo llamado (gap #24,
- * docs/PLAN_INTEGRACION_FRONTEND.md §3/§5, decision ya tomada por el dueno del producto:
+ * docs/historial/PLAN_INTEGRACION_FRONTEND.md §3/§5, decision ya tomada por el dueno del producto:
  * "se construye el agregador"). Compone los 3 rankings que {@code points} ya genera
  * (LEAGUE, CELL, GENERAL — COHORT sigue sin ser generable, D-P7 de docs/MODULO_POINTS.md)
  * mas la celula del actor, leida de {@code community.api.CelulaFinder} (D-41: {@code points}

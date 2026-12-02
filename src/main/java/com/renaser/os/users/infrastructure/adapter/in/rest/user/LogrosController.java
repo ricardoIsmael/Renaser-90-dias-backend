@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Gap #22 (docs/PLAN_INTEGRACION_FRONTEND.md §5) — {@code /api/v1/profile} es un prefijo
+/** Gap #22 (docs/historial/PLAN_INTEGRACION_FRONTEND.md §5) — {@code /api/v1/profile} es un prefijo
  * nuevo en `users` (mismo que el backend viejo), separado de {@link UserController} porque
  * ninguno de sus otros endpoints vive bajo {@code /profile}.
  *

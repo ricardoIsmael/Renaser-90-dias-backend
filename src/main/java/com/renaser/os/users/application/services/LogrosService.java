@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.NoSuchElementException;
 
 /**
- * Gap #22 (docs/PLAN_INTEGRACION_FRONTEND.md §5). Compone {@code Logros} agregando finders
+ * Gap #22 (docs/historial/PLAN_INTEGRACION_FRONTEND.md §5). Compone {@code Logros} agregando finders
  * publicos de 3 modulos ajenos (`habits`, `rocks`) mas la participacion propia de `users` —
  * ninguno de los campos es dominio de `points` (ver javadoc de {@link RocaLogrosFinder}).
  *

@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.NoSuchElementException;
 
 /**
- * Panel admin de staff (gap #6 de docs/PLAN_INTEGRACION_FRONTEND.md): listar, cambiar
+ * Panel admin de staff (gap #6 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): listar, cambiar
  * estado y editar a otro usuario. Orden de los guards, DESPUES de confirmar que el
  * recurso objetivo existe (docs/BITACORA_ERRORES.md E-42): primero se carga el target,
  * despues se verifica el actor con {@link RequireAdminGuard} (fail-closed, nunca lanza

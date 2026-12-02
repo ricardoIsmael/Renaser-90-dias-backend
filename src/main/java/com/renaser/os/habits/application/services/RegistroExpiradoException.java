@@ -6,7 +6,7 @@ package com.renaser.os.habits.application.services;
  *
  * <p>Existe como tipo propio (en vez de un {@link IllegalStateException} plano) por una
  * sola razón mecánica: {@link RegistroService#completar} necesita que ESTA excepción
- * puntual no revierta la expiración recién guardada (C-9, docs/informes/
+ * puntual no revierta la expiración recién guardada (C-9, docs/historial/informes/
  * auditoria-seguridad-concurrencia-2026-09-01.html), vía {@code noRollbackFor} en el
  * {@code @Transactional} del método — pero sin aflojar el rollback de cualquier OTRO
  * {@link IllegalStateException} que ese mismo método pueda lanzar (los guard clauses de

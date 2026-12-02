@@ -14,7 +14,7 @@ import java.util.List;
  * Redis, con el TTL fijado solo mientras la clave no tenga uno — asi la ventana no se
  * reinicia en cada intento nuevo dentro del mismo periodo.
  *
- * <p><b>Corregido (C-8, docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b>
+ * <p><b>Corregido (C-8, docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b>
  * antes, {@code INCR} y {@code EXPIRE} eran dos comandos separados. Si el proceso moria (o
  * Redis rechazaba el segundo comando) justo entre uno y otro, la clave quedaba SIN TTL para
  * siempre: un contador que nunca se reinicia y que a partir de ahi bloquea, de forma
