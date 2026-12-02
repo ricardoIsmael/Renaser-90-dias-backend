@@ -16250,6 +16250,8 @@ mejor aún, con un `codigo`.
 
 **Cómo evitar que vuelva a pasar.** Una lectura que decide lo mismo que otra pantalla usa el MISMO caso de uso, no el puerto crudo. `CompuertaDeRocasMaterializaTest`.
 
+> **Agregado 2026-12-02** (app RENASER-LAB/Renaser-90-dias-frontend-#229). `CompuertaDeRocasMaterializaTest` usa dobles. Ahora también lo cubre `SerProponeConObjetivosDelDiagnosticoIT`, contra Postgres real: la persona termina su diagnóstico con los casos de uso de la app, nadie lee `/rocks/master`, y `proponer_plan_de_la_semana` deja la propuesta y crea las tres Rocas Maestras «por confirmar». Con la compuerta leyendo el puerto crudo, la prueba falla con «No se creó ninguna propuesta…» (comprobado). Desde la app no se puede aislar: Hoy llama a `/rocks/master`, que ya las crea.
+
 ## E-688 · Los avisos de acompañamiento se acumulaban: el mentor veía al mismo aprendiz varias veces con cifras viejas (backend, issue #165, 17/11, RESUELTO)
 
 **Causa real.** La clave de deduplicación del aviso (`origenEventoId`) identifica el EPISODIO, no el día, pero el episodio se mueve: el ancla de «sin actividad» es la obligación más vieja de una ventana de 45 días que avanza cada día, y la de «evidencia vencida» es la más vieja sin entregar. Cada vez que el ancla se movía, la clave cambiaba, el índice único no rechazaba nada y nacía otro `ACOMPANAMIENTO_ALUMNO`; nadie cerraba los anteriores. En la base `renaser_e2e_048`, el mentor tenía 45 avisos (40 sin leer), 9 de un mismo aprendiz.
