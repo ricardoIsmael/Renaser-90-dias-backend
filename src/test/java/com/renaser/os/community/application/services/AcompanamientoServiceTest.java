@@ -812,4 +812,65 @@ class AcompanamientoServiceTest {
 
         assertThat(finder().aprendicesQueAcompana(MENTOR, AHORA)).containsExactlyInAnyOrderElementsOf(delPadron);
     }
+
+    // ── #169: quiénes acompañan hoy a un aprendiz (la pregunta inversa; el aviso de un ticket abierto) ─────────────────
+    @Test
+    @DisplayName("acompañantes de un aprendiz: el mentor de su grupo y de ningún otro; el exmentor, no")
+    void acompanantesDeUnAprendizSonLosVigentesDeSuGrupo() {
+        escenarioBase();
+        asignar(MI_GRUPO, EXMENTOR, FuncionAcompanamiento.MENTOR, AHORA.minusSeconds(172_800), AHORA.minusSeconds(86_400));
+
+        assertThat(finder().acompanantesDe(ANA, AHORA)).containsExactly(MENTOR);
+        assertThat(finder().acompanantesDe(LUIS, AHORA)).containsExactly(MENTOR);
+        // el del grupo ajeno no tiene a nadie vigente, y quien solo acompaña no es acompañado
+        assertThat(finder().acompanantesDe(AJENO, AHORA)).isEmpty();
+        assertThat(finder().acompanantesDe(MENTOR, AHORA)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("acompañantes de un aprendiz: la guía también, el soporte no; quien ya salió del grupo no tiene a nadie")
+    void acompanantesDeUnAprendizIncluyenALaGuiaPeroNoAlSoporte() {
+        escenarioBase();
+        UserId guia = UserId.of(UUID.randomUUID());
+        UserId soporte = UserId.of(UUID.randomUUID());
+        UserId quienSalio = UserId.of(UUID.randomUUID());
+        persona(quienSalio, "Salio del grupo");
+        asignar(MI_GRUPO, guia, FuncionAcompanamiento.GUIA, AHORA.minusSeconds(86_400), null);
+        asignar(MI_GRUPO, soporte, FuncionAcompanamiento.SOPORTE, AHORA.minusSeconds(86_400), null);
+        asignar(MI_GRUPO, quienSalio, FuncionAcompanamiento.APRENDIZ, AHORA.minusSeconds(172_800), AHORA.minusSeconds(86_400));
+
+        assertThat(finder().acompanantesDe(ANA, AHORA)).containsExactlyInAnyOrder(MENTOR, guia);
+        assertThat(finder().acompanantesDe(quienSalio, AHORA)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("acompañantes de un aprendiz: un grupo que ya cerró o que todavía no empieza no cuenta, aunque la asignación siga abierta")
+    void acompanantesDeUnAprendizSoloEnGruposEnCurso() {
+        CelulaId cerrado = CelulaId.of(UUID.randomUUID());
+        grupoConPeriodo(cerrado, "Grupo Viejo", LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 31));
+        persona(ANA, "Ana Perez");
+        asignar(cerrado, MENTOR, FuncionAcompanamiento.MENTOR, AHORA.minusSeconds(86_400 * 60), null);
+        asignar(cerrado, ANA, FuncionAcompanamiento.APRENDIZ, AHORA.minusSeconds(86_400 * 60), null);
+
+        assertThat(finder().acompanantesDe(ANA, AHORA)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("acompañantes de un aprendiz: es la inversa de «aprendices que acompaña» (la misma pregunta, no una copia)")
+    void acompanantesDeUnAprendizEsLaInversaDeAprendicesQueAcompana() {
+        escenarioBase();
+        UserId guia = UserId.of(UUID.randomUUID());
+        asignar(MI_GRUPO, guia, FuncionAcompanamiento.GUIA, AHORA.minusSeconds(86_400), null);
+
+        for (UserId aprendiz : List.of(ANA, LUIS, AJENO)) {
+            for (UserId acompanante : finder().acompanantesDe(aprendiz, AHORA)) {
+                assertThat(finder().aprendicesQueAcompana(acompanante, AHORA)).contains(aprendiz);
+            }
+        }
+        for (UserId acompanante : List.of(MENTOR, guia, AJENO, EXMENTOR)) {
+            for (UserId aprendiz : finder().aprendicesQueAcompana(acompanante, AHORA)) {
+                assertThat(finder().acompanantesDe(aprendiz, AHORA)).contains(acompanante);
+            }
+        }
+    }
 }
