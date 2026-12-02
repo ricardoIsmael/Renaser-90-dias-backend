@@ -471,6 +471,29 @@ class PublicacionMuroServiceTest {
                 .isEqualTo(filas.get(19).creadoEn());
     }
 
+    // spec 061 (decisión del 30/11): quien denuncia deja de ver lo denunciado al instante, en el servidor y solo para ella
+    @Test
+    @DisplayName("feed(): lo que quien mira denunció no sale en su feed; para los demás sigue")
+    void feedSinLoQueQuienMiraDenuncio() {
+        Publicacion denunciada = publicacionDe(otro, 1);
+        Publicacion otra = publicacionDe(otro, 2);
+        when(loadPublicacionPort.feed(eq(null), eq(20), eq(null), any())).thenReturn(List.of(denunciada, otra));
+        var moderacion = new com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort() {
+            @Override
+            public Set<java.util.UUID> denunciadosPor(com.renaser.os.shared.domain.UserId quien) {
+                return quien.equals(autor) ? Set.of(denunciada.id().value()) : Set.of();
+            }
+        };
+        var conModeracion = new PublicacionMuroService(loadPublicacionPort, savePublicacionPort, eliminarPublicacionPort,
+                loadComentarioPort, reaccionMuroPort, categoriasUseCase, consultarPerfilUsuarioPort, almacenamiento, userSummaryFinder, events, CLOCK,
+                idGenerator, participacionFinder, referenciasDeMediaPort, List.of(referenciasEnElChat), cuentasCerradas,
+                new com.renaser.os.users.api.AlcanceDeFormacionSoloEscuela(), publicacionesSinRed, moderacion);
+
+        assertThat(conModeracion.feed(autor, null, null, null).publicaciones()).extracting(v -> v.publicacion().id()).containsExactly(otra.id());
+        assertThat(conModeracion.feed(otro, null, null, null).publicaciones()).extracting(v -> v.publicacion().id())
+                .containsExactly(denunciada.id(), otra.id());
+    }
+
     @Test
     @DisplayName("D-243 feed(): una página entera de cuentas cerradas no se devuelve vacía: se pide la siguiente")
     void feedSalteaUnaPaginaEnteraDeCuentasCerradas() {

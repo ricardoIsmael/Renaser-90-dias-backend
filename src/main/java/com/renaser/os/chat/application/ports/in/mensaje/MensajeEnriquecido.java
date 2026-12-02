@@ -28,7 +28,13 @@ import com.renaser.os.chat.domain.model.mensaje.TipoMensaje;
  */
 public record MensajeEnriquecido(Mensaje mensaje, String nombreEmisor, String avatarEmisor,
                                   RespuestaPreview respuestaPreview, String mediaUrl,
-                                  EstadoDeEntrega estadoDeEntrega) {
+                                  EstadoDeEntrega estadoDeEntrega, boolean deBloqueado) {
+
+    /** Sin la marca de bloqueo (spec 061): todo lo que ya existía. */
+    public MensajeEnriquecido(Mensaje mensaje, String nombreEmisor, String avatarEmisor,
+                              RespuestaPreview respuestaPreview, String mediaUrl, EstadoDeEntrega estadoDeEntrega) {
+        this(mensaje, nombreEmisor, avatarEmisor, respuestaPreview, mediaUrl, estadoDeEntrega, false);
+    }
 
     /** Cuantos caracteres del texto original entran en el preview de "respuesta a" —
      * decision propia, no confirmada por producto (ver informe de este encargo). Se cuentan en
@@ -42,7 +48,21 @@ public record MensajeEnriquecido(Mensaje mensaje, String nombreEmisor, String av
     }
 
     public MensajeEnriquecido conEstadoDeEntrega(EstadoDeEntrega estado) {
-        return new MensajeEnriquecido(mensaje, nombreEmisor, avatarEmisor, respuestaPreview, mediaUrl, estado);
+        return new MensajeEnriquecido(mensaje, nombreEmisor, avatarEmisor, respuestaPreview, mediaUrl, estado, deBloqueado);
+    }
+
+    /**
+     * Spec 061 (FR-021): este mensaje lo escribió alguien que {@code quienMira} bloqueó. Va con la leyenda en lugar de su texto, sin foto ni nombre ni avatar
+     * (la app no debe poder dibujar nada de esa persona) y con la marca {@code blocked} para que la app nueva ofrezca «Ver mensaje».
+     */
+    public MensajeEnriquecido deUnaPersonaBloqueada(String leyenda) {
+        return new MensajeEnriquecido(mensaje.conLeyenda(leyenda), null, null, null, null, estadoDeEntrega, true);
+    }
+
+    /** Spec 061 (FR-012): lo retiró la moderación; el texto y la foto no salen, lo demás (quién lo escribió) se queda igual. */
+    public MensajeEnriquecido ocultoPorModeracion(String leyenda) {
+        return new MensajeEnriquecido(mensaje.conLeyenda(leyenda), nombreEmisor, avatarEmisor, respuestaPreview, null,
+                estadoDeEntrega, deBloqueado);
     }
 
     /**

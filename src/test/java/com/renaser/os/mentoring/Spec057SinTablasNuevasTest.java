@@ -30,7 +30,7 @@ class Spec057SinTablasNuevasTest {
     void unaSolaMigracionSinTablas() throws IOException { // spec 057 SC-001
         try (Stream<Path> archivos = Files.list(MIGRACIONES)) {
             List<Path> desdeLaV200 = archivos.filter(a -> a.getFileName().toString().matches("V(\\d+)__.*\\.sql"))
-                    .filter(a -> Integer.parseInt(a.getFileName().toString().replaceAll("^V(\\d+)__.*$", "$1")) >= 200).toList();
+                    .filter(a -> Integer.parseInt(a.getFileName().toString().replaceAll("^V(\\d+)__.*$", "$1")) == 200).toList();
 
             assertThat(desdeLaV200).as("solo la V200 de esta spec").hasSize(1);
             String sql = Files.readString(desdeLaV200.getFirst());

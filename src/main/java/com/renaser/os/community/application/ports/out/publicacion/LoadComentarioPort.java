@@ -31,4 +31,7 @@ public interface LoadComentarioPort {
      * sin comentarios visibles <b>no aparece</b> en el mapa: la ausencia es cero.
      */
     Map<PublicacionId, Integer> contarDeVarias(Collection<PublicacionId> publicacionIds);
+
+    /** Igual que {@link #contarDeVarias}, sin los comentarios de {@code autoresExcluidos} (spec 061: lo que quien mira bloqueó o silenció no suma). Vacío = igual que la otra. */
+    Map<PublicacionId, Integer> contarDeVariasSin(Collection<PublicacionId> publicacionIds, Collection<UserId> autoresExcluidos);
 }
