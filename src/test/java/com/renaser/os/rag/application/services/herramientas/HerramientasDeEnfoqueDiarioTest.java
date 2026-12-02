@@ -127,8 +127,8 @@ class HerramientasDeEnfoqueDiarioTest {
         ResultadoHerramienta resultado = proponerResumen(MANANA_EN_LIMA, "  Paz, y ganas de llorar un rato ",
                 "Soltar lo que no controlo  ");
 
-        String resumen = "Enviar tus respuestas de Espiritu del audio 5 'Soltar', a tiempo (vence a las 12:00): \""
-                + TEXTO_DE_LA_APP + "\". Tambien marca 'Pastilla Renacer' de hoy como hecha (+10 puntos si lo "
+        String resumen = "Enviar tus respuestas de Espíritu del audio 5 'Soltar', a tiempo (vence a las 12:00): \""
+                + TEXTO_DE_LA_APP + "\". También marca 'Pastilla Renacer' de hoy como hecha (+10 puntos si lo "
                 + "confirmas ahora)";
         // Lo guardado conserva la forma vieja (resumen + dia): la confirmable no cambio.
         verify(proponerAccion).proponer(APRENDIZ, new InvocacionHerramienta(PropuestaDeResumenEspiritu.NOMBRE,
@@ -182,7 +182,8 @@ class HerramientasDeEnfoqueDiarioTest {
                         PropuestaDeResumenEspiritu.ARGUMENTO_DIA, "5"));
         when(enfoque.entregarResumenEspiritu(APRENDIZ, 5, "Aprendi")).thenReturn(true);
 
-        assertThat(exito(confirmable.aplicar(APRENDIZ, propuesta))).contains("a tiempo");
+        assertThat(exito(confirmable.aplicar(APRENDIZ, propuesta)))
+                .contains("Resumen de Espíritu enviado a tiempo; también se marca 'Pastilla Renacer' de hoy.");
 
         when(enfoque.entregarResumenEspiritu(APRENDIZ, 5, "Aprendi"))
                 .thenThrow(new IllegalStateException("Ya se registro este dia"));
