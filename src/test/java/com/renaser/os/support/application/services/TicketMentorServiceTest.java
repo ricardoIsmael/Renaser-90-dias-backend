@@ -38,7 +38,6 @@ class TicketMentorServiceTest {
 
     private InMemoryTicketMentorPort port;
     private FakeUserSummaryFinder actores;
-    private FakeParticipacionProgramaFinder participaciones;
     private FakeAprendicesDelAcompanante acompanamiento;
     private RecordingEventPublisher events;
     private TicketMentorService service;
@@ -56,12 +55,11 @@ class TicketMentorServiceTest {
     void setUp() {
         port = new InMemoryTicketMentorPort();
         actores = new FakeUserSummaryFinder();
-        participaciones = new FakeParticipacionProgramaFinder();
         acompanamiento = new FakeAprendicesDelAcompanante();
         events = new RecordingEventPublisher();
         lider = UserId.of(UUID.randomUUID());
         liderSuspendido = UserId.of(UUID.randomUUID());
-        service = new TicketMentorService(port, port, port, actores, participaciones, acompanamiento, alcanceDelLider(), events, CLOCK,
+        service = new TicketMentorService(port, port, port, actores, acompanamiento, alcanceDelLider(), events, CLOCK,
                 idsSecuenciales());
 
         trainee = UserId.of(UUID.randomUUID());
@@ -70,7 +68,6 @@ class TicketMentorServiceTest {
         actores.conActor(trainee, UserRole.TRAINEE).conActor(mentor, UserRole.MENTOR)
                 .conActor(admin, UserRole.ADMIN).conActor(lider, UserRole.MENTOR_LEAD)
                 .conActor(liderSuspendido, UserRole.MENTOR_LEAD, UserStatus.SUSPENDED);
-        participaciones.conMentorAsignado(trainee, mentor);
         acompanamiento.acompana(mentor, trainee);
     }
 
@@ -162,7 +159,6 @@ class TicketMentorServiceTest {
         UserId guia = UserId.of(UUID.randomUUID());
         UserId aprendizDelGuia = UserId.of(UUID.randomUUID());
         actores.conActor(guia, UserRole.TRAINEE_GUIDE).conActor(aprendizDelGuia, UserRole.TRAINEE);
-        participaciones.conMentorAsignado(aprendizDelGuia, guia);
         acompanamiento.acompana(guia, aprendizDelGuia);
         TicketMentor ticket = service.abrir(new AbrirTicketMentorCommand(aprendizDelGuia, "Bloqueo", "Intento",
                 "Impacto"));
@@ -418,6 +414,22 @@ class TicketMentorServiceTest {
                 .isInstanceOf(NotAuthorizedException.class);
     }
 
+    @Test
+    @DisplayName("#169: quien acompaña HOY responde y archiva sin depender de ningún puntero; el que dejó de acompañar ya no puede, aunque haya sido el asignado")
+    void soloQuienAcompanaHoyResponde() {
+        TicketMentor ticket = abrirTicketDeTrainee();
+        UserId nuevoMentor = UserId.of(UUID.randomUUID());
+        actores.conActor(nuevoMentor, UserRole.MENTOR);
+        acompanamiento.dejaDeAcompanar(mentor, trainee).acompana(nuevoMentor, trainee);
+
+        assertThatThrownBy(() -> service.responder(new ResponderTicketMentorCommand(ticket.id(), mentor, "ya no es mi aprendiz")))
+                .isInstanceOf(NotAuthorizedException.class);
+        service.responder(new ResponderTicketMentorCommand(ticket.id(), nuevoMentor, "te toca a ti"));
+        assertThatThrownBy(() -> service.guardar(new GuardarEnBibliotecaCommand(ticket.id(), mentor)))
+                .isInstanceOf(NotAuthorizedException.class);
+        assertThat(service.guardar(new GuardarEnBibliotecaCommand(ticket.id(), nuevoMentor)).ticket().guardadoEnBiblioteca()).isTrue();
+    }
+
     // ── Spec 056 (FR-029, FR-030): el líder de la formación responde ─────────
 
     // spec 056 FR-030
@@ -519,7 +531,7 @@ class TicketMentorServiceTest {
                 return CLOCK.today();
             }
         };
-        service = new TicketMentorService(port, port, port, actores, participaciones, acompanamiento, alcanceDelLider(), events, reloj,
+        service = new TicketMentorService(port, port, port, actores, acompanamiento, alcanceDelLider(), events, reloj,
                 idsSecuenciales());
         UserId deOtraFormacion = aprendizAjeno();
         Formacion otra = java.util.Arrays.stream(Formacion.values()).filter(f -> f != Formacion.ESCUELA).findFirst().orElseThrow();

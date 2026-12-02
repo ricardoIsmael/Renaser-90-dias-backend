@@ -35,6 +35,9 @@ import com.renaser.os.chat.domain.model.mensaje.TipoMensaje;
  * Es un campo nuevo: los APK publicados lo ignoran (su esquema del mensaje es {@code passthrough} y su
  * mapeador arma la burbuja campo por campo, verificado contra {@code origin/master}).
  *
+ * <p>{@code blocked} (spec 061, aditivo): {@code true} cuando el mensaje lo escribió alguien que quien mira bloqueó. Entonces {@code text} trae la leyenda
+ * «Mensaje de una persona que bloqueaste», {@code type} es {@code TEXT} y no viaja foto, nombre ni avatar; una app vieja lo pinta como un mensaje de texto.
+ *
  * <p><b>Responder (D-251, 2026-10-05).</b> {@code replyTo} viaja también en la respuesta de enviar (antes solo
  * en el listado), y se suman campos, sin quitar ni renombrar ninguno —el APK publicado valida {@code replyTo}
  * con {@code id}/{@code type} texto obligatorio y {@code text}/{@code deletedAt} presentes, aunque no lo
@@ -55,14 +58,14 @@ public record MensajeResponse(String id, String conversationId, String senderId,
                                String mediaPath, String mediaMime, Integer mediaBytes,
                                Short mediaDurationSeconds, String mediaUrl, boolean hidden, String replyToId,
                                ReplyPreviewResponse replyTo, String createdAt, String status,
-                               boolean replyToDeleted) {
+                               boolean replyToDeleted, boolean blocked) {
 
     public static MensajeResponse from(Mensaje m) {
         return new MensajeResponse(m.id().toString(), m.conversacionId().toString(), m.remitentePublico().toString(),
                 null, null, toWireTipo(m.tipo()), m.texto(), m.mediaBucket(), m.mediaRuta(), m.mediaMime(), m.mediaBytes(),
                 m.mediaDuracionS(), null, m.oculto(),
                 m.respuestaAId() != null ? m.respuestaAId().toString() : null, null, m.creadoEn().toString(), null,
-                false);
+                false, false);
     }
 
     public static MensajeResponse from(MensajeEnriquecido enriquecido) {
@@ -72,7 +75,7 @@ public record MensajeResponse(String id, String conversationId, String senderId,
                 enriquecido.nombreEmisor(), enriquecido.avatarEmisor(), toWireTipo(m.tipo()), m.texto(),
                 m.mediaBucket(), m.mediaRuta(), m.mediaMime(), m.mediaBytes(), m.mediaDuracionS(),
                 enriquecido.mediaUrl(), m.oculto(), cita != null ? cita.id() : null, cita, m.creadoEn().toString(),
-                toWireEstado(enriquecido.estadoDeEntrega()), enriquecido.citaNoDisponible());
+                toWireEstado(enriquecido.estadoDeEntrega()), enriquecido.citaNoDisponible(), enriquecido.deBloqueado());
     }
 
     /** La traducción de D-36 para la marca de un mensaje propio (D-208); {@code null} si no lleva. */

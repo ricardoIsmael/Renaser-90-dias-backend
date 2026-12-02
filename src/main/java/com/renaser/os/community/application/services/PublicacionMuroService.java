@@ -35,6 +35,7 @@ import com.renaser.os.community.domain.model.publicacion.ReaccionMuro.Quitar;
 import com.renaser.os.community.domain.model.publicacion.ReaccionMuro.Reaccionar;
 import com.renaser.os.community.domain.model.publicacion.TipoReaccion;
 import com.renaser.os.shared.application.ports.out.AlmacenamientoPort;
+import com.renaser.os.shared.application.ports.out.ModeracionDeParticipacionPort;
 import com.renaser.os.shared.domain.AlcanceDeFormacion;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.DuracionDelPrograma;
@@ -53,6 +54,7 @@ import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -126,7 +128,10 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
     private final AlcanceDeFormacionFinder formaciones;
     /** Spec 048, fase 2: las publicaciones hechas sin red (id del envio y hora real, V189). */
     private final PublicacionesSinRedPort publicacionesSinRed;
+    /** Spec 061: bloqueos y silencios (el Muro de quien mira no los muestra), normas aceptadas y filtro de lenguaje. */
+    private final ModeracionDeParticipacionPort moderacion;
 
+    /** Sin moderación de Comunidad: el comportamiento de antes de la spec 061 (así siguen compilando las pruebas que arman el servicio a mano). */
     public PublicacionMuroService(LoadPublicacionPort loadPublicacionPort, SavePublicacionPort savePublicacionPort,
                                    EliminarPublicacionPort eliminarPublicacionPort,
                                    LoadComentarioPort loadComentarioPort, ReaccionMuroPort reaccionMuroPort,
@@ -139,6 +144,27 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
                                    List<ReferenciasExternasDeMediaDelMuro> referenciasExternas,
                                    CuentasCerradasFinder cuentasCerradas, AlcanceDeFormacionFinder formaciones,
                                    PublicacionesSinRedPort publicacionesSinRed) {
+        this(loadPublicacionPort, savePublicacionPort, eliminarPublicacionPort, loadComentarioPort, reaccionMuroPort,
+                categoriasUseCase, consultarPerfilUsuarioPort, almacenamientoPort, userSummaryFinder, events, clock,
+                idGenerator, participacionFinder, referenciasDeMediaPort, referenciasExternas, cuentasCerradas,
+                formaciones, publicacionesSinRed, ModeracionDeParticipacionPort.SIN_MODERACION);
+    }
+
+    @Autowired
+    public PublicacionMuroService(LoadPublicacionPort loadPublicacionPort, SavePublicacionPort savePublicacionPort,
+                                   EliminarPublicacionPort eliminarPublicacionPort,
+                                   LoadComentarioPort loadComentarioPort, ReaccionMuroPort reaccionMuroPort,
+                                   ConsultarCategoriasMuroUseCase categoriasUseCase,
+                                   ConsultarPerfilUsuarioPort consultarPerfilUsuarioPort,
+                                   AlmacenamientoPort almacenamientoPort, UserSummaryFinder userSummaryFinder,
+                                   ApplicationEventPublisher events, Clock clock, IdGenerator idGenerator,
+                                   ParticipacionProgramaFinder participacionFinder,
+                                   ReferenciasDeMediaDelMuroPort referenciasDeMediaPort,
+                                   List<ReferenciasExternasDeMediaDelMuro> referenciasExternas,
+                                   CuentasCerradasFinder cuentasCerradas, AlcanceDeFormacionFinder formaciones,
+                                   PublicacionesSinRedPort publicacionesSinRed,
+                                   ModeracionDeParticipacionPort moderacion) {
+        this.moderacion = moderacion;
         this.formaciones = formaciones;
         this.publicacionesSinRed = publicacionesSinRed;
         this.sinCerradas = new SinCuentasCerradas(cuentasCerradas);
@@ -171,6 +197,9 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
                 return aVista(yaLlego.get(), command.autorId());
             }
         }
+        // Spec 061 (FR-030, FR-033): las normas aceptadas (si el interruptor está prendido) y el filtro de lenguaje, antes de guardar nada.
+        moderacion.exigirNormasAceptadas(command.autorId());
+        moderacion.exigirTextoPermitido(command.texto());
         if (command.categoriaClave() != null && !categoriasUseCase.clavesExistentes().contains(command.categoriaClave())) {
             throw new IllegalArgumentException("Categoría desconocida: " + command.categoriaClave());
         }
@@ -214,6 +243,7 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
         if (!publicacion.autorId().equals(command.actorId())) {
             throw new NotAuthorizedException("No autorizado");
         }
+        moderacion.exigirTextoPermitido(command.texto());
         List<MediaPublicacion> nuevas = aMedia(command.media(), command.actorId());
         List<String> rutasQueSiguen = nuevas.stream().map(MediaPublicacion::ruta).toList();
         List<MediaPublicacion> retiradas = publicacion.media().stream()
@@ -376,7 +406,9 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
     public List<ReaccionVista> reacciones(UserId actorId, PublicacionId publicacionId) {
         requireVisible(publicacionId, actorId);
         requireActorHabilitado(actorId);
-        List<ReaccionMuro> filas = sinCerradas.de(reaccionMuroPort.listarDe(publicacionId), ReaccionMuro::usuarioId);
+        Set<UserId> ocultas = moderacion.ocultasEnElMuro(actorId);
+        List<ReaccionMuro> filas = sinCerradas.de(reaccionMuroPort.listarDe(publicacionId), ReaccionMuro::usuarioId).stream()
+                .filter(reaccion -> !ocultas.contains(reaccion.usuarioId())).toList();
         if (filas.isEmpty()) {
             return List.of();
         }
@@ -439,7 +471,12 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
         boolean hayMas = filasConExtra.size() > TAMANO_PAGINA;
         List<Publicacion> cruda = hayMas ? filasConExtra.subList(0, TAMANO_PAGINA) : filasConExtra;
         Instant siguiente = hayMas ? cruda.get(cruda.size() - 1).creadoEn() : null;
-        List<Publicacion> visibles = sinCerradas.de(cruda, Publicacion::autorId);
+        // Spec 061 (FR-021): sin lo de quienes quien mira bloqueó o silenció; el cursor sigue saliendo de la página cruda, así que la paginación no se corta.
+        Set<UserId> ocultas = moderacion.ocultasEnElMuro(actorId);
+        // Lo que quien mira denunció deja de verlo al instante (decisión del dueño, 30/11); para los demás sigue hasta que Administración decida.
+        Set<java.util.UUID> denunciadas = moderacion.denunciadosPor(actorId);
+        List<Publicacion> visibles = sinCerradas.de(cruda, Publicacion::autorId).stream()
+                .filter(publicacion -> !ocultas.contains(publicacion.autorId()) && !denunciadas.contains(publicacion.id().value())).toList();
         if (visibles.isEmpty() && siguiente != null && saltosRestantes > 0) {
             return paginaSinCuentasCerradas(actorId, siguiente, categoriaClave, alcance, saltosRestantes - 1);
         }
@@ -530,11 +567,15 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
         AlcanceDeFormacion alcance = formaciones.de(actorId);
         // D-243: si la última es de una cuenta cerrada, el autor que se nombra es el de la última
         // visible de otra cuenta, buscado en la primera página del feed (una consulta más, solo entonces).
+        // Spec 061: tampoco se nombra a alguien que quien mira bloqueó o silenció.
+        Set<UserId> ocultas = moderacion.ocultasEnElMuro(actorId);
         Optional<Publicacion> ultima = loadPublicacionPort.ultimaVisible(alcance);
-        if (ultima.isPresent() && !sinCerradas.de(List.of(ultima.get()), Publicacion::autorId).isEmpty()) {
+        if (ultima.isPresent() && !sinCerradas.de(List.of(ultima.get()), Publicacion::autorId).isEmpty()
+                && !ocultas.contains(ultima.get().autorId())) {
             return ultima.flatMap(p -> consultarPerfilUsuarioPort.porId(p.autorId())).map(PerfilUsuario::nombreEnElMuro);
         }
         return sinCerradas.de(loadPublicacionPort.feed(null, TAMANO_PAGINA, null, alcance), Publicacion::autorId).stream()
+                .filter(publicacion -> !ocultas.contains(publicacion.autorId()))
                 .findFirst()
                 .flatMap(p -> consultarPerfilUsuarioPort.porId(p.autorId()))
                 .map(PerfilUsuario::nombreEnElMuro);
@@ -660,7 +701,9 @@ public class PublicacionMuroService implements PublicarUseCase, EditarPublicacio
                 publicaciones.stream().map(Publicacion::autorId).distinct().toList());
         Map<PublicacionId, Map<TipoReaccion, Integer>> conteos = reaccionMuroPort.contarPorTipoDeVarias(ids);
         Map<PublicacionId, TipoReaccion> misReacciones = reaccionMuroPort.deUsuarioEnVarias(ids, viewerId);
-        Map<PublicacionId, Integer> comentarios = loadComentarioPort.contarDeVarias(ids);
+        Set<UserId> ocultas = moderacion.ocultasEnElMuro(viewerId);
+        Map<PublicacionId, Integer> comentarios = ocultas.isEmpty() ? loadComentarioPort.contarDeVarias(ids)
+                : loadComentarioPort.contarDeVariasSin(ids, ocultas);
         // Spec 046: el equipo que acompaña ve también el nombre real de quien tiene sobrenombre.
         boolean veNombreReal = new QuienVeElNombreReal(userSummaryFinder).ve(viewerId);
         return publicaciones.stream()
