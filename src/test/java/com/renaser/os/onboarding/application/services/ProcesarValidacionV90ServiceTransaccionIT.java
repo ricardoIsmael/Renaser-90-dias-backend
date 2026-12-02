@@ -34,7 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Prueba de la corrección de C-1 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html)
+ * Prueba de la corrección de C-1 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html)
  * contra Postgres real (Testcontainers) — a propósito SIN {@code @Transactional} de
  * conveniencia a nivel de clase, a diferencia de otros tests de este estilo en el repo
  * (ej. {@code GrabacionV90PersistenceAdapterTest}, {@code AccountDeletionIntegrationTest}):

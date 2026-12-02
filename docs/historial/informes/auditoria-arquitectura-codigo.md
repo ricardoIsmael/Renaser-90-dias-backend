@@ -355,7 +355,7 @@ Arreglo mínimo: quitar `+ raw` del mensaje (el campo ya viaja identificado por 
 
 ### 7.2 Hallazgo (medio) — superficie latente de PII en `toString()` de 6 entidades JPA
 
-Este es **el mismo hallazgo que el equipo ya reconoció y corrigió parcialmente**: `docs/INFORME_2026-08-28.md` §3.2 detectó que `@Data` genera un `toString()` con todos los campos y aplicó `@ToString(exclude = {...})` a `GrabacionV90JpaEntity` y `RespuestaOnboardingJpaEntity`. Verifiqué que ambas correcciones están aplicadas.
+Este es **el mismo hallazgo que el equipo ya reconoció y corrigió parcialmente**: `docs/historial/INFORME_2026-08-28.md` §3.2 detectó que `@Data` genera un `toString()` con todos los campos y aplicó `@ToString(exclude = {...})` a `GrabacionV90JpaEntity` y `RespuestaOnboardingJpaEntity`. Verifiqué que ambas correcciones están aplicadas.
 
 Aplicando ese mismo criterio al resto del proyecto, **quedan 6 entidades con `@Data` sin acotar que exponen los tipos de dato que §5.4.9 nombra**:
 

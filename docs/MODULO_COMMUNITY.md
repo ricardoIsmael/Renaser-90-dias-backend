@@ -1,7 +1,7 @@
 # Módulo `community` — Muro, Categorías, Cohortes/Células, Testimonios
 
 **Fecha:** 2026-08-24
-**Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/PLAN_DE_MODULOS.md` §7 (agregados sugeridos) · `docs/MODULO_ROCKS.md`, `docs/MODULO_PHASECONTRACTS.md`, `docs/MODULO_SUPPORT.md` (patrones replicados acá)
+**Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/historial/PLAN_DE_MODULOS.md` §7 (agregados sugeridos) · `docs/MODULO_ROCKS.md`, `docs/MODULO_PHASECONTRACTS.md`, `docs/MODULO_SUPPORT.md` (patrones replicados acá)
 
 ---
 
@@ -200,7 +200,7 @@ Detalle completo, síntoma literal y cómo evitarlo: `docs/BITACORA_ERRORES.md` 
 
 Encargo nuevo, dos partes, ambas cerradas salvo lo explícitamente documentado como bloqueado.
 
-### 8.1 Panel admin de células (#25, `docs/PLAN_INTEGRACION_FRONTEND.md` §5)
+### 8.1 Panel admin de células (#25, `docs/historial/PLAN_INTEGRACION_FRONTEND.md` §5)
 
 Construido usando `users.api.ParticipacionProgramaFinder.usuariosActivosConRol`/`miembrosDeCelula` — puertos EN LOTE que no existían cuando se escribió CM-2/CM-3 (§6) y que desbloquean los pickers sin N+1:
 
@@ -213,7 +213,7 @@ Construido usando `users.api.ParticipacionProgramaFinder.usuariosActivosConRol`/
 **Lo que sigue sin construir, documentado explícitamente:**
 
 - **Asignar/quitar aprendiz de célula.** Escribe `participantes_programa.celula_id`, tabla que no es de `community` (CLAUDE.MD sec. 5.1: un módulo no escribe la tabla de otro). `users.api` no expone ningún puerto de escritura para esto — el precedente exacto a replicar es `users.application.ports.in.AssignMentorToTraineeUseCase` (asigna `mentor_id`), pero construir su equivalente para `celula_id` requiere tocar el módulo `users`, fuera del alcance de este encargo (acotado a `community` + una extensión mínima en `rocks`). Queda para quien tenga alcance sobre `users`.
-- **`rankingPosition`/`coherenceScoreGroup`** en las respuestas del dashboard — siguen sin puerto público en `points` (`points.api` solo expone finders de porcentaje EN LOTE de hábitos/rocas/cursos, ninguno de ranking por célula). Mismo Q-1/Q-1b de `docs/MODULO_POINTS.md` que ya documenta el gap #24 (agregador de ranking, cerrado en paralelo por otro agente hoy mismo — ver esa entrada en `docs/PLAN_INTEGRACION_FRONTEND.md`).
+- **`rankingPosition`/`coherenceScoreGroup`** en las respuestas del dashboard — siguen sin puerto público en `points` (`points.api` solo expone finders de porcentaje EN LOTE de hábitos/rocas/cursos, ninguno de ranking por célula). Mismo Q-1/Q-1b de `docs/MODULO_POINTS.md` que ya documenta el gap #24 (agregador de ranking, cerrado en paralelo por otro agente hoy mismo — ver esa entrada en `docs/historial/PLAN_INTEGRACION_FRONTEND.md`).
 - Los campos de `CellDetail`/`CellTrainee` que el frontend (`C:\renaserPlayStore\src\services\cells.ts`) espera pero que dependen de un `TraineeProfile` que `users` todavía no construyó como dominio (`programDay`, `currentPhase`, `startDate`, `expectedGraduationDate`, `goalType`, `coherenceScore` — gap #1) — no se inventaron valores default para rellenarlos.
 
 ### 8.2 `community.api.PublicarEnMuroPort` — cierre del Hueco #17 del lado de `community`

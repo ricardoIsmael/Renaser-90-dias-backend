@@ -20,7 +20,7 @@ import java.util.Optional;
  * <p>{@code intentos} nunca sobrevive a {@code codigo}: se borra explicito al generar uno
  * nuevo, y su TTL se iguala al que le queda a {@code codigo} en el primer fallo.
  *
- * <p><b>Corregido (C-8, docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b>
+ * <p><b>Corregido (C-8, docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b>
  * {@code verificarCodigo} leia el codigo y despues lo borraba en comandos separados; dos
  * solicitudes simultaneas podian validar el mismo codigo correcto. Ahora la comparacion, el
  * consumo, el incremento de intentos y la copia del TTL corren dentro de un unico script Lua,

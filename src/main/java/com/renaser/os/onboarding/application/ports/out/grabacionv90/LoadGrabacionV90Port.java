@@ -14,7 +14,7 @@ public interface LoadGrabacionV90Port {
     /**
      * Version con bloqueo pesimista para el camino de ESCRITURA de
      * {@code GrabacionV90Service.solicitarValidacion} (C-3,
-     * docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): sin el, dos
+     * docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): sin el, dos
      * solicitudes concurrentes leen ambas {@code PENDIENTE} antes de que cualquiera escriba,
      * y las dos pasan el guard en memoria de {@code GrabacionV90.procesarIntentoDeValidacion()},
      * disparando dos llamadas a la IA para la misma grabacion. Mismo patron que

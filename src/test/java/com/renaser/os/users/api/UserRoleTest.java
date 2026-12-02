@@ -12,7 +12,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * La matriz rol -> permiso de A-1 (CLAUDE.MD §5.3.2, docs/ENDPOINTS_FALTANTES.md fila A-1).
+ * La matriz rol -> permiso de A-1 (CLAUDE.MD §5.3.2, docs/historial/ENDPOINTS_FALTANTES.md fila A-1).
  * Domain puro: sin Spring, prueba unitaria sin contexto (CLAUDE.MD §0.2).
  */
 class UserRoleTest {

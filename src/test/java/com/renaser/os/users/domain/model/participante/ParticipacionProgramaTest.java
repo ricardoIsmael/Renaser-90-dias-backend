@@ -598,7 +598,7 @@ class ParticipacionProgramaTest {
 
     /**
      * Sin condiciones: llegar al dia 90 alcanza. No se miran habitos, ni puntos, ni firmas —
-     * ver docs/FEATURE_POST_PROGRAM.md. Y `dia_post_programa` queda en 0.
+     * ver docs/historial/FEATURE_POST_PROGRAM.md. Y `dia_post_programa` queda en 0.
      */
     @Test
     void sincronizarGraduaAlLlegarAlDiaNoventa() {

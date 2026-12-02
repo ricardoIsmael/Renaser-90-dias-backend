@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * <p>Cadencia semanal, no por aniversario (docs/MODULO_RAG.md §6, punto 4): la opción más simple. Si el negocio
  * pide aniversario, el cambio queda en esta regla.
  *
- * <p><b>C-5 ({@code docs/informes/auditoria-fixes/C-5.md}): {@code @SchedulerLock}, no opcional.</b>
+ * <p><b>C-5 ({@code docs/historial/informes/auditoria-fixes/C-5.md}): {@code @SchedulerLock}, no opcional.</b>
  * {@code EspejoSombraService.generar} es un check-then-act sin lock protegido solo por la {@code UNIQUE
  * (participante_id, semana_inicio)}: sin cerrojo, dos instancias dispararían dos veces la llamada a IA por
  * participante. {@code lockAtMostFor} de 6 horas: peor caso estimado (NO medido) con un proveedor de IA real de

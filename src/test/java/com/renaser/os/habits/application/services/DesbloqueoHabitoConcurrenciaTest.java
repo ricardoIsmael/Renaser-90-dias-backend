@@ -30,7 +30,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de idempotencia para {@link ElegirHabitoUseCase} (docs/informes/habits-eleccion-y-personales.md
+ * Regresion de idempotencia para {@link ElegirHabitoUseCase} (docs/historial/informes/habits-eleccion-y-personales.md
  * §2): elegir el MISMO habito de catalogo dos o mas veces (doble tap, reintento de red, dos
  * pestañas) nunca debe fallar ni duplicar la fila de {@code desbloqueos_habito} — a diferencia
  * de {@code RocaDiariaConcurrenciaTest} (C-2), aca TODOS los intentos concurrentes deben

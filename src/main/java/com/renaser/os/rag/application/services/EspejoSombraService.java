@@ -91,7 +91,7 @@ public class EspejoSombraService implements GenerarInformeEspejoSombraUseCase, O
      *   falsos (CLAUDE.MD §0.6).</li>
      * </ol>
      *
-     * <p><b>C-1 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b> este
+     * <p><b>C-1 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):</b> este
      * método YA NO es {@code @Transactional}. Antes envolvía en una sola transacción la
      * lectura de entradas, la llamada a {@link GenerarInsightSemanalPort} (IA, puede tardar
      * segundos con un proveedor real) y el guardado — reteniendo una conexión de Hikari todo

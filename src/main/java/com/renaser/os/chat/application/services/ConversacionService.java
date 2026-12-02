@@ -81,7 +81,7 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
     private final IdGenerator idGenerator;
     /**
      * Transaccion PROPIA (REQUIRES_NEW) para {@link #crearDirectaConAmbosParticipantes} — C-10
-     * (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html). Mismo criterio que
+     * (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html). Mismo criterio que
      * {@code EspirituService}/{@code RegistroService}: crea una fila nueva (nunca toca una ya
      * bloqueada por la transaccion en curso), asi que aislarla no arriesga un auto-interbloqueo.
      */
@@ -208,7 +208,7 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
     }
 
     /**
-     * C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code obtenerOCrear}
+     * C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code obtenerOCrear}
      * es un check-then-act clasico ("traeme la conversacion directa, y si no existe creala").
      * Dos llamadas casi simultaneas del mismo par de usuarios (la app movil reintenta) pueden
      * ver las dos {@code porClaveDirecta(clave)} vacio y las dos intentar el INSERT — la

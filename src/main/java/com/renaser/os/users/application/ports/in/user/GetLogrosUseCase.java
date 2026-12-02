@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 
 /**
- * Gap #22 (docs/PLAN_INTEGRACION_FRONTEND.md §5, espejo de {@code GET /api/v1/profile/logros}
+ * Gap #22 (docs/historial/PLAN_INTEGRACION_FRONTEND.md §5, espejo de {@code GET /api/v1/profile/logros}
  * del backend viejo, {@code src/features/profile/service.ts} funcion {@code getLogros}).
  * Datos crudos para las insignias de "Logros" — el MOVIL decide cuales se ven desbloqueadas,
  * no hay lista de insignias en el servidor (misma filosofia que el endpoint original).

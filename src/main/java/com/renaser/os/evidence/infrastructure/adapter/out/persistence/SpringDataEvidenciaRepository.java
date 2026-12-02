@@ -35,7 +35,7 @@ interface SpringDataEvidenciaRepository extends JpaRepository<EvidenciaJpaEntity
      * admins concurrentes (o un doble clic) leen la misma evidencia con
      * {@code penalizacionAplicada=true}, ambas pasan la validación en memoria y ambas
      * piden a {@code points} que revierta la penalización: doble reversión (C-13,
-     * docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html).
+     * docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM EvidenciaJpaEntity e WHERE e.id = :id")

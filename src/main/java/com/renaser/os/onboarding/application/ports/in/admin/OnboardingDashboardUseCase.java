@@ -3,7 +3,7 @@ package com.renaser.os.onboarding.application.ports.in.admin;
 import com.renaser.os.shared.domain.UserId;
 
 /**
- * Dashboard admin de onboarding (gap #8 de docs/PLAN_INTEGRACION_FRONTEND.md): agregado
+ * Dashboard admin de onboarding (gap #8 de docs/historial/PLAN_INTEGRACION_FRONTEND.md): agregado
  * de cuantos aprendices estan en que estado de onboarding, y cuantas grabaciones V90
  * estan pendientes de revision. Solo ADMIN/ALCHEMIST — gate via {@code users.api.UserSummaryFinder}
  * (no via {@code onboarding.application.ports.out.actor.ConsultarActorPort}: ese puerto

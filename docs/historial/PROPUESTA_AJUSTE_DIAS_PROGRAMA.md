@@ -35,7 +35,7 @@ endpoint que la sirve ya existe.
 ### Ya existía
 
 `PUT /api/v1/admin/trainees/{id}/program-day` con body `{"programDay": 34}`, permiso
-`MANAGE_TRAINEES`, en [`TraineeAdminController.java:63`](../src/main/java/com/renaser/os/users/infrastructure/adapter/in/rest/admin/TraineeAdminController.java).
+`MANAGE_TRAINEES`, en [`TraineeAdminController.java:63`](../../src/main/java/com/renaser/os/users/infrastructure/adapter/in/rest/admin/TraineeAdminController.java).
 Cadena completa: `SetTraineeProgramDayUseCase` → `ParticipacionProgramaService.fijarDia` →
 `ParticipacionPrograma.fijarDia`.
 

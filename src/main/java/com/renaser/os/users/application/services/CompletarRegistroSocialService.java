@@ -71,7 +71,7 @@ public class CompletarRegistroSocialService implements CompletarRegistroSocialUs
     }
 
     /**
-     * C-17 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): dos pestañas, un
+     * C-17 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): dos pestañas, un
      * reintento de red del celular, o un doble tap sobre "confirmar" pueden generar DOS tokens
      * de registro pendiente independientes para la MISMA identidad social
      * ({@link AutenticacionSocialService#retenerIdentidadPendiente} arma uno nuevo en cada login,

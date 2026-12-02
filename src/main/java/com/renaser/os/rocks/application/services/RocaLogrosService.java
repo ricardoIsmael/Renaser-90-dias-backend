@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Implementación de {@link RocaLogrosFinder} (docs/PLAN_INTEGRACION_FRONTEND.md
+ * Implementación de {@link RocaLogrosFinder} (docs/historial/PLAN_INTEGRACION_FRONTEND.md
  * §5, gap #22). Solo lectura histórica agregada sobre {@code rocas_diarias};
  * la racha (D-... {@code bestRocksStreakDays}) se calcula en memoria con
  * {@link RachaRocas}, no en SQL — mismo criterio que {@code PorcentajeRocasService}

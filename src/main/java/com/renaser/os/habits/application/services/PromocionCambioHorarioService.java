@@ -60,7 +60,7 @@ public class PromocionCambioHorarioService implements PromoverCambiosHorarioProg
     private final Clock clock;
     /**
      * Transaccion PROPIA (REQUIRES_NEW) para el barrido nocturno: cada pendiente se promueve
-     * en su propia transaccion, aislada de las demas (C-6, docs/informes/
+     * en su propia transaccion, aislada de las demas (C-6, docs/historial/informes/
      * auditoria-seguridad-concurrencia-2026-09-01.html) — antes todo el barrido era una
      * unica transaccion y un pendiente corrupto revertia los ya promovidos esa noche.
      */

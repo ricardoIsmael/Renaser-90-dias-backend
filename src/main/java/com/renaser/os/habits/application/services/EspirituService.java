@@ -95,7 +95,7 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
     private final IdGenerator idGenerator;
     /**
      * Transaccion PROPIA (REQUIRES_NEW) para el INSERT de {@link #crearSiHayAudio} — C-10
-     * (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html). Mismo criterio que
+     * (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html). Mismo criterio que
      * {@code RegistroService}/{@code RachaService}/{@code PromocionCambioHorarioService}: no
      * se toca ninguna fila bloqueada por la transaccion en curso (esto es un INSERT de una
      * fila nueva, no una actualizacion de una ya leida), asi que aislarla no arriesga un
@@ -241,7 +241,7 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
     }
 
     /**
-     * C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code consultar}
+     * C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code consultar}
      * es una lectura que, si hace falta, desbloquea el siguiente audio escribiendo una fila
      * nueva — un clasico check-then-act. Dos lecturas casi simultaneas del mismo participante
      * (la app movil reintenta, o el usuario refresca dos veces) pueden ver el mismo "ultimo"

@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-16 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): el limite
+ * Regresion de C-16 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): el limite
  * de 60 solicitudes/hora por IP se chequeaba con un {@code COUNT} de Postgres y DESPUES se
  * insertaba -- check-then-act, sin nada que impidiera que varios envios concurrentes desde la
  * misma IP pasaran el chequeo a la vez y superaran el limite en rafaga. Requiere Redis real

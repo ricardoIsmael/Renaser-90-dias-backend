@@ -1,7 +1,7 @@
 # Módulo `chat` — Conversaciones, Mensajes, WebSocket + Redis Pub/Sub
 
 **Fecha:** 2026-08-25
-**Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/PLAN_DE_MODULOS.md` §10 (agregados sugeridos, Ola 4) · `docs/MODULO_COMMUNITY.md`, `docs/MODULO_NOTIFICATIONS.md` (patrones replicados acá: eventos cross-módulo, `@ApplicationModuleListener`)
+**Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/historial/PLAN_DE_MODULOS.md` §10 (agregados sugeridos, Ola 4) · `docs/MODULO_COMMUNITY.md`, `docs/MODULO_NOTIFICATIONS.md` (patrones replicados acá: eventos cross-módulo, `@ApplicationModuleListener`)
 
 ---
 
@@ -9,7 +9,7 @@
 
 🔄 **Construido. `./mvnw clean test` no se corrió desde este agente** (regla del encargo: no ejecutar Maven ni git) — lo corre el supervisor.
 
-**Fuentes usadas para las reglas de negocio — importante:** este módulo se construyó **sin acceso ni referencia al backend Next.js viejo** (no se leyó `Backend90dias/RenaserBack`, `renaser backend/RenaserBackCopy` ni `renaser90 dias/RenaserBack`). Las únicas fuentes fueron: `src/main/resources/db/migration/V1__baseline_renaser.sql` (schema real, sección `-- CHAT`, líneas 1274-1336), `CLAUDE.MD` (arquitectura y reglas de trabajo), `docs/PLAN_DE_MODULOS.md` §10, y los módulos Java ya construidos (`community`, `points`, `users`) como plantilla de estructura. Donde el esquema no alcanzaba para decidir una regla de negocio (ver §6), se documentó como pregunta abierta en vez de inventarla.
+**Fuentes usadas para las reglas de negocio — importante:** este módulo se construyó **sin acceso ni referencia al backend Next.js viejo** (no se leyó `Backend90dias/RenaserBack`, `renaser backend/RenaserBackCopy` ni `renaser90 dias/RenaserBack`). Las únicas fuentes fueron: `src/main/resources/db/migration/V1__baseline_renaser.sql` (schema real, sección `-- CHAT`, líneas 1274-1336), `CLAUDE.MD` (arquitectura y reglas de trabajo), `docs/historial/PLAN_DE_MODULOS.md` §10, y los módulos Java ya construidos (`community`, `points`, `users`) como plantilla de estructura. Donde el esquema no alcanzaba para decidir una regla de negocio (ver §6), se documentó como pregunta abierta en vez de inventarla.
 
 ---
 
@@ -41,7 +41,7 @@ Los tres tests unitarios existentes (`AccountRequestServiceTest`, `UserAccountSe
 
 ### 3.1 Agregados (`domain/model/`)
 
-`conversacion/` (`Conversacion`, `ConversacionId`, `TipoConversacion`, `Participante` — un solo agregado, PLAN_DE_MODULOS.md linea 132: "conversacion/ (con Participante)"), `mensaje/` (`Mensaje`, `MensajeId`, `TipoMensaje`).
+`conversacion/` (`Conversacion`, `ConversacionId`, `TipoConversacion`, `Participante` — un solo agregado, docs/historial/PLAN_DE_MODULOS.md linea 132: "conversacion/ (con Participante)"), `mensaje/` (`Mensaje`, `MensajeId`, `TipoMensaje`).
 
 `Participante` vive dentro de `conversacion/` sin ser un agregado propio: no tiene sentido ni identidad sin su conversación (regla de subcarpeta de CLAUDE.MD §5.1.2 — un agregado, no una carpeta por capa).
 
@@ -125,7 +125,7 @@ Todos reciben el actor por `X-Actor-Id` (mismo patrón temporal que el resto de 
 ## 6. Qué NO se construyó / preguntas abiertas
 
 - **Participantes de una conversación CELULA** (CH-3) — bloqueado hasta que `community` publique un evento de membresía de célula. Pregunta abierta real: ¿ese evento debería vivir en `community.api` (`MiembroCelulaAgregadoEvent`) el día que se construya la asignación de aprendices a células (bloqueada hoy, ver `docs/MODULO_COMMUNITY.md` CM-2)?
-- **Flujo de subida de media para chat** (CH-9) — no hay `AlmacenamientoPort` con prefijo `chat/` conectado a ningún endpoint todavía (PLAN_DE_MODULOS.md linea 133 lo sugiere: `AlmacenamientoPort` S3 `chat/`). `EnviarMensaje` acepta los campos de media pero no hay forma real de que el cliente los obtenga hoy.
+- **Flujo de subida de media para chat** (CH-9) — no hay `AlmacenamientoPort` con prefijo `chat/` conectado a ningún endpoint todavía (docs/historial/PLAN_DE_MODULOS.md linea 133 lo sugiere: `AlmacenamientoPort` S3 `chat/`). `EnviarMensaje` acepta los campos de media pero no hay forma real de que el cliente los obtenga hoy.
 - **Moderación de mensajes** (ocultar/eliminar) — CH-4.
 - **Retención de 12 meses / cron de purga de GLOBAL** — CH-5.
 - **`mensajes_bienvenida`** — CH-6.

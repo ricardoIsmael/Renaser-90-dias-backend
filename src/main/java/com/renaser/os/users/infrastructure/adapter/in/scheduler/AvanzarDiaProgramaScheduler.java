@@ -38,7 +38,7 @@ import org.springframework.stereotype.Component;
  * inofensiva la doble ejecucion (dos instancias calculando el mismo dia escriben el mismo
  * valor — el check-then-act de C-2/C-12 dejo de aplicar aca). Sigue puesto para no
  * desperdiciar N barridos identicos del padron completo cada hora, y porque
- * docs/informes/auditoria-fixes/C-5.md lo exige para todo {@code @Scheduled}.
+ * docs/historial/informes/auditoria-fixes/C-5.md lo exige para todo {@code @Scheduled}.
  */
 @Component
 public class AvanzarDiaProgramaScheduler {

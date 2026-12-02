@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-08-24
 **Ola:** 2 (núcleo del producto) — depende de `users` (vía su propia query nativa, ver §2) y de `points` (síncrono, vía `points.api.AjustarPuntosPort`)
-**Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/PLAN_DE_MODULOS.md` §"4. `rocks`" (semilla) · `docs/MODULO_POINTS.md`, `docs/MODULO_PHASECONTRACTS.md`, `docs/MODULO_SUPPORT.md` (ejemplo vivo, patrones replicados acá)
+**Documentos hermanos:** `CLAUDE.MD` (cómo) · `docs/historial/PLAN_DE_MODULOS.md` §"4. `rocks`" (semilla) · `docs/MODULO_POINTS.md`, `docs/MODULO_PHASECONTRACTS.md`, `docs/MODULO_SUPPORT.md` (ejemplo vivo, patrones replicados acá)
 
 ---
 
@@ -64,7 +64,7 @@ Reglas de posición/color/ejes portadas literal desde `schema.ts:69-124` (semana
 
 ### 1.8 Lo que NO se portó (fuera de alcance, con motivo)
 
-- **Bitácora Nocturna / `JournalEntry`** (R-05/R-06 de `rocks/service.ts`): pertenece al agregado `diario/` de `habits` (`docs/PLAN_DE_MODULOS.md`), no a `rocks`. No se tocó. **Ver §10 (2026-08-26): confirmado que es el mismo concepto que `habits.domain.model.diario.EntradaDiario` (`TipoEntradaDiario.BITACORA_NOCTURNA`), ya con dominio/puertos/persistencia construidos ahí.**
+- **Bitácora Nocturna / `JournalEntry`** (R-05/R-06 de `rocks/service.ts`): pertenece al agregado `diario/` de `habits` (`docs/historial/PLAN_DE_MODULOS.md`), no a `rocks`. No se tocó. **Ver §10 (2026-08-26): confirmado que es el mismo concepto que `habits.domain.model.diario.EntradaDiario` (`TipoEntradaDiario.BITACORA_NOCTURNA`), ya con dominio/puertos/persistencia construidos ahí.**
 - ~~Dashboard agregado W-01~~ **Construido 2026-08-26, ver §9.**
 - ~~`planningBlocked` (Ley II)~~ **Construido 2026-08-26, ver §9 — una relectura de `rocks/service.ts` mostró que SÍ es construible dentro de `rocks` (no depende de `points`, a diferencia de `coherenceScore`; ver la nota en §9.2).** `coherenceScore` en la respuesta de "hoy" sigue sin construirse: depende de datos que no son de `rocks` (`computeRockCoherenceScore` ya vive conceptualmente en `points`, ver `docs/MODULO_POINTS.md` Q-2/Q-3). No se inventó.
 

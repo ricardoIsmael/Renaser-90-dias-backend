@@ -55,7 +55,7 @@ Verificado end-to-end contra el backend corriendo, no solo con tests.
 - **Almacenamiento S3**: los 37 objetos de cursos y los 13 mp3 de audioterapias están subidos, con
   URLs prefirmadas — el backend nunca toca los bytes. *(Corregido 2026-09-27: con dos excepciones, la
   tarjeta de bienvenida que genera el servidor, D-174, y la foto propia de un grupo, que el servidor
-  prepara y sirve, D-212; ver `docs/INFRA_S3_BUCKET.md`.)*
+  prepara y sirve, D-212; ver `docs/historial/INFRA_S3_BUCKET.md`.)*
 - **Identidad propia**: sesión como token opaco en Redis, credenciales propias, login social
   contra Google/Apple/Facebook. Sin proveedor externo.
 
@@ -133,7 +133,7 @@ producción así.**
 
 - `participantes_programa.habitos_escalonados_en` — existe en la base, **nadie la lee ni la escribe**.
 - `dia_post_programa` — se fija en 0 al graduarse y **nadie lo avanza**: qué pasa el día 91 sigue
-  sin decidirse ([`FEATURE_POST_PROGRAM.md`](FEATURE_POST_PROGRAM.md) §5).
+  sin decidirse ([`FEATURE_POST_PROGRAM.md`](historial/FEATURE_POST_PROGRAM.md) §5).
   > **Corregido 2026-09-15 (D-125).** Acá decía que `programa_completado`, `dia_post_programa` y
   > `programa_completado_en` estaban los tres "sin ningún setter ni caso de uso" y que "la
   > graduación no se marca nunca". Era cierto hasta ese día: ahora la marca el barrido horario del

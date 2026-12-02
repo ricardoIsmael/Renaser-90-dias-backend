@@ -182,7 +182,7 @@ public class UserAccountService implements InviteAndCreateUserUseCase, GetMyProf
     }
 
     /**
-     * <b>C-11 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html).</b> Un SMTP
+     * <b>C-11 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html).</b> Un SMTP
      * que no responde retenia una conexion de Hikari los 15s de los 3 reintentos del cliente
      * de mail; un admin cargando una cohorte de staff podia agotar el pool para TODA la API,
      * no solo para las invitaciones.
@@ -231,7 +231,7 @@ public class UserAccountService implements InviteAndCreateUserUseCase, GetMyProf
         return requireActiveUserGuard.of(userId);
     }
 
-    /** Hueco #1 (docs/PLAN_INTEGRACION_FRONTEND.md): enriquece el perfil propio con el
+    /** Hueco #1 (docs/historial/PLAN_INTEGRACION_FRONTEND.md): enriquece el perfil propio con el
      * resumen de `ParticipacionPrograma` cuando el actor tiene fila en `participantes_programa` —
      * ver javadoc de {@link GetMyFullProfileUseCase}. */
     @Override

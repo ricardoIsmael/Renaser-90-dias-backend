@@ -20,7 +20,7 @@ La fase de BD terminó: baseline operativo `V1__baseline_renaser.sql` (**90 tabl
   - Las columnas `bucket`+`ruta_storage` del modelo ya son agnósticas — cero cambio de BD.
   - **Migración de objetos** Supabase Storage → S3 por dominio, junto con la migración de datos de cada módulo. Los audios de Espíritu siguen en Drive detrás de su puerto (decisión previa, no cambia).
   - Requiere del usuario: cuenta AWS, bucket, credenciales IAM mínimas (put/get/delete sobre el bucket), región.
-- **D-35 — Plan por módulo**: el detalle vive en `docs/PLAN_DE_MODULOS.md` (nuevo, contenido = este plan); al arrancar cada módulo se crea su `docs/MODULO_<NOMBRE>.md` copiando su sección como semilla.
+- **D-35 — Plan por módulo**: el detalle vive en `docs/historial/PLAN_DE_MODULOS.md` (nuevo, contenido = este plan); al arrancar cada módulo se crea su `docs/MODULO_<NOMBRE>.md` copiando su sección como semilla.
 
 ## Estructura estándar de cada módulo (obligatoria — la de `users`)
 
@@ -187,7 +187,7 @@ Reglas que aplican a todos (DoD de `MODULOS_A_AVANZAR.md` §1): paso 0 de análi
 - **Lote 5:** `rag`/`renasia` (último — decisión del usuario) + prueba FINAL de la app completa: suite total + arranque real + smoke E2E de todos los endpoints.
 - **Cierre de `users`** (auth B-2, matriz B-5/R-2): en cuanto el usuario entregue las respuestas/verificaciones — no frena los lotes (el header temporal X-Actor-Id sigue hasta entonces).
 
-**Antes del Lote 1 (secuencial, lo hago yo):** crear `docs/PLAN_DE_MODULOS.md`, registrar D-34/D-35 en §8, actualizar memoria.
+**Antes del Lote 1 (secuencial, lo hago yo):** crear `docs/historial/PLAN_DE_MODULOS.md`, registrar D-34/D-35 en §8, actualizar memoria.
 **Después del Lote 5:** informe final de verificación → siguiente fase: **migración de datos** (mapeo §11 + seeds Anexo A.2), que el usuario ya anticipó.
 
 **Nota de costo/honestidad:** implementar 13 módulos con este nivel de calidad es un trabajo grande incluso con agentes; los lotes son secuenciales a pedido del usuario, así que el resultado completo llega por etapas — reporto el avance al cierre de cada lote y NO declaro terminado nada sin sus pruebas en verde (CLAUDE.MD §0.2).
@@ -242,6 +242,6 @@ src/test/java/com/renaser/os/
 
 ## Verificación
 
-- `docs/PLAN_DE_MODULOS.md` existe, cubre los 13 módulos restantes + cierre de users + transversales, y no contradice `MODULOS_A_AVANZAR.md` (mismas olas y dependencias) ni la BD (90 tablas todas asignadas).
+- `docs/historial/PLAN_DE_MODULOS.md` existe, cubre los 13 módulos restantes + cierre de users + transversales, y no contradice `MODULOS_A_AVANZAR.md` (mismas olas y dependencias) ni la BD (90 tablas todas asignadas).
 - Decisiones D-34/D-35 visibles en §8.
 - `./mvnw clean test` sigue en verde (no se toca código en esta fase — solo docs).

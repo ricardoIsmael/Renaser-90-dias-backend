@@ -7,7 +7,7 @@ package com.renaser.os.users.domain.model.participante;
  *
  * <p>Nullable en la tabla: el participante recien inscripto todavia no eligio su meta (eso
  * lo resuelve el flujo de onboarding "Meta Maestra", fuera del alcance de este agregado -
- * ver hueco #3 de docs/PLAN_INTEGRACION_FRONTEND.md). Este agregado solo LEE el valor hoy;
+ * ver hueco #3 de docs/historial/PLAN_INTEGRACION_FRONTEND.md). Este agregado solo LEE el valor hoy;
  * no existe todavia un caso de uso que lo escriba.
  */
 public enum TipoMeta {

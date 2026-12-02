@@ -20,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-7 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): el outbox
+ * Regresion de C-7 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): el outbox
  * de Spring Modulith es at-least-once — el MISMO evento de dominio puede entregarsele a un
  * {@code @ApplicationModuleListener} mas de una vez (reintento tras un fallo transitorio, o la
  * republicacion al reiniciar, {@code spring.modulith.events.republish-outstanding-events-on-restart}).

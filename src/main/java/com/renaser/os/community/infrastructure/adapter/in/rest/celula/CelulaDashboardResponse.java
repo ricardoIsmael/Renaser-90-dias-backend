@@ -4,7 +4,7 @@ import com.renaser.os.community.application.ports.in.celula.ConsultarDashboardCe
 import com.renaser.os.community.domain.model.cohorte.EstadoCohorte;
 
 /**
- * #25 (docs/PLAN_INTEGRACION_FRONTEND.md sec. 5): panel admin cross-cohorte —
+ * #25 (docs/historial/PLAN_INTEGRACION_FRONTEND.md sec. 5): panel admin cross-cohorte —
  * {@code GET /api/v1/admin/cells/dashboard}. Sin {@code rankingPosition}/
  * {@code coherenceScoreGroup}: siguen viviendo en `points`, que hoy no expone ningun
  * puerto publico de ranking por celula (`points.api` solo tiene los finders de

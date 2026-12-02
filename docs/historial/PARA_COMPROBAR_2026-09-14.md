@@ -47,7 +47,7 @@ Rama: `avance-diseno-y-backend-completo`.
 
 ## Sueltos
 
-- **`docs/FEATURE_POST_PROGRAM.md` no existe**, pero el javadoc de `ParticipacionPrograma` lo
+- **`docs/historial/FEATURE_POST_PROGRAM.md` no existe**, pero el javadoc de `ParticipacionPrograma` lo
   referencia. Ahí deberían vivir las reglas del post-programa.
 - **`core.longpaths` quedó activado globalmente en git** (2026-09-14). Sin eso **no se puede crear
   un worktree de este repo en Windows**: 21 archivos pasan el límite de 260 caracteres, porque los

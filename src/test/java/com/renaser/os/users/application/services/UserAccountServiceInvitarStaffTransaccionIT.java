@@ -27,7 +27,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 
 /**
- * Prueba de la correccion de C-11 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html)
+ * Prueba de la correccion de C-11 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html)
  * contra Postgres real (Testcontainers) -- mismo criterio que
  * {@code ProcesarValidacionV90ServiceTransaccionIT} (C-1): se autowirea el caso de uso por su
  * interfaz publica (bean real, con el proxy {@code @Transactional} de Spring) para que

@@ -280,7 +280,7 @@ class RachaServiceTest {
     }
 
     /**
-     * C-6 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): la racha 2 falla
+     * C-6 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): la racha 2 falla
      * al guardar (fila corrupta simulada); eso no debe impedir que las rachas 1 y 3, vencidas
      * en el mismo barrido, terminen EXPIRADA con su registro liberado.
      */

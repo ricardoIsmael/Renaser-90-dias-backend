@@ -1,7 +1,7 @@
 # Plan de cierre — qué falta para tener el producto completo
 
 **Fecha:** 2026-08-25
-**Consolida:** el módulo `rag` (ver [`MODULO_RAG.md`](MODULO_RAG.md)) + los gaps frontend↔backend (ver [`PLAN_INTEGRACION_FRONTEND.md`](PLAN_INTEGRACION_FRONTEND.md)).
+**Consolida:** el módulo `rag` (ver [`MODULO_RAG.md`](../MODULO_RAG.md)) + los gaps frontend↔backend (ver [`PLAN_INTEGRACION_FRONTEND.md`](PLAN_INTEGRACION_FRONTEND.md)).
 
 ---
 
@@ -32,7 +32,7 @@ Hoy el frontend **no puede hablar con el backend en absoluto**. Dos bloqueos, ni
 
 ### 2. Construir `rag`/`renasia` `[el último módulo]`
 
-Diseño cerrado, con tus 4 respuestas incorporadas y la API verificada contra los JARs reales. Detalle completo en [`MODULO_RAG.md`](MODULO_RAG.md).
+Diseño cerrado, con tus 4 respuestas incorporadas y la API verificada contra los JARs reales. Detalle completo en [`MODULO_RAG.md`](../MODULO_RAG.md).
 
 Se construye completo **incluso sin credenciales de Gemini** — igual que `evidence` y `onboarding`: persistencia, permisos, búsqueda vectorial, cuota y endpoints funcionan y se prueban; solo el adaptador de IA queda `NoOp` hasta que llegue la API key.
 

@@ -24,7 +24,7 @@ public interface SaveNotificacionPort {
     int marcarSuperadas(UserId usuarioId, TipoNotificacion tipo, String rutaApp, String cuerpoComo, Long idVigente,
                         Instant ahora);
 
-    /** Retencion (CLAUDE.MD, `docs/PLAN_DE_MODULOS.md` §5): purga filas mas viejas que {@code limite}. */
+    /** Retencion (CLAUDE.MD, `docs/historial/PLAN_DE_MODULOS.md` §5): purga filas mas viejas que {@code limite}. */
     int purgarAnterioresA(Instant limite);
 
     /** D-221: la purga más corta de un tipo ({@code MENSAJE_CHAT}). */

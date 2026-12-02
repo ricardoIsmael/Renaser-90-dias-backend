@@ -42,7 +42,7 @@ class ProcesarValidacionV90Service implements ProcesarValidacionV90UseCase {
     /**
      * Invocado desde el hilo @Async de {@code DespacharValidacionV90Port} — hace el trabajo real.
      *
-     * <p><b>C-1 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html), CRÍTICO:</b>
+     * <p><b>C-1 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html), CRÍTICO:</b>
      * este método YA NO es {@code @Transactional}. La versión vieja envolvía la lectura, la
      * llamada a la IA (hasta 45s con Gemini real, CLAUDE.MD §7) y el guardado en una sola
      * transacción — con varios aprendices validando a la vez, cada hilo retenía una conexión
@@ -81,7 +81,7 @@ class ProcesarValidacionV90Service implements ProcesarValidacionV90UseCase {
     }
 
     /**
-     * C-3 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): si aplicar el
+     * C-3 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): si aplicar el
      * veredicto o guardarlo falla (ej. Postgres se cae justo en ese momento, o el guard de
      * dominio rechaza un estado inesperado), el objeto en memoria ya mutó pero ese cambio
      * puede no haber llegado a Postgres — hay que releer lo que hay REALMENTE comprometido en

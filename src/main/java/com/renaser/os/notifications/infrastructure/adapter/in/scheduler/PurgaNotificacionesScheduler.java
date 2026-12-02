@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.temporal.ChronoUnit;
 
-/** Retencion (`docs/PLAN_DE_MODULOS.md` §5 "notifications"): purga filas de mas de
+/** Retencion (`docs/historial/PLAN_DE_MODULOS.md` §5 "notifications"): purga filas de mas de
  * {@link Notificacion#RETENCION_DIAS} dias. La bandeja YA filtra por esa misma ventana en
  * lectura (`ListarNotificacionesUseCase`), este cron es solo higiene de la tabla — mismo
  * comentario del baseline ("la app ya corta a 90 en lectura", V1__baseline_renaser.sql:1371).

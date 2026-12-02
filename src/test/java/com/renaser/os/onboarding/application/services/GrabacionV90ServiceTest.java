@@ -98,7 +98,7 @@ class GrabacionV90ServiceTest {
         verify(saveGrabacionPort, never()).guardar(any());
     }
 
-    // ── C-3: doble arranque de validacion (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html) ──
+    // ── C-3: doble arranque de validacion (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html) ──
 
     @Test
     @DisplayName("solicitarValidacion(): PENDIENTE -> transiciona a PROCESANDO, guarda y despacha (camino normal)")

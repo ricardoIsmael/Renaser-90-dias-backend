@@ -28,7 +28,12 @@ specs de `../specs/`.
 
 ## Histórico
 
-`AVANCES_*`, `INFORME_*`, `REPORTE_*`, `PENDIENTES_*`, `PARA_COMPROBAR_*`, `REPARTO_AGENTES_*`, `VERIFICACION_*`,
-`ESTADO_FORMACIONES_*`, `AUDITORIA_*`, `PLAN_*`, `PROPUESTA_*`, `GAPS_*`, `ENDPOINTS_FALTANTES.md`, `FEATURE_POST_PROGRAM.md`,
-`INFRA_S3_BUCKET.md`, `PRUEBAS_ENDPOINTS_RAG.md`, [`informes/`](informes/) y [`reporte-del-dia/`](reporte-del-dia/).
-No se movieron de lugar porque el código y otros documentos los citan por su ruta.
+Viven en [`historial/`](historial/) (el mismo nombre que usa la app): `AVANCES_*`, `INFORME_*`, `REPORTE_*`,
+`PENDIENTES_*`, `PARA_COMPROBAR_*`, `REPARTO_AGENTES_*`, `VERIFICACION_*`, `ESTADO_FORMACIONES_*`, `AUDITORIA_*`, `PLAN_*`,
+`PROPUESTA_*`, `GAPS_*`, `ENDPOINTS_FALTANTES.md`, `FEATURE_POST_PROGRAM.md`, `INFRA_S3_BUCKET.md`,
+`PRUEBAS_ENDPOINTS_RAG.md`, [`informes/`](historial/informes/) y [`reporte-del-dia/`](historial/reporte-del-dia/).
+Se movieron con `git mv` el 2026-12-02 (#173) y en el mismo cambio se actualizaron las citas del código, los scripts y
+los demás documentos. Solo los comentarios de las migraciones de Flyway ya aplicadas (`V15`, `V16`, `V18`, `V21`, `V23`,
+`V41`, `V163`) siguen nombrando la ruta vieja `docs/<archivo>`: una migración aplicada no se edita (`.claude/rules/04`),
+y en esos casos el archivo está en `docs/historial/<archivo>`. Un documento fechado nuevo va directo a `historial/`.
+*(Corregido 2026-12-02: decía «No se movieron de lugar porque el código y otros documentos los citan por su ruta».)*

@@ -7,7 +7,7 @@ import com.renaser.os.shared.domain.UserId;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Asigna un aprendiz a una célula (gap #25, docs/PLAN_INTEGRACION_FRONTEND.md §5).
+ * Asigna un aprendiz a una célula (gap #25, docs/historial/PLAN_INTEGRACION_FRONTEND.md §5).
  * {@code celula_id} vive en {@code participantes_programa} (tabla de `users`) — este caso
  * de uso valida que la célula exista ACÁ (dueño del agregado {@code Celula}) y delega la
  * escritura en {@code users.api.AsignacionCelulaPort}.

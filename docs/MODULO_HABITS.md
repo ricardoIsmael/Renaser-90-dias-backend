@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-08-24
 **Ola:** 2 (núcleo del producto) — depende de `users` (via query propia, sin import Java) y `points` (via `points.api`)
-**Documentos hermanos:** `CLAUDE.MD` (cómo), `docs/PLAN_DE_MODULOS.md` §"3. habits" (semilla), `docs/MODULOS_A_AVANZAR.md` (qué y en qué orden), `docs/MODULO_POINTS.md` / `MODULO_PHASECONTRACTS.md` / `MODULO_SUPPORT.md` (ejemplos vivos de convención)
+**Documentos hermanos:** `CLAUDE.MD` (cómo), `docs/historial/PLAN_DE_MODULOS.md` §"3. habits" (semilla), `docs/MODULOS_A_AVANZAR.md` (qué y en qué orden), `docs/MODULO_POINTS.md` / `MODULO_PHASECONTRACTS.md` / `MODULO_SUPPORT.md` (ejemplos vivos de convención)
 
 **Alcance real de esta pasada:** este es, con diferencia, el módulo más grande del backend (9 agregados, 21 tablas). Dado el tamaño, se priorizó explícitamente — ver §0.6 de CLAUDE.MD ("decidir, avanzar y avisar qué se asumió") — en este orden: (1) el esqueleto de los 9 agregados, (2) `registro/` y `santuario/` (SesionBloqueo + RachaSinCelular) **100% implementados con tests exhaustivos**, por ser el mayor riesgo y mayor valor, (3) el resto con CRUD básico o solo dominio. El detalle de qué quedó en cada nivel está en §6.
 
@@ -628,7 +628,7 @@ Esto desbloquea, del lado de `habits`, el Espejo Sombra de `rag` (`habits.api.En
 
 ## 16. `CompletarClaseDiariaHabitoUseCase` — cierre del gap #23 con `academy` (DAILY_CLASS) — completado 2026-08-26
 
-**Encargo:** el gap #23 de `docs/PLAN_INTEGRACION_FRONTEND.md` (`POST /classroom/clase-diaria`
+**Encargo:** el gap #23 de `docs/historial/PLAN_INTEGRACION_FRONTEND.md` (`POST /classroom/clase-diaria`
 completar) estaba diferido a coordinar con `habits` — `academy` no sabía si el hábito
 `DAILY_CLASS` ya existía en este backend ni cómo se relacionaba con "ver la clase de hoy".
 
@@ -695,7 +695,7 @@ de `DAILY_CLASS` vía H-02, ese es un cambio aparte, en `RegistroPoliticasHabito
 
 ## 17. Panel admin de catálogo — hueco #11 — completado 2026-08-26 (adjuntos ENLACE solamente)
 
-**Encargo:** `docs/PLAN_INTEGRACION_FRONTEND.md` #11 — `habitsAdmin.ts` (cliente ya escrito,
+**Encargo:** `docs/historial/PLAN_INTEGRACION_FRONTEND.md` #11 — `habitsAdmin.ts` (cliente ya escrito,
 `C:\renaserPlayStore\src\services\habitsAdmin.ts`) esperaba un backend admin de catálogo, horarios
 y guías/adjuntos que todavía no existía. La capa de LECTURA de estos tres agregados ya existía
 (usada por `TracksDelDiaProyeccionService`); lo que faltaba era la capa de ESCRITURA
@@ -860,7 +860,7 @@ solo lectura.
   del cliente, nunca una restricción de servidor ni de base". Sin una regla de negocio confirmada
   de qué cuenta como "Código Renaser vencido", implementar el valor del enum sería inventar la
   regla que CLAUDE.MD prohíbe. Queda como pregunta abierta para quien confirme esa regla, documentado
-  también en `docs/PLAN_INTEGRACION_FRONTEND.md` #18.
+  también en `docs/historial/PLAN_INTEGRACION_FRONTEND.md` #18.
 
 ## 19. Hueco detectado — "hábitos por rol": no existe, análisis de reutilización antes de construir (2026-08-28)
 

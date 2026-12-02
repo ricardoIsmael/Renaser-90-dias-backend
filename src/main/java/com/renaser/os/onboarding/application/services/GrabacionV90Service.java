@@ -71,7 +71,7 @@ public class GrabacionV90Service implements RegistrarGrabacionV90UseCase, Listar
     }
 
     /**
-     * C-3 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code
+     * C-3 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): {@code
      * requireGrabacionPropiaParaEscritura} lee CON bloqueo pesimista, asi que dos POST
      * concurrentes sobre la misma grabacion ya no pueden leer ambas {@code PENDIENTE} antes
      * de que cualquiera escriba — la segunda transaccion queda bloqueada hasta que la primera

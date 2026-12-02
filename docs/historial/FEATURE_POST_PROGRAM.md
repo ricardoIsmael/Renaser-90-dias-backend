@@ -1,7 +1,7 @@
 # Graduación y post-programa
 
 Este documento existía sólo como referencia en el javadoc de `ParticipacionPrograma`
-(`docs/FEATURE_POST_PROGRAM.md`) y **no estaba escrito**. Acá viven las reglas del final del
+(`docs/historial/FEATURE_POST_PROGRAM.md`) y **no estaba escrito**. Acá viven las reglas del final del
 programa de 90 días: qué está confirmado, qué escribe el código, y qué sigue sin decidirse.
 
 Reglas confirmadas por el dueño del proyecto el **2026-09-14**. Implementadas el **2026-09-15**

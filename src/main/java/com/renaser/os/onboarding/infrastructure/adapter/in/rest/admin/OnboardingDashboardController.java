@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Dashboard admin de onboarding (gap #8 de docs/PLAN_INTEGRACION_FRONTEND.md). Solo
+ * Dashboard admin de onboarding (gap #8 de docs/historial/PLAN_INTEGRACION_FRONTEND.md). Solo
  * ADMIN/ALCHEMIST — gate DENTRO del servicio (CLAUDE.MD §5.4.6). El actor se resuelve
  * desde la sesion, con el header TEMPORAL X-Actor-Id como respaldo mientras dure la
  * migracion — ver ActorAutenticadoArgumentResolver.

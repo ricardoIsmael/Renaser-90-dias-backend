@@ -34,7 +34,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresión de C-13 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): dos
+ * Regresión de C-13 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): dos
  * admins (o un doble clic) anulando la MISMA evidencia al mismo tiempo no deben revertir
  * la penalización de puntos dos veces. Requiere Postgres real: el bloqueo pesimista de
  * {@code SpringDataEvidenciaRepository.findByIdParaEscritura} no se puede probar con

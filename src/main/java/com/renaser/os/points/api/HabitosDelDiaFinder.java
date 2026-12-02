@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Contrato publico de `points` para leer, desde `habits`, un resumen liviano de los tracks
- * de hoy de un participante (gap #21 PLAN_INTEGRACION_FRONTEND.md, {@code GET /home}).
+ * de hoy de un participante (gap #21 docs/historial/PLAN_INTEGRACION_FRONTEND.md, {@code GET /home}).
  * Vive en `points.api` (no en `habits.api`) por el mismo motivo documentado en
  * {@link PorcentajeRocasFinder}: `habits` ya depende de `points` para otorgar puntos, asi
  * que `points` no puede depender de `habits` en la otra direccion sin crear un ciclo que

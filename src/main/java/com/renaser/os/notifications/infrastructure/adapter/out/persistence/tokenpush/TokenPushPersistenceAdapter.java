@@ -21,7 +21,7 @@ class TokenPushPersistenceAdapter implements UpsertTokenPushPort, LoadTokenPushP
         BorrarTokensPushDeUsuarioPort, ConfirmarAlarmasLocalesPort {
 
     /**
-     * C-10 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html): el UPSERT
+     * C-10 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html): el UPSERT
      * anterior era {@code findByToken} y decidir INSERT o UPDATE en Java — un check-then-act
      * clasico. Dos registros casi simultaneos del MISMO token (la app movil reintenta
      * {@code POST /push-tokens} si el primero tarda o el response se pierde) podian ver los

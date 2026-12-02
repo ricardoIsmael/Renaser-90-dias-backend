@@ -38,7 +38,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regresion de C-2 (docs/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
+ * Regresion de C-2 (docs/historial/informes/auditoria-seguridad-concurrencia-2026-09-01.html):
  * dos completados concurrentes de la MISMA Roca Diaria (doble toque en el celular,
  * reintento por timeout de red) no deben producir doble evidencia, doble premio ni
  * doble {@link RocaCompletadaEvent}. Requiere Postgres real: el bloqueo pesimista de

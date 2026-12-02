@@ -21,7 +21,7 @@ import java.util.Set;
  * <p>{@code triggerTime}/{@code limitTime} — mismos nombres de campo que
  * {@code UpdateHabitPreferenceRequest}/{@code HabitScheduleResponse} (contrato HTTP ya
  * establecido para hora de disparo/limite). {@code triggerTime} es obligatorio: sin el, el
- * habito recien creado no genera track (docs/informes/habits-personal-con-horario.md).
+ * habito recien creado no genera track (docs/historial/informes/habits-personal-con-horario.md).
  * {@code limitTime} es opcional, como la mayoria de los horarios del catalogo.
  */
 public record CreatePersonalHabitRequest(@NotBlank @Size(max = 120) String title, @NotNull HabitTypeDto habitType,

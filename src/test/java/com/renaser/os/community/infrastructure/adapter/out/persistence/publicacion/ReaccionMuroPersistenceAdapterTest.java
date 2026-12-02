@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * del adaptador ({@code deUsuario}/{@code contarPorTipo}/{@code upsert}/{@code eliminar}/...)
  * ya existia sin cobertura de integracion antes de este cambio; ampliarla entera queda fuera
  * de alcance de esta tarea — ver el riesgo documentado en
- * {@code docs/informes/muro-reacciones.md}.
+ * {@code docs/historial/informes/muro-reacciones.md}.
  *
  * <p>Las reacciones se insertan con SQL nativo (no con {@code adapter.upsert}) porque
  * {@code upsert} fija {@code creado_en = now()} sin dejar elegir el instante — hace falta
