@@ -174,11 +174,18 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
                 .param("destino", destino, java.sql.Types.OTHER).param("origen", origen).update();
     }
 
+    /**
+     * Todas las claves del rol en UNA sentencia (plan de escala, foco 8): antes era un {@code INSERT} por funcionalidad, 45 con el catálogo de
+     * hoy, en cada alta y en cada edición (que borra y reinserta). {@code :claves} se expande a {@code ?, ?, …} dentro de {@code ARRAY[…]}; sin
+     * claves no hay nada que insertar (y {@code ARRAY[]} sin tipo no se puede escribir).
+     */
     private void insertarClaves(RolPersonalizado rol) {
-        for (String clave : rol.funcionalidades()) {
-            jdbc.sql("INSERT INTO renaser.roles_personalizados_funcionalidades (rol_id, clave) VALUES (:rol, :clave)")
-                    .param("rol", rol.id()).param("clave", clave).update();
+        if (rol.funcionalidades().isEmpty()) {
+            return;
         }
+        jdbc.sql("INSERT INTO renaser.roles_personalizados_funcionalidades (rol_id, clave) "
+                        + "SELECT :rol, clave FROM unnest(CAST(ARRAY[:claves] AS text[])) AS c(clave)")
+                .param("rol", rol.id()).param("claves", List.copyOf(rol.funcionalidades())).update();
     }
 
     private static Map<String, Object> parametros(RolPersonalizado rol) {
