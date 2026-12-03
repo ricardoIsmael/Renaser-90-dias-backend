@@ -62,6 +62,10 @@ import java.util.regex.Pattern;
  * Cada petición se agrega como una línea JSON a {@code target/consultas-por-peticion.jsonl} (o a
  * {@code -Dconsultas.archivo}); {@code scripts/consultas-por-endpoint.py} las junta por endpoint.
  *
+ * <p>El CI la prende en las partes de integración ({@code scripts/verificar.sh}) y, al final, compara cada endpoint con
+ * su tope de {@code src/test/resources/topes-de-consultas.json} (D-371). Quien necesite el pool real lo pide con
+ * {@code dataSource.unwrap(HikariDataSource.class)}, nunca con un cast (E-698).
+ *
  * <p>Hilos: lo que corre en un hilo VIRTUAL lanzado durante la petición ({@code @Async}, el cuerpo de una descarga en
  * streaming) se cuenta aparte como «asíncrono» del endpoint que lo originó, porque llega después de cerrada la
  * respuesta. Lo de cualquier otro hilo (tareas programadas, la preparación de datos de la propia prueba, Flyway) queda

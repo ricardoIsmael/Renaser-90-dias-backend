@@ -9,6 +9,16 @@ corrió fuera de una petición. Este script lo agrega por endpoint (método + pa
 
 Escribe `target/consultas-por-endpoint.json` y, con `--md`, el informe en Markdown. Varios .jsonl (p. ej. las partes
 integracion-a y integracion-b) se suman. Solo usa la biblioteca estándar.
+
+El TOPE por endpoint (Ola 0 del plan de escala) usa el mismo registro:
+
+    python3 scripts/consultas-por-endpoint.py --verificar src/test/resources/topes-de-consultas.json target/consultas-por-peticion.jsonl
+    python3 scripts/consultas-por-endpoint.py --generar-topes src/test/resources/topes-de-consultas.json parte-a.jsonl parte-b.jsonl
+
+`--verificar` sale con 1 si un endpoint pasó su tope de sentencias por petición, si un endpoint medido no tiene tope o
+si una petición repitió la misma sentencia normalizada más veces de las permitidas (`repetidaMaxima`, o la cifra de su
+excepción). Solo juzga los endpoints que aparecen en el registro: el CI corre la integración en dos partes y cada una
+verifica lo suyo. `--generar-topes` arma el archivo desde una medición (la conserva lo que ya tenga motivo).
 """
 import argparse
 import json
@@ -229,7 +239,151 @@ def md(datos):
     return "\n".join(l)
 
 
+# ---------------------------------------------------------------- topes por endpoint (Ola 0)
+
+REPETIDA_MAXIMA = 2   # misma sentencia normalizada en una petición: 3 o más veces es un N+1 (la Java la anota desde 3)
+COMO_SE_ARREGLA = ("Cómo se arregla: lee en lote en vez de una consulta por elemento (una consulta con `IN (:ids)` o `= ANY(:ids)` "
+                   "que devuelve un Map, como `LoadAsignacionesPort.porCelulas` o `ParticipacionProgramaFinder.deParticipantes`), "
+                   "o trae lo que falta con un JOIN. Si el costo nuevo es legítimo, sube el tope en "
+                   "src/test/resources/topes-de-consultas.json CON un \"motivo\" (scripts/reglas-de-codigo.test.mjs lo exige).")
+
+
+def clave(metodo, patron):
+    return f"{metodo} {patron}"
+
+
+def medido_por_endpoint(peticiones):
+    """Por endpoint: la petición más cara y la sentencia más repetida en una sola petición (con la IT de donde vino)."""
+    out = {}
+    for p in peticiones:
+        if p["patron"].startswith("(sin patrón)"):
+            continue  # 404, estáticos, actuator: ningún controlador
+        e = out.setdefault(clave(p["metodo"], p["patron"]),
+                           {"maximo": -1, "claseMax": None, "estadoMax": None, "veces": 0, "sql": None, "claseVeces": None, "llamadas": 0})
+        e["llamadas"] += 1
+        if p["total"] > e["maximo"]:
+            e.update(maximo=p["total"], claseMax=p["clase"], estadoMax=p["estado"])
+        for r in p["repetidas"]:
+            if r["veces"] > e["veces"]:
+                e.update(veces=r["veces"], sql=r["sql"], claseVeces=p["clase"])
+    return out
+
+
+def leer_topes(ruta):
+    with open(ruta, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def verificar(ruta_topes, archivos):
+    peticiones, _, _, _ = leer(archivos)
+    if not peticiones:
+        print("✘ No hay peticiones medidas en " + ", ".join(archivos) + ": ¿corrieron las IT con -Dconsultas.medir=true?")
+        return 1
+    datos = leer_topes(ruta_topes)
+    topes = datos["topes"]
+    excepciones = datos.get("excepcionesDeRepeticion", {})
+    repetida_maxima = datos.get("repetidaMaxima", REPETIDA_MAXIMA)
+    medido = medido_por_endpoint(peticiones)
+    errores, bajables = [], []
+    for k, m in sorted(medido.items()):
+        tope = topes.get(k)
+        if tope is None:
+            errores.append(f"{k}: no tiene tope y en esta corrida hizo hasta {m['maximo']} sentencias en una petición (IT {m['claseMax']}). "
+                           f"Agrégalo a {ruta_topes} → \"topes\": \"{k}\": {{\"maximo\": {m['maximo']}}} "
+                           f"(o regenera con --generar-topes y revisa el diff).")
+        elif m["maximo"] > tope["maximo"]:
+            errores.append(f"{k}: hizo {m['maximo']} sentencias en una petición (IT {m['claseMax']}, estado {m['estadoMax']}) y su tope "
+                           f"es {tope['maximo']}. Busca qué consulta nueva se sumó (la medición está en el .jsonl, línea de esa IT). "
+                           + COMO_SE_ARREGLA)
+        elif m["maximo"] < tope["maximo"]:
+            bajables.append(f"{k}: tope {tope['maximo']}, medido {m['maximo']}")
+        permitida = excepciones.get(k, {}).get("veces", repetida_maxima)
+        if m["veces"] > permitida:
+            donde = "su excepción permite" if k in excepciones else "lo permitido es"
+            errores.append(f"{k}: una petición repitió {m['veces']} veces la misma sentencia (IT {m['claseVeces']}) y {donde} {permitida}. "
+                           f"Es un N+1. La sentencia: {m['sql'][:300]}. " + COMO_SE_ARREGLA)
+        elif k in excepciones and m["veces"] < excepciones[k]["veces"]:
+            bajables.append(f"{k}: excepción de repetición {excepciones[k]['veces']}, medido {max(m['veces'], 0)}"
+                            + (" (ya no repite: bórrala)" if m["veces"] <= repetida_maxima else ""))
+    print(f"Topes de consultas: {len(medido)} endpoints medidos en esta corrida, {len(topes)} topes y "
+          f"{len(excepciones)} excepciones de repetición en {ruta_topes}.")
+    if bajables:
+        print(f"Se pueden bajar ({len(bajables)}; bájalos en el PR que arregla el endpoint, el trinquete solo deja bajar):")
+        for b in bajables[:40]:
+            print("  · " + b)
+    if errores:
+        print(f"\n✘ {len(errores)} endpoint(s) pasaron su tope de consultas:")
+        for e in errores:
+            print("  ✘ " + e)
+        return 1
+    print("✔ Ningún endpoint pasó su tope ni repitió una sentencia más de lo permitido.")
+    return 0
+
+
+def generar_topes(ruta_topes, archivos):
+    """Arma el archivo desde la medición: tope = lo más caro medido; excepción = la repetición más alta si pasa de 2."""
+    peticiones, _, _, _ = leer(archivos)
+    medido = medido_por_endpoint(peticiones)
+    previo = {}
+    try:
+        previo = leer_topes(ruta_topes)
+    except FileNotFoundError:
+        pass
+    topes, excepciones = {}, {}
+    for k, m in sorted(medido.items()):
+        anterior = previo.get("topes", {}).get(k, {})
+        topes[k] = {"maximo": max(m["maximo"], anterior.get("maximo", 0)) if anterior.get("motivo") else m["maximo"]}
+        if anterior.get("motivo"):
+            topes[k]["motivo"] = anterior["motivo"]
+        if m["veces"] > REPETIDA_MAXIMA:
+            excepciones[k] = {"veces": m["veces"], "clase": m["claseVeces"]}
+            if previo.get("excepcionesDeRepeticion", {}).get(k, {}).get("motivo"):
+                excepciones[k]["motivo"] = previo["excepcionesDeRepeticion"][k]["motivo"]
+    for k, t in previo.get("topes", {}).items():
+        topes.setdefault(k, t)  # un endpoint que esta corrida no midió conserva su tope
+    for k, e in previo.get("excepcionesDeRepeticion", {}).items():
+        if k not in medido:
+            excepciones.setdefault(k, e)
+    datos = {
+        "$leeme": previo.get("$leeme", LEEME),
+        "repetidaMaxima": previo.get("repetidaMaxima", REPETIDA_MAXIMA),
+        "topes": dict(sorted(topes.items())),
+        "excepcionesDeRepeticion": dict(sorted(excepciones.items())),
+    }
+    with open(ruta_topes, "w", encoding="utf-8") as f:
+        f.write(json_una_linea_por_endpoint(datos))
+    print(f"{len(topes)} topes y {len(excepciones)} excepciones de repetición en {ruta_topes}.")
+    return 0
+
+
+def json_una_linea_por_endpoint(datos):
+    """JSON válido con un endpoint por línea: el diff de un PR que baja o sube un tope se lee de un vistazo."""
+    j = lambda x: json.dumps(x, ensure_ascii=False)
+    partes = ["{", ' "$leeme": [', ",\n".join("  " + j(x) for x in datos["$leeme"]), " ],",
+              f' "repetidaMaxima": {datos["repetidaMaxima"]},']
+    for nombre, ultimo in (("topes", False), ("excepcionesDeRepeticion", True)):
+        filas = [f"  {j(k)}: {j(v)}" for k, v in datos[nombre].items()]
+        partes += [f" {j(nombre)}: {{", ",\n".join(filas), " }" + ("" if ultimo else ",")]
+    return "\n".join(p for p in partes if p) + "\n}\n"
+
+
+LEEME = [
+    "Tope de sentencias SQL por petición de cada endpoint (Ola 0 del plan de escala, PR #200). Lo verifica el CI:",
+    "scripts/verificar.sh corre las IT con -Dconsultas.medir=true y después scripts/consultas-por-endpoint.py --verificar.",
+    "topes[\"MÉTODO patrón\"].maximo: lo más caro medido en una petición (todas las llamadas de las IT, cualquier estado).",
+    "repetidaMaxima: cuántas veces puede repetirse la MISMA sentencia normalizada en una petición; más es un N+1.",
+    "excepcionesDeRepeticion: los N+1 que ya existían el 2026-12-03, con su cifra de entonces. Solo se achica.",
+    "Trinquete (scripts/reglas-de-codigo.test.mjs): bajar un tope o borrar una excepción es libre; subir un tope, sumar o",
+    "subir una excepción exige un campo \"motivo\" nuevo (qué cambió y por qué es legítimo, con su D-NN o issue).",
+]
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] in ("--verificar", "--generar-topes"):
+        modo, ruta, archivos = sys.argv[1], sys.argv[2], sys.argv[3:]
+        if not archivos:
+            sys.exit(f"Uso: {sys.argv[0]} {modo} <topes.json> <registro.jsonl> [otro.jsonl ...]")
+        sys.exit(verificar(ruta, archivos) if modo == "--verificar" else generar_topes(ruta, archivos))
     ap = argparse.ArgumentParser()
     ap.add_argument("archivos", nargs="+")
     ap.add_argument("--json", default="target/consultas-por-endpoint.json")
