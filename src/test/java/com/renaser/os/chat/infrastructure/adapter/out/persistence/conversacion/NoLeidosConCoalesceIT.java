@@ -183,7 +183,7 @@ class NoLeidosConCoalesceIT {
         if (cuantos > 0) {
             jdbc.update("""
                     INSERT INTO renaser.mensajes (conversacion_id, emisor_id, texto, creado_en)
-                    SELECT ?, ?, 'mensaje ' || i, ? + i * interval '1 second'
+                    SELECT ?, ?, 'mensaje ' || i, CAST(? AS timestamptz) + i * interval '1 second'
                     FROM generate_series(0, ? - 1) AS i
                     """, id, autor, Timestamp.from(BASE), cuantos);
         }
