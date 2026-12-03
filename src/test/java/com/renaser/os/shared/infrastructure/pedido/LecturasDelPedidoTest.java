@@ -26,8 +26,12 @@ class LecturasDelPedidoTest {
         return Optional.of("fila " + lecturas.incrementAndGet());
     }
 
-    private static void abrirPedido(String metodo) {
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest(metodo, "/x")));
+    /** Un pedido HTTP como lo deja el filtro: con el RequestContextHolder y la memoria abierta. */
+    private static MockHttpServletRequest abrirPedido(String metodo) {
+        MockHttpServletRequest pedido = new MockHttpServletRequest(metodo, "/x");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(pedido));
+        LecturasDelPedido.abrir(pedido);
+        return pedido;
     }
 
     @AfterEach
@@ -44,6 +48,34 @@ class LecturasDelPedidoTest {
 
         assertThat(LecturasDelPedido.recordar("e", 1, this::leer)).contains("fila 3");
         assertThat(lecturas).hasValue(3);
+    }
+
+    @Test
+    @DisplayName("un RequestContextHolder sin la memoria abierta por el filtro (el pedido simulado de las pruebas de Spring) no recuerda nada")
+    void sinElFiltroNoHayMemoria() {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest("GET", "/x")));
+
+        LecturasDelPedido.recordar("e", 1, this::leer);
+        LecturasDelPedido.recordar("e", 1, this::leer);
+
+        assertThat(lecturas).hasValue(2);
+    }
+
+    @Test
+    @DisplayName("el filtro abre la memoria para el pedido y la cierra al salir")
+    void elFiltroAbreYCierra() throws Exception {
+        MockHttpServletRequest pedido = new MockHttpServletRequest("GET", "/x");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(pedido));
+
+        new MemoriaDelPedidoFilter().doFilter(pedido, new org.springframework.mock.web.MockHttpServletResponse(),
+                (req, res) -> {
+                    LecturasDelPedido.recordar("e", 1, this::leer);
+                    LecturasDelPedido.recordar("e", 1, this::leer);
+                });
+        assertThat(lecturas).as("una vez dentro del pedido").hasValue(1);
+
+        LecturasDelPedido.recordar("e", 1, this::leer);
+        assertThat(lecturas).as("cerrada al salir del filtro").hasValue(2);
     }
 
     @Test

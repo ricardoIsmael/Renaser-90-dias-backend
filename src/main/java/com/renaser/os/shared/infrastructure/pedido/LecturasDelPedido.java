@@ -15,7 +15,8 @@ import java.util.function.Supplier;
  *
  * <p>Reglas, para que nunca sirva un dato viejo:
  * <ul>
- *   <li><b>Solo dentro de un pedido HTTP</b>, en el hilo que lo atiende ({@link RequestContextHolder}). Sin pedido
+ *   <li><b>Solo dentro de un pedido HTTP real</b>, abierta por {@link MemoriaDelPedidoFilter} y leída en el hilo que lo
+ *   atiende ({@link RequestContextHolder}). Sin pedido
  *   (tareas programadas, oyentes de eventos en otro hilo, {@code @Async}, el cuerpo de una descarga en streaming) cada
  *   lectura va a la base como siempre. Nada sobrevive al pedido: vive en sus atributos y se va con él.</li>
  *   <li><b>Se apaga para el resto del pedido con la primera escritura</b> a lo que estas lecturas leen
@@ -76,28 +77,36 @@ public final class LecturasDelPedido {
      */
     public static void olvidarTodo() {
         RequestAttributes atributos = RequestContextHolder.getRequestAttributes();
-        if (atributos == null) {
-            return;
+        if (atributos != null && atributos.getAttribute(ATRIBUTO, RequestAttributes.SCOPE_REQUEST) instanceof Memoria memoria) {
+            memoria.apagada = true;
+            memoria.valores.clear();
         }
-        Memoria memoria = (Memoria) atributos.getAttribute(ATRIBUTO, RequestAttributes.SCOPE_REQUEST);
-        if (memoria == null) {
-            memoria = new Memoria();
-            atributos.setAttribute(ATRIBUTO, memoria, RequestAttributes.SCOPE_REQUEST);
-        }
-        memoria.apagada = true;
-        memoria.valores.clear();
     }
 
-    /** La memoria del pedido en curso (la crea la primera vez), o {@code null} si no hay pedido o está apagada. */
+    /**
+     * Abre la memoria de un pedido HTTP real. Solo la llama {@link MemoriaDelPedidoFilter}: un {@link RequestContextHolder}
+     * sin ella (el pedido simulado que las pruebas de Spring dejan durante todo un método, E-703) no recuerda nada.
+     */
+    static void abrir(jakarta.servlet.ServletRequest pedido) {
+        if (pedido.getAttribute(ATRIBUTO) == null) {
+            pedido.setAttribute(ATRIBUTO, new Memoria());
+        }
+    }
+
+    /** Cierra la memoria al terminar el pedido: lo que corra después (un despacho asíncrono) va a la base. */
+    static void cerrar(jakarta.servlet.ServletRequest pedido) {
+        if (pedido.getAttribute(ATRIBUTO) instanceof Memoria memoria) {
+            memoria.apagada = true;
+            memoria.valores.clear();
+        }
+    }
+
+    /** La memoria del pedido en curso, o {@code null} si no hay pedido, si el filtro no la abrió o si está apagada. */
     private static Memoria memoria() {
         RequestAttributes atributos = RequestContextHolder.getRequestAttributes();
-        if (atributos == null) {
+        if (atributos == null
+                || !(atributos.getAttribute(ATRIBUTO, RequestAttributes.SCOPE_REQUEST) instanceof Memoria memoria)) {
             return null;
-        }
-        Memoria memoria = (Memoria) atributos.getAttribute(ATRIBUTO, RequestAttributes.SCOPE_REQUEST);
-        if (memoria == null) {
-            memoria = new Memoria();
-            atributos.setAttribute(ATRIBUTO, memoria, RequestAttributes.SCOPE_REQUEST);
         }
         return memoria.apagada ? null : memoria;
     }
