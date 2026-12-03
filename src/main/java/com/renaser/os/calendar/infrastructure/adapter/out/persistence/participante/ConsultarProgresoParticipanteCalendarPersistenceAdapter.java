@@ -8,6 +8,11 @@ import com.renaser.os.users.api.ParticipacionProgramaFinder;
 import com.renaser.os.users.api.UserRole;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -22,6 +27,9 @@ import java.util.Optional;
 @Component
 class ConsultarProgresoParticipanteCalendarPersistenceAdapter implements ConsultarProgresoParticipanteCalendarPort {
 
+    /** Tope de ids por consulta: una audiencia de 10.000 personas va en 10 consultas, no en una con un arreglo enorme. */
+    static final int LOTE = 1_000;
+
     private final ParticipacionProgramaFinder participacionFinder;
 
     ConsultarProgresoParticipanteCalendarPersistenceAdapter(ParticipacionProgramaFinder participacionFinder) {
@@ -32,6 +40,19 @@ class ConsultarProgresoParticipanteCalendarPersistenceAdapter implements Consult
     public Optional<ProgresoParticipanteCalendar> deParticipante(UserId participanteId) {
         return participacionFinder.deParticipante(participanteId)
                 .map(ConsultarProgresoParticipanteCalendarPersistenceAdapter::aProgreso);
+    }
+
+    /** Una consulta por cada {@value #LOTE} personas ({@code ParticipacionProgramaFinder.deParticipantes}), no una por persona. */
+    @Override
+    public Map<UserId, ProgresoParticipanteCalendar> deVarios(Collection<UserId> participantes) {
+        List<UserId> distintos = participantes.stream().distinct().toList();
+        Map<UserId, ProgresoParticipanteCalendar> resultado = new LinkedHashMap<>();
+        for (int desde = 0; desde < distintos.size(); desde += LOTE) {
+            List<UserId> lote = new ArrayList<>(distintos.subList(desde, Math.min(desde + LOTE, distintos.size())));
+            participacionFinder.deParticipantes(lote)
+                    .forEach((persona, participacion) -> resultado.put(persona, aProgreso(participacion)));
+        }
+        return resultado;
     }
 
     private static ProgresoParticipanteCalendar aProgreso(ParticipacionPrograma participacion) {
