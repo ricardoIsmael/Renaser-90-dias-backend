@@ -98,12 +98,16 @@ interface SpringDataParticipanteConversacionRepository
      * Conteo de no-leidos EN UNA SOLA consulta por lote (nunca N+1 — CLAUDE.MD del
      * encargo): un mensaje cuenta como no-leido si es mas reciente que
      * {@code ultimo_leido_en} del participante, o si el participante nunca marco lectura.
+     *
+     * <p><b>Plan de escala, R2 (2026-12-03).</b> «Nunca marcó lectura» es {@code COALESCE(ultimo_leido_en, '-infinity')}, no un {@code OR … IS NULL}:
+     * con el {@code OR} Postgres no podía usar {@code creado_en} de {@code mensajes_conversacion_idx} y leía todos los mensajes de cada conversación
+     * para descartarlos (67 ms con 10.000 personas; 1,3 ms así). Mismo resultado: todo {@code creado_en} es mayor que {@code -infinity}.
      */
     @Query(value = """
             SELECT pc.conversacion_id AS conversacionId, COUNT(m.id) AS conteo
             FROM renaser.participantes_conversacion pc
             JOIN renaser.mensajes m ON m.conversacion_id = pc.conversacion_id
-                AND (pc.ultimo_leido_en IS NULL OR m.creado_en > pc.ultimo_leido_en)
+                AND m.creado_en > COALESCE(pc.ultimo_leido_en, '-infinity')
             WHERE pc.usuario_id = :usuarioId AND pc.conversacion_id IN (:conversacionIds)
             GROUP BY pc.conversacion_id
             """, nativeQuery = true)
@@ -115,7 +119,7 @@ interface SpringDataParticipanteConversacionRepository
             SELECT pc.usuario_id AS usuarioId, COUNT(m.id) AS conteo
             FROM renaser.participantes_conversacion pc
             JOIN renaser.mensajes m ON m.conversacion_id = pc.conversacion_id
-                AND (pc.ultimo_leido_en IS NULL OR m.creado_en > pc.ultimo_leido_en)
+                AND m.creado_en > COALESCE(pc.ultimo_leido_en, '-infinity')
             WHERE pc.conversacion_id = :conversacionId AND pc.usuario_id IN (:usuarios)
             GROUP BY pc.usuario_id
             """, nativeQuery = true)
