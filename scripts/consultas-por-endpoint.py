@@ -245,7 +245,8 @@ REPETIDA_MAXIMA = 2   # misma sentencia normalizada en una petición: 3 o más v
 # Margen del tope sobre lo medido (D-371): la misma IT hace ±1 sentencia según el orden de las pruebas y lo que ya esté en
 # caché (p. ej. GET /soporte-ti/funcionalidades hizo 4 en una corrida del CI y 5 en otra con el mismo código). Sin margen
 # el CI queda inestable para todos los PR. Tope = medido + máx(MARGEN_MINIMO, ⌈MARGEN_PORCENTAJE % de lo medido⌉).
-# La regla de repetición (N+1) no lleva margen: no depende de la caché sino de cuántos elementos recorre el código.
+# La regla base de repetición (más de REPETIDA_MAXIMA veces = N+1) no lleva margen. Las EXCEPCIONES (N+1 que ya existen)
+# sí: su cifra crece con los datos que arma la IT (GET /admin/caja repitió 125 veces en una corrida y 126 en otra).
 MARGEN_MINIMO = 1
 MARGEN_PORCENTAJE = 10
 
@@ -314,7 +315,7 @@ def verificar(ruta_topes, archivos):
             donde = "su excepción permite" if k in excepciones else "lo permitido es"
             errores.append(f"{k}: una petición repitió {m['veces']} veces la misma sentencia (IT {m['claseVeces']}) y {donde} {permitida}. "
                            f"Es un N+1. La sentencia: {m['sql'][:300]}. " + COMO_SE_ARREGLA)
-        elif k in excepciones and m["veces"] < excepciones[k]["veces"]:
+        elif k in excepciones and con_margen(m["veces"]) < excepciones[k]["veces"]:
             bajables.append(f"{k}: excepción de repetición {excepciones[k]['veces']}, medido {max(m['veces'], 0)}"
                             + (" (ya no repite: bórrala)" if m["veces"] <= repetida_maxima else ""))
     print(f"Topes de consultas: {len(medido)} endpoints medidos en esta corrida, {len(topes)} topes y "
@@ -353,7 +354,7 @@ def generar_topes(ruta_topes, archivos):
         if anterior.get("motivo"):
             topes[k]["motivo"] = anterior["motivo"]
         if m["veces"] > REPETIDA_MAXIMA:
-            excepciones[k] = {"veces": m["veces"], "clase": m["claseVeces"]}
+            excepciones[k] = {"veces": tope_con_margen(m["veces"]), "medido": m["veces"], "clase": m["claseVeces"]}
             if previo.get("excepcionesDeRepeticion", {}).get(k, {}).get("motivo"):
                 excepciones[k]["motivo"] = previo["excepcionesDeRepeticion"][k]["motivo"]
     for k, t in previo.get("topes", {}).items():
@@ -393,7 +394,8 @@ LEEME = [
     "topes[...].maximo: el tope que se verifica = medido + máx(margen.minimo, ⌈margen.porcentaje % de medido⌉), porque la",
     "misma IT hace ±1 sentencia según el orden de las pruebas y la caché. Al arreglar un endpoint, baja medido y maximo.",
     "repetidaMaxima: cuántas veces puede repetirse la MISMA sentencia normalizada en una petición; más es un N+1 (sin margen).",
-    "excepcionesDeRepeticion: los N+1 que ya existían el 2026-12-03, con su cifra de entonces. Solo se achica.",
+    "excepcionesDeRepeticion: los N+1 que ya existían el 2026-12-03. medido = cuántas veces se repitió la sentencia; veces =",
+    "lo permitido, con el mismo margen (la cifra crece con los datos de la IT). Solo se achica.",
     "Trinquete (scripts/reglas-de-codigo.test.mjs): bajar un tope o borrar una excepción es libre; subir un tope, sumar o",
     "subir una excepción exige un campo \"motivo\" nuevo (qué cambió y por qué es legítimo, con su D-NN o issue).",
 ]
