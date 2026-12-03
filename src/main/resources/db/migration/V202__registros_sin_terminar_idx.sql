@@ -27,6 +27,8 @@
 --
 -- Revertir: `DROP INDEX IF EXISTS renaser.registros_sin_terminar_idx;`.
 
+SET search_path TO renaser, public;
+
 CREATE INDEX IF NOT EXISTS registros_sin_terminar_idx
     ON renaser.registros_habito (participante_id, fecha_ejecucion)
     WHERE estado IN ('PENDIENTE', 'EN_CURSO');
