@@ -242,6 +242,16 @@ def md(datos):
 # ---------------------------------------------------------------- topes por endpoint (Ola 0)
 
 REPETIDA_MAXIMA = 2   # misma sentencia normalizada en una petición: 3 o más veces es un N+1 (la Java la anota desde 3)
+# Margen del tope sobre lo medido (D-371): la misma IT hace ±1 sentencia según el orden de las pruebas y lo que ya esté en
+# caché (p. ej. GET /soporte-ti/funcionalidades hizo 4 en una corrida del CI y 5 en otra con el mismo código). Sin margen
+# el CI queda inestable para todos los PR. Tope = medido + máx(MARGEN_MINIMO, ⌈MARGEN_PORCENTAJE % de lo medido⌉).
+# La regla de repetición (N+1) no lleva margen: no depende de la caché sino de cuántos elementos recorre el código.
+MARGEN_MINIMO = 1
+MARGEN_PORCENTAJE = 10
+
+
+def tope_con_margen(medido, minimo=MARGEN_MINIMO, porcentaje=MARGEN_PORCENTAJE):
+    return medido + max(minimo, -(-medido * porcentaje // 100))
 COMO_SE_ARREGLA = ("Cómo se arregla: lee en lote en vez de una consulta por elemento (una consulta con `IN (:ids)` o `= ANY(:ids)` "
                    "que devuelve un Map, como `LoadAsignacionesPort.porCelulas` o `ParticipacionProgramaFinder.deParticipantes`), "
                    "o trae lo que falta con un JOIN. Si el costo nuevo es legítimo, sube el tope en "
@@ -283,6 +293,8 @@ def verificar(ruta_topes, archivos):
     topes = datos["topes"]
     excepciones = datos.get("excepcionesDeRepeticion", {})
     repetida_maxima = datos.get("repetidaMaxima", REPETIDA_MAXIMA)
+    margen = datos.get("margen", {})
+    con_margen = lambda n: tope_con_margen(n, margen.get("minimo", MARGEN_MINIMO), margen.get("porcentaje", MARGEN_PORCENTAJE))
     medido = medido_por_endpoint(peticiones)
     errores, bajables = [], []
     for k, m in sorted(medido.items()):
@@ -295,8 +307,8 @@ def verificar(ruta_topes, archivos):
             errores.append(f"{k}: hizo {m['maximo']} sentencias en una petición (IT {m['claseMax']}, estado {m['estadoMax']}) y su tope "
                            f"es {tope['maximo']}. Busca qué consulta nueva se sumó (la medición está en el .jsonl, línea de esa IT). "
                            + COMO_SE_ARREGLA)
-        elif m["maximo"] < tope["maximo"]:
-            bajables.append(f"{k}: tope {tope['maximo']}, medido {m['maximo']}")
+        elif con_margen(m["maximo"]) < tope["maximo"]:
+            bajables.append(f"{k}: tope {tope['maximo']}, medido {m['maximo']} (con el margen, {con_margen(m['maximo'])})")
         permitida = excepciones.get(k, {}).get("veces", repetida_maxima)
         if m["veces"] > permitida:
             donde = "su excepción permite" if k in excepciones else "lo permitido es"
@@ -321,7 +333,11 @@ def verificar(ruta_topes, archivos):
 
 
 def generar_topes(ruta_topes, archivos):
-    """Arma el archivo desde la medición: tope = lo más caro medido; excepción = la repetición más alta si pasa de 2."""
+    """Arma el archivo desde la medición: tope = lo más caro medido + el margen; excepción = la repetición más alta si pasa de 2.
+
+    Con varias corridas (la completa, las partes del CI) se toma el máximo de todas: un endpoint queda con la cifra de su
+    corrida más cara.
+    """
     peticiones, _, _, _ = leer(archivos)
     medido = medido_por_endpoint(peticiones)
     previo = {}
@@ -332,7 +348,8 @@ def generar_topes(ruta_topes, archivos):
     topes, excepciones = {}, {}
     for k, m in sorted(medido.items()):
         anterior = previo.get("topes", {}).get(k, {})
-        topes[k] = {"maximo": max(m["maximo"], anterior.get("maximo", 0)) if anterior.get("motivo") else m["maximo"]}
+        nuevo = tope_con_margen(m["maximo"])
+        topes[k] = {"maximo": max(nuevo, anterior.get("maximo", 0)) if anterior.get("motivo") else nuevo, "medido": m["maximo"]}
         if anterior.get("motivo"):
             topes[k]["motivo"] = anterior["motivo"]
         if m["veces"] > REPETIDA_MAXIMA:
@@ -347,6 +364,7 @@ def generar_topes(ruta_topes, archivos):
     datos = {
         "$leeme": previo.get("$leeme", LEEME),
         "repetidaMaxima": previo.get("repetidaMaxima", REPETIDA_MAXIMA),
+        "margen": {"minimo": MARGEN_MINIMO, "porcentaje": MARGEN_PORCENTAJE},
         "topes": dict(sorted(topes.items())),
         "excepcionesDeRepeticion": dict(sorted(excepciones.items())),
     }
@@ -360,7 +378,7 @@ def json_una_linea_por_endpoint(datos):
     """JSON válido con un endpoint por línea: el diff de un PR que baja o sube un tope se lee de un vistazo."""
     j = lambda x: json.dumps(x, ensure_ascii=False)
     partes = ["{", ' "$leeme": [', ",\n".join("  " + j(x) for x in datos["$leeme"]), " ],",
-              f' "repetidaMaxima": {datos["repetidaMaxima"]},']
+              f' "repetidaMaxima": {datos["repetidaMaxima"]},', f' "margen": {j(datos["margen"])},']
     for nombre, ultimo in (("topes", False), ("excepcionesDeRepeticion", True)):
         filas = [f"  {j(k)}: {j(v)}" for k, v in datos[nombre].items()]
         partes += [f" {j(nombre)}: {{", ",\n".join(filas), " }" + ("" if ultimo else ",")]
@@ -370,8 +388,11 @@ def json_una_linea_por_endpoint(datos):
 LEEME = [
     "Tope de sentencias SQL por petición de cada endpoint (Ola 0 del plan de escala, PR #200). Lo verifica el CI:",
     "scripts/verificar.sh corre las IT con -Dconsultas.medir=true y después scripts/consultas-por-endpoint.py --verificar.",
-    "topes[\"MÉTODO patrón\"].maximo: lo más caro medido en una petición (todas las llamadas de las IT, cualquier estado).",
-    "repetidaMaxima: cuántas veces puede repetirse la MISMA sentencia normalizada en una petición; más es un N+1.",
+    "topes[\"MÉTODO patrón\"].medido: lo más caro medido en una petición (todas las llamadas de las IT, cualquier estado),",
+    "el máximo entre todas las corridas usadas (la completa del 2026-12-03, la local de la rama y las partes del CI).",
+    "topes[...].maximo: el tope que se verifica = medido + máx(margen.minimo, ⌈margen.porcentaje % de medido⌉), porque la",
+    "misma IT hace ±1 sentencia según el orden de las pruebas y la caché. Al arreglar un endpoint, baja medido y maximo.",
+    "repetidaMaxima: cuántas veces puede repetirse la MISMA sentencia normalizada en una petición; más es un N+1 (sin margen).",
     "excepcionesDeRepeticion: los N+1 que ya existían el 2026-12-03, con su cifra de entonces. Solo se achica.",
     "Trinquete (scripts/reglas-de-codigo.test.mjs): bajar un tope o borrar una excepción es libre; subir un tope, sumar o",
     "subir una excepción exige un campo \"motivo\" nuevo (qué cambió y por qué es legítimo, con su D-NN o issue).",

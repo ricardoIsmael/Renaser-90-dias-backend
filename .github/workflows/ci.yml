@@ -100,6 +100,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # La medicion de consultas por endpoint de esta parte, pase o falle (D-371): con estos registros se recalculan los
+      # topes (scripts/consultas-por-endpoint.py --generar-topes) y se ve cuanto varia una cifra entre corridas.
+      - name: Publicar la medicion de consultas por endpoint
+        if: always() && matrix.parte != 'unitarias'
+        uses: actions/upload-artifact@v7
+        with:
+          name: consultas-por-peticion-${{ matrix.parte }}
+          path: target/consultas-por-peticion.jsonl
+          if-no-files-found: warn
+          retention-days: 14
+
       # Sin esto, un fallo de prueba en CI obliga a leer 4000 lineas de log en el navegador.
       - name: Publicar los informes de las pruebas que fallaron
         if: failure()
@@ -109,7 +120,6 @@ jobs:
           path: |
             target/surefire-reports/
             target/failsafe-reports/
-            target/consultas-por-peticion.jsonl
             salida-maven.log
           if-no-files-found: warn
           retention-days: 14

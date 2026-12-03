@@ -304,6 +304,11 @@ function topesQueSubenSinMotivo(viejo, nuevo) {
   if ((nuevo.repetidaMaxima ?? 2) > (viejo.repetidaMaxima ?? 2)) {
     malos.push(`repetidaMaxima sube de ${viejo.repetidaMaxima} a ${nuevo.repetidaMaxima}: no se sube para todos, se pone una excepción con motivo`);
   }
+  for (const campo of ['minimo', 'porcentaje']) {
+    if ((nuevo.margen?.[campo] ?? 0) > (viejo.margen?.[campo] ?? 0) && viejo.margen) {
+      malos.push(`margen.${campo} sube de ${viejo.margen[campo]} a ${nuevo.margen[campo]}: afloja todos los topes a la vez; si un endpoint varía más, súbele solo a él con motivo`);
+    }
+  }
   for (const [k, t] of Object.entries(nuevo.topes ?? {})) {
     const antes = viejo.topes?.[k];
     if (antes && t.maximo > antes.maximo && sinMotivoNuevo(antes, t)) malos.push(`tope de «${k}» sube de ${antes.maximo} a ${t.maximo} sin motivo nuevo`);
@@ -338,6 +343,8 @@ test('consultas: el trinquete reconoce el caso malo (tope que sube sin motivo, e
     'una excepción nueva sin motivo debe fallar');
   assert.equal(topesQueSubenSinMotivo(viejo, { ...viejo, excepcionesDeRepeticion: { 'GET /a': { veces: 6 } } }).length, 1, 'una excepción que sube debe fallar');
   assert.equal(topesQueSubenSinMotivo(viejo, { ...viejo, repetidaMaxima: 3 }).length, 1, 'subir repetidaMaxima para todos debe fallar');
+  assert.equal(topesQueSubenSinMotivo({ ...viejo, margen: { minimo: 1, porcentaje: 10 } }, { ...viejo, margen: { minimo: 1, porcentaje: 20 } }).length, 1,
+    'subir el margen para todos debe fallar');
   assert.deepEqual(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 7 } }, excepcionesDeRepeticion: {} }), [], 'bajar y borrar es libre');
   assert.deepEqual(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 12, motivo: 'D-999: suma la lectura del permiso nuevo' } } }), []);
   assert.deepEqual(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 10 }, 'POST /nuevo': { maximo: 30 } } }), [],
