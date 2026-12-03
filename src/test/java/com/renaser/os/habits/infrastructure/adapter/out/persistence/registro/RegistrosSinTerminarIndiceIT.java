@@ -28,8 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ('PENDIENTE','EN_CURSO')}. Contra Postgres de verdad, con una historia de miles de registros COMPLETADOS y unos pocos sin terminar:
  *
  * <ul>
- *   <li>la migración lo deja creado, válido y parcial (CONCURRENTLY fuera de una transacción: si Flyway la hubiera corrido dentro de una, el contexto
- *       ni siquiera levantaría);</li>
+ *   <li>la migración lo deja creado, válido y parcial (sin CONCURRENTLY: con el candado transaccional de Flyway se colgaba, ver V202);</li>
  *   <li>los pendientes vencidos ({@link PendientesVencidosJdbcAdapter}) y el barrido de avisos (H-05) devuelven exactamente lo que dicen los datos;</li>
  *   <li>el plan de las dos consultas usa el índice nuevo, y el de pendientes vencidos ya no recorre {@code registros_dia_idx} filtrando el estado
  *       (lo que medía 2,5 s con 10.000 personas).</li>

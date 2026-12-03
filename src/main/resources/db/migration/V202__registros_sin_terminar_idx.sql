@@ -18,14 +18,15 @@
 -- `registros_estado_idx (estado, fecha_ejecucion)` NO se borra acá: el informe pide mirar antes su `idx_scan` en producción (puede haber otra consulta por
 -- estado y fecha). Nombre: `registros_` como los demás índices de la tabla, y `sin_terminar` porque es lo que guarda (PENDIENTE y EN_CURSO).
 --
--- CONCURRENTLY: no bloquea las escrituras de `registros_habito` mientras se arma (la tabla se escribe todo el día). No puede ir dentro de una
--- transacción: por eso este script tiene UNA sola sentencia y ningún SET (el nombre va con el esquema). Flyway detecta en PostgreSQL que
--- `CREATE INDEX CONCURRENTLY` no es transaccional y corre el script sin transacción; si hubiera otra sentencia transaccional en el mismo archivo
--- fallaría por mezclar las dos (`mixed` está apagado).
+-- Sin CONCURRENTLY (como V163): con CONCURRENTLY el CI se colgó 45 minutos. Flyway toma su candado de migraciones dentro de una transacción
+-- (`postgresql.transactional.lock`, activo por defecto) y `CREATE INDEX CONCURRENTLY` espera a que terminen TODAS las transacciones abiertas,
+-- incluida la de ese candado: se esperan mutuamente para siempre. En producción el despliegue se habría colgado igual. Hoy `registros_habito`
+-- es chica (la base entera ocupa ~2,6 GB): armar el índice bloquea las escrituras de la tabla unos segundos durante el despliegue, que ya corta
+-- el servicio. Si la tabla crece al punto en que esos segundos importen, el camino es apagar el candado transaccional de Flyway
+-- (`spring.flyway.postgresql.transactional-lock: false`) y entonces sí usar CONCURRENTLY en una migración propia.
 --
--- Si falla a la mitad deja un índice INVALID y la migración queda fallida: `DROP INDEX CONCURRENTLY renaser.registros_sin_terminar_idx;`, `flyway
--- repair` y se repite. Revertir: `DROP INDEX CONCURRENTLY renaser.registros_sin_terminar_idx;`.
+-- Revertir: `DROP INDEX IF EXISTS renaser.registros_sin_terminar_idx;`.
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS registros_sin_terminar_idx
+CREATE INDEX IF NOT EXISTS registros_sin_terminar_idx
     ON renaser.registros_habito (participante_id, fecha_ejecucion)
     WHERE estado IN ('PENDIENTE', 'EN_CURSO');
