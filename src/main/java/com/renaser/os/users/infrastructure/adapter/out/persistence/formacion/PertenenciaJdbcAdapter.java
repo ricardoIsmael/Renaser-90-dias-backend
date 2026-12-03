@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.formacion;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.AlcanceDeFormacion;
 import com.renaser.os.shared.domain.Formacion;
 import com.renaser.os.shared.domain.UserId;
@@ -56,8 +57,16 @@ class PertenenciaJdbcAdapter implements CargarPertenenciaPort {
         this.jdbc = jdbc;
     }
 
+    /**
+     * E-703: una vez por pedido (antes salía 3–5 veces en el chat y el ranking). {@link Pertenencia} es inmutable: se
+     * comparte tal cual.
+     */
     @Override
     public Optional<Pertenencia> de(UserId usuario) {
+        return LecturasDelPedido.recordar("formacion.pertenencia", usuario, () -> leer(usuario));
+    }
+
+    private Optional<Pertenencia> leer(UserId usuario) {
         return jdbc.sql(PERTENENCIA).param("id", usuario.value())
                 .query((rs, n) -> {
                     UserRole rol = RolDeLaBase.aRol(rs.getString("rol"));

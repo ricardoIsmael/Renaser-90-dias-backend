@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.credencial;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.application.ports.out.autenticacion.LoadCredencialPort;
 import com.renaser.os.users.application.ports.out.autenticacion.SaveCredencialPort;
@@ -29,6 +30,7 @@ class CredencialPersistenceAdapter implements LoadCredencialPort, SaveCredencial
     @Override
     @Transactional
     public void guardar(UserId usuarioId, Credencial credencial) {
+        LecturasDelPedido.olvidarTodo();
         int filas = repository.actualizarHash(usuarioId.value(), credencial.hash(), credencial.actualizadaEn());
         if (filas == 0) {
             throw new IllegalStateException("No existe el usuario al que se le intenta fijar la contraseña");
