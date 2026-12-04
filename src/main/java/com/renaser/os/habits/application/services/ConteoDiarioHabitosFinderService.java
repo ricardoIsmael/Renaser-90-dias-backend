@@ -37,8 +37,24 @@ public class ConteoDiarioHabitosFinderService implements ConteoDiarioHabitosFind
         if (participantes.isEmpty()) {
             return Map.of();
         }
+        return aConteos(contarPort.contarPorParticipanteYDia(participantes, desde, hasta));
+    }
+
+    /** E-702: la fase uno de un lote entero de la Caja en UNA consulta, cada uno con su propia ventana. */
+    @Override
+    public Map<UserId, List<ConteoDelDia>> porParticipanteDesdeSuInicio(Map<UserId, LocalDate> inicioDe, int dias) {
+        if (dias < 1) {
+            throw new IllegalArgumentException("días debe ser al menos 1: " + dias);
+        }
+        if (inicioDe.isEmpty()) {
+            return Map.of();
+        }
+        return aConteos(contarPort.contarPorParticipanteYDiaDesdeSuInicio(inicioDe, dias));
+    }
+
+    private static Map<UserId, List<ConteoDelDia>> aConteos(Map<UserId, List<ConteoDiarioHabitos>> crudos) {
         Map<UserId, List<ConteoDelDia>> resultado = new LinkedHashMap<>();
-        contarPort.contarPorParticipanteYDia(participantes, desde, hasta).forEach((participanteId, dias) -> {
+        crudos.forEach((participanteId, dias) -> {
             if (!dias.isEmpty()) {
                 resultado.put(participanteId, dias.stream().map(ConteoDiarioHabitosFinderService::aConteo).toList());
             }
