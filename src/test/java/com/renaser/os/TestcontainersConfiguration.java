@@ -1,6 +1,7 @@
 package com.renaser.os;
 
 import com.redis.testcontainers.RedisContainer;
+import com.renaser.os.medicion.ConsultasPorEndpoint;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -36,9 +37,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>Importa también el {@link RelojDePrueba} compartido (E-649): el reloj de las pruebas de
  * integración vive aquí, en la configuración común, y no en una por clase.
+ *
+ * <p>E importa {@link ConsultasPorEndpoint}, la medición de sentencias SQL por endpoint: APAGADA salvo con
+ * {@code -Dconsultas.medir=true} (sin esa propiedad no registra ningún bean).
  */
 @TestConfiguration(proxyBeanMethods = false)
-@Import(RelojDePruebaConfiguration.class)
+@Import({RelojDePruebaConfiguration.class, ConsultasPorEndpoint.class})
 public class TestcontainersConfiguration {
 
     /** Para dar nombre a la base de cada contexto de esta JVM. */

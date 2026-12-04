@@ -291,6 +291,66 @@ test('avisos: todo oyente que emite con una clave de deduplicación declara qué
   assert.deepEqual(sobran, [], 'Ya declaran qué pasa con el anterior: borra su línea de scripts/reglas-de-codigo-excepciones.json (avisoConClaveSinSuperar).');
 });
 
+// ── Familia «consultas por endpoint» (N+1; Ola 0 del plan de escala, PR #200) ─────────────────────────────────────
+// El CI mide cuántas sentencias hace cada endpoint y las compara con src/test/resources/topes-de-consultas.json
+// (scripts/consultas-por-endpoint.py --verificar). Esto cuida el archivo: un tope o una excepción de repetición solo
+// bajan; subir uno, o sumar una excepción, exige un "motivo" nuevo en esa misma entrada.
+const TOPES = 'src/test/resources/topes-de-consultas.json';
+
+/** Las entradas de `nuevo` que suben respecto de `viejo` sin un motivo nuevo (los dos son el JSON de los topes). */
+function topesQueSubenSinMotivo(viejo, nuevo) {
+  const sinMotivoNuevo = (antes, ahora) => !((ahora.motivo ?? '').trim().length > 10 && ahora.motivo !== antes?.motivo);
+  const malos = [];
+  if ((nuevo.repetidaMaxima ?? 2) > (viejo.repetidaMaxima ?? 2)) {
+    malos.push(`repetidaMaxima sube de ${viejo.repetidaMaxima} a ${nuevo.repetidaMaxima}: no se sube para todos, se pone una excepción con motivo`);
+  }
+  for (const campo of ['minimo', 'porcentaje']) {
+    if ((nuevo.margen?.[campo] ?? 0) > (viejo.margen?.[campo] ?? 0) && viejo.margen) {
+      malos.push(`margen.${campo} sube de ${viejo.margen[campo]} a ${nuevo.margen[campo]}: afloja todos los topes a la vez; si un endpoint varía más, súbele solo a él con motivo`);
+    }
+  }
+  for (const [k, t] of Object.entries(nuevo.topes ?? {})) {
+    const antes = viejo.topes?.[k];
+    if (antes && t.maximo > antes.maximo && sinMotivoNuevo(antes, t)) malos.push(`tope de «${k}» sube de ${antes.maximo} a ${t.maximo} sin motivo nuevo`);
+  }
+  for (const [k, e] of Object.entries(nuevo.excepcionesDeRepeticion ?? {})) {
+    const antes = viejo.excepcionesDeRepeticion?.[k];
+    if (!antes && sinMotivoNuevo(undefined, e)) malos.push(`excepción de repetición nueva para «${k}» sin motivo`);
+    else if (antes && e.veces > antes.veces && sinMotivoNuevo(antes, e)) malos.push(`excepción de «${k}» sube de ${antes.veces} a ${e.veces} sin motivo nuevo`);
+  }
+  return malos;
+}
+
+test('consultas: los topes por endpoint solo bajan; subir uno o sumar una excepción de repetición exige un "motivo" nuevo', (t) => {
+  const b = base();
+  if (!b) return t.skip('sin origin/master en este checkout (CI superficial): no hay contra qué comparar');
+  let viejo;
+  try {
+    viejo = JSON.parse(execFileSync('git', ['show', `${b}:${TOPES}`], { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+  } catch {
+    return t.skip(`${TOPES} todavía no está en master: este PR es el que lo crea`);
+  }
+  const nuevo = JSON.parse(fs.readFileSync(path.join(RAIZ, TOPES), 'utf8'));
+  assert.deepEqual(topesQueSubenSinMotivo(viejo, nuevo), [], `${TOPES}: un tope de consultas solo baja. Si el costo nuevo es legítimo, ` +
+    'pon en esa entrada un "motivo" (qué consulta se sumó y por qué no se puede leer en lote; con su D-NN o issue). Si no, arregla el ' +
+    'endpoint: lee en lote (IN / ANY(:ids) que devuelve un Map) en vez de una consulta por elemento.');
+});
+
+test('consultas: el trinquete reconoce el caso malo (tope que sube sin motivo, excepción nueva) y deja pasar el bueno', () => {
+  const viejo = { repetidaMaxima: 2, topes: { 'GET /a': { maximo: 10 } }, excepcionesDeRepeticion: { 'GET /a': { veces: 5 } } };
+  assert.equal(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 11 } } }).length, 1, 'un tope que sube sin motivo debe fallar');
+  assert.equal(topesQueSubenSinMotivo(viejo, { ...viejo, excepcionesDeRepeticion: { 'GET /a': { veces: 5 }, 'GET /b': { veces: 3 } } }).length, 1,
+    'una excepción nueva sin motivo debe fallar');
+  assert.equal(topesQueSubenSinMotivo(viejo, { ...viejo, excepcionesDeRepeticion: { 'GET /a': { veces: 6 } } }).length, 1, 'una excepción que sube debe fallar');
+  assert.equal(topesQueSubenSinMotivo(viejo, { ...viejo, repetidaMaxima: 3 }).length, 1, 'subir repetidaMaxima para todos debe fallar');
+  assert.equal(topesQueSubenSinMotivo({ ...viejo, margen: { minimo: 1, porcentaje: 10 } }, { ...viejo, margen: { minimo: 1, porcentaje: 20 } }).length, 1,
+    'subir el margen para todos debe fallar');
+  assert.deepEqual(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 7 } }, excepcionesDeRepeticion: {} }), [], 'bajar y borrar es libre');
+  assert.deepEqual(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 12, motivo: 'D-999: suma la lectura del permiso nuevo' } } }), []);
+  assert.deepEqual(topesQueSubenSinMotivo(viejo, { ...viejo, topes: { 'GET /a': { maximo: 10 }, 'POST /nuevo': { maximo: 30 } } }), [],
+    'un endpoint nuevo entra con su tope medido');
+});
+
 test('las excepciones tienen fecha y motivo', () => {
   for (const [k, v] of Object.entries(EXC)) {
     if (k.startsWith('$')) continue;

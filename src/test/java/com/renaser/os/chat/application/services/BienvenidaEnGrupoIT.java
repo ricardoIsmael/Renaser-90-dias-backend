@@ -159,8 +159,9 @@ class BienvenidaEnGrupoIT {
 
     @Test
     @DisplayName("V71 marca como ya bienvenidas las pertenencias de aprendiz que existían, y no las de mentor")
-    void laMigracionMarcaLasExistentes() {
-        HikariDataSource principal = (HikariDataSource) dataSource;
+    void laMigracionMarcaLasExistentes() throws Exception {
+        // unwrap y no cast: con la medición de consultas prendida el DataSource llega envuelto.
+        HikariDataSource principal = dataSource.unwrap(HikariDataSource.class);
         String base = "renaser_v71_" + UUID.randomUUID().toString().replace("-", "");
         jdbcTemplate.execute("CREATE DATABASE " + base);
         try {

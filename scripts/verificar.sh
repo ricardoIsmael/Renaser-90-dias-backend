@@ -13,6 +13,9 @@
 #                                   pruebas cada una). B lista sus módulos; A es TODO lo demás (la misma lista, negada), así
 #                                   un módulo nuevo nunca queda sin correr.
 #
+# Donde corren las IT (todo menos --parte=unitarias), la medición de consultas por endpoint va prendida
+# (-Dconsultas.medir=true) y al final se verifica el tope de cada endpoint (src/test/resources/topes-de-consultas.json).
+#
 # Salida: 0 = todo corrió y pasó; 1 = algo falló; 2 = nada falló pero quedó algo sin correr (NO es «en verde»).
 # En esta laptop: córrelo con ~/.config/renaser-e2e/herramientas/pesado.sh y nunca en el checkout del IDE (E-313).
 #
@@ -55,6 +58,14 @@ case $PARTE in
   integracion-b) MITAD=(-Dtest=NingunaPruebaUnitaria -Dsurefire.failIfNoSpecifiedTests=false "-Dit.test=$PATRONES_B") ;;
   *) MITAD=() ;;
 esac
+# Tope de consultas por endpoint (Ola 0, PR #200): donde corren las IT, la medición va prendida y, al final, cada endpoint
+# medido se compara con src/test/resources/topes-de-consultas.json (scripts/consultas-por-endpoint.py --verificar).
+MEDIR_CONSULTAS=0
+if [[ $PARTE != unitarias ]]; then
+  MEDIR_CONSULTAS=1
+  REGISTRO_CONSULTAS=target/consultas-por-peticion.jsonl
+  MITAD+=(-Dconsultas.medir=true "-Dconsultas.archivo=$REGISTRO_CONSULTAS")
+fi
 LOG=${LOG_MAVEN:-salida-maven.log}
 RESUMEN=()
 FALLO=0
@@ -113,6 +124,16 @@ else
       mal "Maven: solo $TOTAL pruebas, el piso es $MINIMO_PRUEBAS. Faltó correr un bloque de la suite, o el piso quedó viejo."
     else
       ok "Maven clean verify ($PARTE): $TOTAL pruebas, 0 fallos, 0 errores"
+    fi
+  fi
+  if [[ $MEDIR_CONSULTAS -eq 1 ]]; then
+    echo "▶ Tope de consultas por endpoint (python3 scripts/consultas-por-endpoint.py --verificar)"
+    if [[ ! -s $REGISTRO_CONSULTAS ]]; then
+      mal "Tope de consultas: no hay registro de la medición ($REGISTRO_CONSULTAS). ¿No corrió ninguna IT o se apagó -Dconsultas.medir?"
+    elif python3 scripts/consultas-por-endpoint.py --verificar src/test/resources/topes-de-consultas.json "$REGISTRO_CONSULTAS"; then
+      ok "Tope de consultas por endpoint ($PARTE)"
+    else
+      mal "Tope de consultas: un endpoint pasó su tope o repite una sentencia (N+1). Lee arriba cuál, cuántas y cómo se arregla."
     fi
   fi
 fi
