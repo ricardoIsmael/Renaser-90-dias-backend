@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  *       corrida por los ajustes de día, y su zona: regla 02);</li>
  *   <li>rol y estado de la cuenta: {@link UserSummaryFinder};</li>
  *   <li>los hábitos de los días 1 a 7: {@link ConteoDiarioHabitosFinder} (el mismo conteo del semáforo),
- *       una consulta por fecha de inicio distinta — los que empezaron juntos van juntos;</li>
+ *       una consulta para todo el lote, cada uno desde su propia fecha de inicio (E-702);</li>
  *   <li>los pasos y la ficha de envío: los puertos propios.</li>
  * </ul>
  */
@@ -149,14 +149,20 @@ class CajasDelPadron {
                 programa.primeraFecha(), habitos, programa.duracionDias());
     }
 
+    /**
+     * Los días 1 a 7 de todo el lote en UNA consulta, cada uno contado desde su propia fecha de inicio (E-702): antes era
+     * una consulta por fecha de inicio distinta del lote, y en producción cada activación tiene la suya.
+     */
     private Map<UserId, List<DiaDeHabitos>> habitosDeLaFaseUno(Collection<ProgramaActivado> activados) {
-        Map<LocalDate, List<UserId>> porInicio = activados.stream().collect(Collectors.groupingBy(
-                ProgramaActivado::primeraFecha, Collectors.mapping(ProgramaActivado::participanteId, Collectors.toList())));
+        Map<UserId, LocalDate> inicioDe = new HashMap<>();
+        activados.forEach(p -> inicioDe.putIfAbsent(p.participanteId(), p.primeraFecha()));
         Map<UserId, List<DiaDeHabitos>> habitos = new HashMap<>();
-        porInicio.forEach((inicio, ids) -> conteos
-                .porParticipanteEntre(ids, inicio, inicio.plusDays(CumplimientoFaseUno.DIAS_MEDIDOS - 1L))
+        if (inicioDe.isEmpty()) {
+            return habitos;
+        }
+        conteos.porParticipanteDesdeSuInicio(inicioDe, CumplimientoFaseUno.DIAS_MEDIDOS)
                 .forEach((id, dias) -> habitos.put(id, dias.stream()
-                        .map(d -> new DiaDeHabitos(d.fecha(), d.programados(), d.cumplidos())).toList())));
+                        .map(d -> new DiaDeHabitos(d.fecha(), d.programados(), d.cumplidos())).toList()));
         return habitos;
     }
 

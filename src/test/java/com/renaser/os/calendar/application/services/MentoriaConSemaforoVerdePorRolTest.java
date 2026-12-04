@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -81,6 +82,8 @@ class MentoriaConSemaforoVerdePorRolTest {
 
     @BeforeEach
     void setUp() {
+        // El doble responde de a una (deParticipante); el lote del puerto (deVarios, foco 9) usa su cuerpo por defecto, que la pregunta.
+        lenient().when(progresoPort.deVarios(anyCollection())).thenCallRealMethod();
         acceso = new AccesoEventoService(progresoPort, nivelPort, cursoPort, elegibilidadPort, pertenenciaAGrupoPort, new com.renaser.os.users.api.AlcanceDeFormacionPermisivo());
         audiencia = new AudienciaDelEventoService(nivelPort, progresoPort, audienciaMasivaPort, celulaPort, cursoPort,
                 elegibilidadPort, new com.renaser.os.users.api.AlcanceDeFormacionPermisivo());

@@ -139,6 +139,48 @@ class ContarRegistrosDiariosHabitsPersistenceAdapterTest {
         assertThat(resultado.getOrDefault(sinRegistros, List.of())).isEmpty();
     }
 
+    /**
+     * E-702 — la ventana propia por participante (la fase uno de la Caja) en UNA consulta devuelve exactamente lo
+     * mismo que la consulta de rango de siempre hecha una vez por fecha de inicio: mismos días y mismos conteos, sin los
+     * días de antes del inicio ni los de después de la ventana, con el opcional sin cumplir contado igual.
+     */
+    @Test
+    void laVentanaPropiaPorParticipanteDaLoMismoQueUnaConsultaPorFechaDeInicio() {
+        UserId tercero = UserId.of(UUID.randomUUID());
+        UserId sinRegistros = UserId.of(UUID.randomUUID());
+        seedParticipante(tercero);
+        seedParticipante(sinRegistros);
+        // tercero empieza tres días antes que los otros: registros en el día de antes, en su semana y en el día 8.
+        LocalDate inicioTercero = DESDE.minusDays(3);
+        for (int d = -1; d <= 7; d++) {
+            RegistroHabito obligatorio = RegistroHabito.generar(RegistroHabitoId.of(UUID.randomUUID()), tercero,
+                    habitoObligatorio, inicioTercero.plusDays(d), 1, TipoDia.DISCIPLINA, false, CLOCK.now());
+            if (d % 2 == 0) {
+                obligatorio.completar(10, null, null, null, CLOCK.now());
+            }
+            registroAdapter.save(obligatorio);
+            registroAdapter.save(RegistroHabito.generar(RegistroHabitoId.of(UUID.randomUUID()), tercero,
+                    habitoOpcional, inicioTercero.plusDays(d), 1, TipoDia.DISCIPLINA, true, CLOCK.now()));
+        }
+        entityManager.flush();
+        Map<UserId, LocalDate> inicioDe = Map.of(participante1, DESDE, participante2, HASTA,
+                tercero, inicioTercero, sinRegistros, DESDE.minusDays(20));
+
+        Map<UserId, List<ConteoDiarioHabitos>> deAntes = new java.util.HashMap<>();
+        inicioDe.forEach((id, inicio) -> deAntes.putAll(adapter.contarPorParticipanteYDia(List.of(id), inicio,
+                inicio.plusDays(6))));
+        Map<UserId, List<ConteoDiarioHabitos>> enLote = adapter.contarPorParticipanteYDiaDesdeSuInicio(inicioDe, 7);
+
+        assertThat(enLote.keySet()).isEqualTo(deAntes.keySet()).doesNotContain(sinRegistros);
+        deAntes.forEach((id, dias) -> assertThat(enLote.get(id)).as(id.toString()).containsExactlyInAnyOrderElementsOf(dias));
+        assertThat(enLote.get(tercero)).as("del día 1 al 7 del tercero, ni el día de antes ni el 8").hasSize(7)
+                .allSatisfy(dia -> assertThat(dia.fecha()).isBetween(inicioTercero, inicioTercero.plusDays(6)))
+                .contains(new ConteoDiarioHabitos(inicioTercero, 2, 1, 1), new ConteoDiarioHabitos(inicioTercero.plusDays(1), 2, 0, 1));
+        assertThat(enLote.get(participante1)).as("el registro de antes de su inicio no entra")
+                .containsExactly(new ConteoDiarioHabitos(HASTA, 2, 1, 1));
+        assertThat(adapter.contarPorParticipanteYDiaDesdeSuInicio(Map.of(), 7)).isEmpty();
+    }
+
     private void seedParticipante(UserId id) {
         entityManager.createNativeQuery("""
                         INSERT INTO renaser.usuarios (id, email, nombre_completo, rol, estado)

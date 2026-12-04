@@ -80,8 +80,9 @@ jobs:
       # las pruebas de integracion *IT.java y genera el XML de JaCoCo), deja la salida en salida-maven.log y aplica la
       # guarda de E-111 (docs/BITACORA_ERRORES.md): suma las lineas de RESUMEN `Tests run:` de surefire y failsafe y falla
       # si no aparece ninguna o si el total queda por debajo de MINIMO_PRUEBAS. Con `--ci` no corre las reglas de código ni la
-      # trazabilidad: esos tienen su workflow (trazabilidad.yml), que termina en segundos. Si cambia lo que se verifica,
-      # cambia en el script, no aca.
+      # trazabilidad: esos tienen su workflow (trazabilidad.yml), que termina en segundos. En las partes de integracion,
+      # ademas, las IT corren con la medicion de consultas prendida y al final se compara cada endpoint con su tope
+      # (src/test/resources/topes-de-consultas.json; Ola 0, PR #200). Si cambia lo que se verifica, cambia en el script, no aca.
       - name: Compilar, correr la suite completa y verificar que las pruebas corrieron
         shell: bash
         run: bash scripts/verificar.sh --ci --parte=${{ matrix.parte }}
@@ -96,6 +97,17 @@ jobs:
           path: |
             target/site/jacoco/
             target/jacoco.exec
+          if-no-files-found: warn
+          retention-days: 14
+
+      # La medicion de consultas por endpoint de esta parte, pase o falle (D-371): con estos registros se recalculan los
+      # topes (scripts/consultas-por-endpoint.py --generar-topes) y se ve cuanto varia una cifra entre corridas.
+      - name: Publicar la medicion de consultas por endpoint
+        if: always() && matrix.parte != 'unitarias'
+        uses: actions/upload-artifact@v7
+        with:
+          name: consultas-por-peticion-${{ matrix.parte }}
+          path: target/consultas-por-peticion.jsonl
           if-no-files-found: warn
           retention-days: 14
 
