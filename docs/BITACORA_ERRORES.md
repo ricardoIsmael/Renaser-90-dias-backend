@@ -16342,6 +16342,15 @@ mejor aún, con un `codigo`.
 - **Solución:** «Espíritu», «También», «también» y «venció»; `HerramientasDeEnfoqueDiarioTest.confirmarResumen` ahora compara el texto entero de la confirmación.
 - **Cómo evitarlo:** el texto que devuelve una herramienta de SER a la persona lleva tildes aunque el resto del archivo no; la prueba compara la frase completa, no una palabra suelta.
 
+## E-700 · Guardar un rol personalizado de Soporte TI hacía un `INSERT` por funcionalidad: 60 sentencias por pedido con 45 claves (users, issue #202, 03/12, RESUELTO)
+
+- **Fecha:** 2026-12-03
+- **Dónde:** `users/infrastructure/adapter/out/persistence/rolpersonalizado/RolesPersonalizadosJdbcAdapter.java` (`insertarClaves`), que usan `POST /soporte-ti/roles` y `PUT /soporte-ti/roles/{id}` (borra y reinserta las claves).
+- **Síntoma:** no se ve en la app; sale en el plan de escala (foco 8): 15 + K sentencias por pedido, con K = 45 funcionalidades marcadas (60 en total).
+- **Causa real:** las claves se insertaban con un `jdbc.sql(…).update()` dentro de un `for`.
+- **Solución:** un solo `INSERT … SELECT :rol, clave FROM unnest(CAST(ARRAY[:claves] AS text[]))` (sin claves no se manda nada). `ClavesDelRolEnUnaSentenciaIT` cuenta las sentencias del adaptador real: 2 al crear y 3 al editar, con 45 o con 3 claves, y lo leído es lo guardado.
+- **Cómo evitarlo:** las filas hijas de un agregado se escriben en una sentencia (`unnest`, `batchUpdate`), nunca con un `update()` por fila.
+
 ## E-699 · La audiencia de un evento con elegibilidad pedía el rol de cada persona con una consulta propia: 10.000 consultas cada 5 minutos con 10.000 inscritos (calendar, issue #201, 03/12, RESUELTO)
 
 - **Fecha:** 2026-12-03
