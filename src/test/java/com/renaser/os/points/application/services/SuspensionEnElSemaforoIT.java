@@ -156,8 +156,9 @@ class SuspensionEnElSemaforoIT {
      */
     @Test
     @DisplayName("V72 abre la suspensión desde el día del despliegue solo a quien ya está suspendido")
-    void elRellenoDeV72SoloAbreLaSuspensionDeQuienYaEstaSuspendido() {
-        HikariDataSource principal = (HikariDataSource) dataSource;
+    void elRellenoDeV72SoloAbreLaSuspensionDeQuienYaEstaSuspendido() throws Exception {
+        // unwrap y no cast: con la medición de consultas prendida el DataSource llega envuelto.
+        HikariDataSource principal = dataSource.unwrap(HikariDataSource.class);
         JdbcTemplate principalJdbc = new JdbcTemplate(dataSource);
         String base = "renaser_v72_" + UUID.randomUUID().toString().replace("-", "");
         principalJdbc.execute("CREATE DATABASE " + base);
