@@ -16341,3 +16341,12 @@ mejor aún, con un `codigo`.
 - **Causa real:** son textos que ve la persona escritos como comentarios internos (el código del paquete se escribe sin tildes) y la prueba solo comprobaba «a tiempo».
 - **Solución:** «Espíritu», «También», «también» y «venció»; `HerramientasDeEnfoqueDiarioTest.confirmarResumen` ahora compara el texto entero de la confirmación.
 - **Cómo evitarlo:** el texto que devuelve una herramienta de SER a la persona lleva tildes aunque el resto del archivo no; la prueba compara la frase completa, no una palabra suelta.
+
+## E-698 · Con la medición de consultas prendida fallaban 3 IT que castean el `DataSource` a `HikariDataSource` (pruebas, PR #200, RESUELTO)
+
+- **Fecha:** 2026-12-03
+- **Dónde:** `BienvenidaEnGrupoIT.laMigracionMarcaLasExistentes`, `MensajeDeChatAvisoIT.laMigracionRenombraLaComunidad`, `SuspensionEnElSemaforoIT.elRellenoDeV72SoloAbreLaSuspensionDeQuienYaEstaSuspendido`
+- **Síntoma:** con `-Dconsultas.medir=true`, `java.lang.ClassCastException: class com.renaser.os.medicion.ConsultasPorEndpoint$DataSourceMedido cannot be cast to class com.zaxxer.hikari.HikariDataSource`. Sin la medición pasaban.
+- **Causa real:** la medición envuelve el `DataSource` (un `DelegatingDataSource`) para contar las sentencias; las tres pruebas leían la URL y el usuario de la base con `(HikariDataSource) dataSource`, que solo funciona si nadie lo envuelve.
+- **Solución:** `dataSource.unwrap(HikariDataSource.class)`, que `DelegatingDataSource` resuelve hasta el pool real (como ya hacía `RecordatorioPersistenceAdapterLoteReescritoTest`).
+- **Cómo evitarlo:** desde D-371 el CI corre las IT con la medición prendida, así que un cast nuevo falla en el CI. Para llegar al pool, `unwrap`, nunca un cast.

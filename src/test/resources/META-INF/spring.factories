@@ -1,3 +1,5 @@
 # Oyentes de las pruebas de Spring que se suman a los de siempre (E-649).
+# ClaseDePruebaEnCurso: solo anota la clase en curso para la medición de consultas por endpoint (apagada por defecto).
 org.springframework.test.context.TestExecutionListener=\
-  com.renaser.os.RestablecerRelojDePrueba
+  com.renaser.os.RestablecerRelojDePrueba,\
+  com.renaser.os.medicion.ClaseDePruebaEnCurso

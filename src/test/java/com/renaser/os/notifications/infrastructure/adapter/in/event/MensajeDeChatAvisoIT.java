@@ -212,8 +212,9 @@ class MensajeDeChatAvisoIT {
 
     @Test
     @DisplayName("V83 renombra la comunidad existente a «Formación Renaser Global»")
-    void laMigracionRenombraLaComunidad() {
-        HikariDataSource principal = (HikariDataSource) dataSource;
+    void laMigracionRenombraLaComunidad() throws Exception {
+        // unwrap y no cast: con la medición de consultas prendida el DataSource llega envuelto.
+        HikariDataSource principal = dataSource.unwrap(HikariDataSource.class);
         String base = "renaser_v83_" + UUID.randomUUID().toString().replace("-", "");
         jdbc.execute("CREATE DATABASE " + base);
         try {
