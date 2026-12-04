@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.user;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import org.springframework.data.domain.Limit;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,9 +49,17 @@ class UserPersistenceAdapter implements LoadUserPort, SaveUserPort, DeleteUserPo
         this.mapper = mapper;
     }
 
+    /** Espacio de {@link LecturasDelPedido}: la fila de la cuenta por id. */
+    static final String LECTURA_POR_ID = "usuarios.porId";
+
+    /**
+     * E-703: una vez por pedido. Se recuerda la ENTIDAD leída (separada de la sesión, nadie más la toca) y se mapea en cada
+     * llamada: cada llamador recibe su propio {@link User}, que es mutable.
+     */
     @Override
     public Optional<User> byId(UserId id) {
-        return repository.findById(id.value()).map(mapper::toDomain);
+        return LecturasDelPedido.recordar(LECTURA_POR_ID, id, () -> repository.findById(id.value()))
+                .map(mapper::toDomain);
     }
 
     @Override
@@ -62,7 +71,9 @@ class UserPersistenceAdapter implements LoadUserPort, SaveUserPort, DeleteUserPo
     @Override
     public List<User> byIds(Collection<UserId> ids) {
         List<UUID> valores = ids.stream().map(UserId::value).toList();
-        return repository.findAllById(valores).stream().map(mapper::toDomain).toList();
+        List<UserJpaEntity> entidades = repository.findAllById(valores);
+        entidades.forEach(e -> LecturasDelPedido.anotar(LECTURA_POR_ID, UserId.of(e.getId()), Optional.of(e)));
+        return entidades.stream().map(mapper::toDomain).toList();
     }
 
     /**
@@ -116,6 +127,7 @@ class UserPersistenceAdapter implements LoadUserPort, SaveUserPort, DeleteUserPo
      */
     @Override
     public User save(User user) {
+        LecturasDelPedido.olvidarTodo();
         var saved = repository.saveAndFlush(mapper.toEntity(user));
         return mapper.toDomain(saved);
     }
@@ -128,6 +140,7 @@ class UserPersistenceAdapter implements LoadUserPort, SaveUserPort, DeleteUserPo
      */
     @Override
     public User registrarNueva(User user) {
+        LecturasDelPedido.olvidarTodo();
         UserJpaEntity entidad = mapper.toEntity(user);
         entidad.setNueva(true);
         return mapper.toDomain(repository.saveAndFlush(entidad));
@@ -155,6 +168,7 @@ class UserPersistenceAdapter implements LoadUserPort, SaveUserPort, DeleteUserPo
      * real (contrato del puerto), no la que da por default Spring Data. */
     @Override
     public void deleteById(UserId id) {
+        LecturasDelPedido.olvidarTodo();
         if (repository.existsById(id.value())) {
             repository.deleteById(id.value());
         }

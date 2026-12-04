@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.rolpersonalizado;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.api.UserRole;
 import com.renaser.os.users.application.ports.out.rolpersonalizado.CargarRolesPersonalizadosPort;
@@ -119,6 +120,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
 
     @Override
     public void insertar(RolPersonalizado rol) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("""
                         INSERT INTO renaser.roles_personalizados
                                (id, clave, nombre, descripcion, rol_base, activo, version, creado_por, creado_en,
@@ -134,6 +136,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
 
     @Override
     public boolean actualizar(RolPersonalizado rol, long versionEsperada) {
+        LecturasDelPedido.olvidarTodo();
         int filas = jdbc.sql("""
                         UPDATE renaser.roles_personalizados
                            SET nombre = :nombre, descripcion = :descripcion,
@@ -158,6 +161,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
      */
     @Override
     public void borrar(UUID id) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("UPDATE renaser.usuarios SET rol_personalizado_id = NULL "
                 + "WHERE rol_personalizado_id = :id AND es_cuenta_de_prueba").param("id", id).update();
         jdbc.sql("DELETE FROM renaser.roles_personalizados WHERE id = :id").param("id", id).update();
@@ -169,16 +173,24 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
      */
     @Override
     public int reemplazarAsignaciones(UUID origen, UUID destino) {
+        LecturasDelPedido.olvidarTodo();
         return jdbc.sql("UPDATE renaser.usuarios SET rol_personalizado_id = :destino "
                         + "WHERE rol_personalizado_id = :origen AND NOT es_cuenta_de_prueba")
                 .param("destino", destino, java.sql.Types.OTHER).param("origen", origen).update();
     }
 
+    /**
+     * Todas las claves del rol en UNA sentencia (plan de escala, foco 8): antes era un {@code INSERT} por funcionalidad, 45 con el catálogo de
+     * hoy, en cada alta y en cada edición (que borra y reinserta). {@code :claves} se expande a {@code ?, ?, …} dentro de {@code ARRAY[…]}; sin
+     * claves no hay nada que insertar (y {@code ARRAY[]} sin tipo no se puede escribir).
+     */
     private void insertarClaves(RolPersonalizado rol) {
-        for (String clave : rol.funcionalidades()) {
-            jdbc.sql("INSERT INTO renaser.roles_personalizados_funcionalidades (rol_id, clave) VALUES (:rol, :clave)")
-                    .param("rol", rol.id()).param("clave", clave).update();
+        if (rol.funcionalidades().isEmpty()) {
+            return;
         }
+        jdbc.sql("INSERT INTO renaser.roles_personalizados_funcionalidades (rol_id, clave) "
+                        + "SELECT :rol, clave FROM unnest(CAST(ARRAY[:claves] AS text[])) AS c(clave)")
+                .param("rol", rol.id()).param("claves", List.copyOf(rol.funcionalidades())).update();
     }
 
     private static Map<String, Object> parametros(RolPersonalizado rol) {

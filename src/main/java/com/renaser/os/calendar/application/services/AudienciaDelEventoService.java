@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -113,14 +114,19 @@ class AudienciaDelEventoService {
     Set<UserId> quienesPasan(Collection<UserId> personas, TipoEvento tipo) {
         Set<UserId> pasan = new HashSet<>();
         List<UserId> aprendices = new ArrayList<>();
+        // Plan de escala, foco 9 (A-7): el rol de toda la audiencia en una consulta, no una por persona (lo pedia cada 5 minutos el barrido de
+        // recordatorios por cada evento: 10.000 consultas para un evento para todos con 10.000 inscritos).
+        Map<UserId, ConsultarProgresoParticipanteCalendarPort.ProgresoParticipanteCalendar> progresos = progresoPort.deVarios(personas);
         for (UserId persona : personas) {
-            progresoPort.deParticipante(persona).ifPresent(progreso -> {
-                if (progreso.rol() == RolUsuario.TRAINEE) {
-                    aprendices.add(persona);
-                } else {
-                    pasan.add(persona);
-                }
-            });
+            var progreso = progresos.get(persona);
+            if (progreso == null) {
+                continue;
+            }
+            if (progreso.rol() == RolUsuario.TRAINEE) {
+                aprendices.add(persona);
+            } else {
+                pasan.add(persona);
+            }
         }
         if (!aprendices.isEmpty()) {
             pasan.addAll(elegibilidadPort.elegiblesEntre(aprendices, tipo));

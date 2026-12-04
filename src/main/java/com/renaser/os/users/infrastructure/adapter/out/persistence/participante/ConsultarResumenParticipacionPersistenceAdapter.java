@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.participante;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.AlcanceDeFormacion;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.Formacion;
@@ -245,16 +246,23 @@ class ConsultarResumenParticipacionPersistenceAdapter implements ConsultarResume
         this.clock = clock;
     }
 
+    /** Espacio de {@link LecturasDelPedido}: la fila cruda de {@link #QUERY_RESUMEN} por persona. */
+    private static final String LECTURA_RESUMEN = "participacion.resumen";
+
+    /**
+     * E-703: la consulta sale una vez por pedido (antes, 4–18). Se recuerda la FILA y no el resumen: el día del programa
+     * se sigue calculando con el reloj en cada llamada, igual que antes.
+     */
     @Override
     @SuppressWarnings("unchecked")
     public Optional<ParticipacionPrograma> resumenDe(UserId usuarioId) {
-        List<Object[]> filas = entityManager.createNativeQuery(QUERY_RESUMEN)
-                .setParameter(1, usuarioId.value())
-                .getResultList();
-        if (filas.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(aResumen(usuarioId, filas.get(0)));
+        Optional<Object[]> fila = LecturasDelPedido.recordar(LECTURA_RESUMEN, usuarioId, () -> {
+            List<Object[]> filas = entityManager.createNativeQuery(QUERY_RESUMEN)
+                    .setParameter(1, usuarioId.value())
+                    .getResultList();
+            return filas.isEmpty() ? Optional.<Object[]>empty() : Optional.of(filas.get(0));
+        });
+        return fila.map(f -> aResumen(usuarioId, f));
     }
 
     @Override
@@ -268,6 +276,8 @@ class ConsultarResumenParticipacionPersistenceAdapter implements ConsultarResume
         java.util.Map<UserId, ParticipacionPrograma> resumenes = new java.util.LinkedHashMap<>();
         for (Object[] fila : filas) {
             UserId id = UserId.of(aUuid(fila[12]));
+            // Las doce primeras columnas son las de QUERY_RESUMEN, en el mismo orden: la lectura de a uno la reusa.
+            LecturasDelPedido.anotar(LECTURA_RESUMEN, id, Optional.of(java.util.Arrays.copyOf(fila, 12)));
             resumenes.put(id, aResumen(id, fila));
         }
         return resumenes;

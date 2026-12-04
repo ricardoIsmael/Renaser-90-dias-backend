@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.participante;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.api.MiRadarGuardadoPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -68,6 +69,7 @@ class MiRadarGuardadoJdbcAdapter implements MiRadarGuardadoPort {
 
     @Override
     public void guardar(UserId participanteId, MiRadarGuardado guardado, Instant actualizadoEn) {
+        LecturasDelPedido.olvidarTodo();
         String dias = guardado.dias().isEmpty() ? null : JSON.writeValueAsString(guardado.dias());
         int filas = jdbc.sql(GUARDAR).param("participante", participanteId.value())
                 .param("encendido", guardado.encendido()).param("dias", dias)

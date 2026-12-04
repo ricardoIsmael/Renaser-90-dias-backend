@@ -77,6 +77,8 @@ class RecordatorioServiceTest {
 
     @BeforeEach
     void setUp() {
+        // El doble responde de a una (deParticipante); el lote del puerto (deVarios, foco 9) usa su cuerpo por defecto, que la pregunta.
+        lenient().when(progresoPort.deVarios(anyCollection())).thenCallRealMethod();
         var audiencia = new AudienciaDelEventoService(nivelPort, progresoPort, audienciaMasivaPort, celulaPort,
                 cursoPort, elegibilidadPort, new com.renaser.os.users.api.AlcanceDeFormacionPermisivo());
         service = new RecordatorioService(loadEventoPort, loadExcepcionPort, saveRecordatorioPort, audiencia,

@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.eliminacion;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.application.ports.out.eliminacion.BorrarDatosPropiosDeCuentaPort;
 import com.renaser.os.users.domain.model.user.Email;
@@ -28,6 +29,7 @@ class BorrarDatosPropiosDeCuentaJdbcAdapter implements BorrarDatosPropiosDeCuent
 
     @Override
     public void borrarTodoDe(UserId cuenta, Email email) {
+        LecturasDelPedido.olvidarTodo();
         var id = cuenta.value();
         jdbc.update("DELETE FROM renaser.ajustes_dia_programa WHERE participante_id = ?", id);
         jdbc.update("DELETE FROM renaser.participantes_programa WHERE usuario_id = ?", id);
