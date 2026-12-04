@@ -23,7 +23,8 @@ class PendientesVencidosJdbcAdapter implements ConsultarPendientesVencidosPort {
 
     private static final UUID ANTES_DEL_PRIMERO = new UUID(0L, 0L);
 
-    private static final String SQL = """
+    /** Paquete y no privada: {@code RegistrosSinTerminarIndiceIT} mira su plan (debe usar {@code registros_sin_terminar_idx}, V202). */
+    static final String SQL = """
             SELECT participante_id, MIN(fecha_ejecucion) AS mas_vieja
             FROM renaser.registros_habito
             WHERE estado = 'PENDIENTE'
