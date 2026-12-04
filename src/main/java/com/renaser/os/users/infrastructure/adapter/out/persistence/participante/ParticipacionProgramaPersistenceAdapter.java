@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.participante;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.application.ports.out.participante.CargarParticipacionesPort;
 import com.renaser.os.users.application.ports.out.participante.DeleteParticipacionProgramaPort;
@@ -47,17 +48,20 @@ class ParticipacionProgramaPersistenceAdapter implements LoadParticipacionProgra
 
     @Override
     public ParticipacionPrograma save(ParticipacionPrograma participacion) {
+        LecturasDelPedido.olvidarTodo();
         var saved = repository.save(mapper.toEntity(participacion));
         return mapper.toDomain(saved);
     }
 
     @Override
     public boolean guardarSiNoSeAjusto(ParticipacionPrograma participacion) {
+        LecturasDelPedido.olvidarTodo();
         return repository.guardarAvanceDelRelojSiNoSeAjusto(mapper.toEntity(participacion)) == 1;
     }
 
     @Override
     public boolean deleteByParticipanteId(UserId participanteId) {
+        LecturasDelPedido.olvidarTodo();
         if (!repository.existsById(participanteId.value())) {
             return false;
         }

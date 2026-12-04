@@ -1,5 +1,6 @@
 package com.renaser.os.community.infrastructure.adapter.out.persistence.celula;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.community.application.ports.out.celula.EliminarCelulaPort;
 import com.renaser.os.community.application.ports.out.celula.LoadCelulaPort;
 import com.renaser.os.community.application.ports.out.celula.SaveCelulaPort;
@@ -58,6 +59,9 @@ class CelulaPersistenceAdapter implements LoadCelulaPort, SaveCelulaPort, Elimin
 
     @Override
     public void eliminar(CelulaId id) {
+        // E-703: borrar el grupo deja en NULL el celula_id de sus integrantes (ON DELETE SET NULL): lo leído en este
+        // pedido sobre su participación ya no vale.
+        LecturasDelPedido.olvidarTodo();
         repository.deleteById(id.value());
     }
 }

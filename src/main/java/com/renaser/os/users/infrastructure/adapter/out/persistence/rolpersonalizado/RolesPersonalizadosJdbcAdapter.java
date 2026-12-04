@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.rolpersonalizado;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.api.UserRole;
 import com.renaser.os.users.application.ports.out.rolpersonalizado.CargarRolesPersonalizadosPort;
@@ -119,6 +120,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
 
     @Override
     public void insertar(RolPersonalizado rol) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("""
                         INSERT INTO renaser.roles_personalizados
                                (id, clave, nombre, descripcion, rol_base, activo, version, creado_por, creado_en,
@@ -134,6 +136,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
 
     @Override
     public boolean actualizar(RolPersonalizado rol, long versionEsperada) {
+        LecturasDelPedido.olvidarTodo();
         int filas = jdbc.sql("""
                         UPDATE renaser.roles_personalizados
                            SET nombre = :nombre, descripcion = :descripcion,
@@ -158,6 +161,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
      */
     @Override
     public void borrar(UUID id) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("UPDATE renaser.usuarios SET rol_personalizado_id = NULL "
                 + "WHERE rol_personalizado_id = :id AND es_cuenta_de_prueba").param("id", id).update();
         jdbc.sql("DELETE FROM renaser.roles_personalizados WHERE id = :id").param("id", id).update();
@@ -169,6 +173,7 @@ class RolesPersonalizadosJdbcAdapter implements CargarRolesPersonalizadosPort, G
      */
     @Override
     public int reemplazarAsignaciones(UUID origen, UUID destino) {
+        LecturasDelPedido.olvidarTodo();
         return jdbc.sql("UPDATE renaser.usuarios SET rol_personalizado_id = :destino "
                         + "WHERE rol_personalizado_id = :origen AND NOT es_cuenta_de_prueba")
                 .param("destino", destino, java.sql.Types.OTHER).param("origen", origen).update();

@@ -1,5 +1,6 @@
 package com.renaser.os.users.infrastructure.adapter.out.persistence.formacion;
 
+import com.renaser.os.shared.infrastructure.pedido.LecturasDelPedido;
 import com.renaser.os.shared.domain.Formacion;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.application.ports.out.formacion.FormacionesDelPersonalPort;
@@ -30,6 +31,7 @@ class FormacionesDelPersonalJdbcAdapter implements FormacionesDelPersonalPort {
 
     @Override
     public void reemplazar(UserId persona, Set<Formacion> formaciones, Formacion activa, UserId asignadaPor) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("UPDATE renaser.formaciones_personal SET activa = false WHERE usuario_id = :id AND activa")
                 .param("id", persona.value()).update();
         jdbc.sql("DELETE FROM renaser.formaciones_personal WHERE usuario_id = :id AND NOT (formacion IN (:formaciones))")
@@ -47,6 +49,7 @@ class FormacionesDelPersonalJdbcAdapter implements FormacionesDelPersonalPort {
 
     @Override
     public void marcarActiva(UserId persona, Formacion formacion) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("UPDATE renaser.formaciones_personal SET activa = false WHERE usuario_id = :id AND activa")
                 .param("id", persona.value()).update();
         jdbc.sql("UPDATE renaser.formaciones_personal SET activa = true WHERE usuario_id = :id AND formacion = :formacion")
@@ -55,6 +58,7 @@ class FormacionesDelPersonalJdbcAdapter implements FormacionesDelPersonalPort {
 
     @Override
     public void asignarSiNoTieneNinguna(UserId persona, Formacion formacion) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("""
                 INSERT INTO renaser.formaciones_personal (usuario_id, formacion, activa)
                 SELECT :id, :formacion, true
@@ -65,6 +69,7 @@ class FormacionesDelPersonalJdbcAdapter implements FormacionesDelPersonalPort {
 
     @Override
     public void quitarTodas(UserId persona) {
+        LecturasDelPedido.olvidarTodo();
         jdbc.sql("DELETE FROM renaser.formaciones_personal WHERE usuario_id = :id").param("id", persona.value()).update();
     }
 
