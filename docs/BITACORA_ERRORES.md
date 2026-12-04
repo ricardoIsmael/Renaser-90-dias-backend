@@ -16342,6 +16342,15 @@ mejor aún, con un `codigo`.
 - **Solución:** «Espíritu», «También», «también» y «venció»; `HerramientasDeEnfoqueDiarioTest.confirmarResumen` ahora compara el texto entero de la confirmación.
 - **Cómo evitarlo:** el texto que devuelve una herramienta de SER a la persona lleva tildes aunque el resto del archivo no; la prueba compara la frase completa, no una palabra suelta.
 
+## E-699 · La audiencia de un evento con elegibilidad pedía el rol de cada persona con una consulta propia: 10.000 consultas cada 5 minutos con 10.000 inscritos (calendar, issue #201, 03/12, RESUELTO)
+
+- **Fecha:** 2026-12-03
+- **Dónde:** `calendar/application/services/AudienciaDelEventoService.java` (`quienesPasan`), que usan la generación de recordatorios (`GenerarRecordatoriosScheduler`, cada 5 minutos), el despacho (`ElegibilidadDeLosAvisos`, cada minuto) y «Quién respondió» / asistencia.
+- **Síntoma:** no se ve en la app; sale en el plan de escala (foco 9, A-7): una Mentoría del Alquimista para todos con 10.000 inscritos son 10.000 consultas a `usuarios` + `participantes_programa` por pasada del barrido, solo para saber el rol de cada uno.
+- **Causa real:** D-293 pasó la elegibilidad a una lectura en lote del semáforo, pero dejó el paso previo (separar personal de aprendices) con `progresoPort.deParticipante(persona)` dentro del `for`. `ParticipacionProgramaFinder.deParticipantes` (una consulta) ya existía y el puerto de `calendar` no lo exponía.
+- **Solución:** `ConsultarProgresoParticipanteCalendarPort.deVarios` (cuerpo por defecto de a uno para los dobles; el adaptador delega en `deParticipantes`, en lotes de 1.000 ids) y `quienesPasan` lo llama una vez. Mismas reglas: quien no existe no pasa, el personal pasa sin semáforo. `AudienciaDelEventoEnLoteIT` fija la misma cantidad de sentencias con 3 y con 15 personas y la misma audiencia que el camino de a una.
+- **Cómo evitarlo:** un método que recibe una colección de personas no llama a un puerto «de una persona» dentro del `for`; si el puerto no tiene la versión en lote, se le agrega (con cuerpo por defecto de a uno, para no romper los dobles). Con Mockito, ese cuerpo por defecto hay que pedirlo (`thenCallRealMethod`).
+
 ## E-702 · La Caja pedía los hábitos de la fase uno una vez por fecha de inicio distinta de cada lote del padrón (backend, issue #204, plan de escala foco 1 paso 1, 03/12, RESUELTO)
 
 - **Fecha:** 2026-12-03

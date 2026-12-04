@@ -5,6 +5,9 @@ import com.renaser.os.shared.domain.DuracionDelPrograma;
 import com.renaser.os.shared.domain.UserId;
 
 import java.time.ZoneId;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,6 +48,21 @@ import java.util.UUID;
 public interface ConsultarProgresoParticipanteCalendarPort {
 
     Optional<ProgresoParticipanteCalendar> deParticipante(UserId participanteId);
+
+    /**
+     * El progreso de VARIAS personas de una vez (plan de escala, foco 9 / A-7): quien recorre una audiencia entera (los recordatorios cada
+     * 5 minutos, «Quién respondió», el despacho) no puede llamar a {@link #deParticipante} dentro de un {@code for}, porque un evento para
+     * todos con 10.000 inscritos serían 10.000 consultas. Mismo contrato: quien no existe en {@code usuarios} no aparece en el mapa.
+     *
+     * <p>El cuerpo por defecto pregunta de a una (para los dobles de prueba); el adaptador real lo resuelve en lote.
+     */
+    default Map<UserId, ProgresoParticipanteCalendar> deVarios(Collection<UserId> participantes) {
+        Map<UserId, ProgresoParticipanteCalendar> resultado = new LinkedHashMap<>();
+        for (UserId participante : participantes) {
+            deParticipante(participante).ifPresent(progreso -> resultado.put(participante, progreso));
+        }
+        return resultado;
+    }
 
     /**
      * @param duracionDias la duración del programa de la persona (90 o 365, spec 022): el nivel de membresía se mide sobre ella
