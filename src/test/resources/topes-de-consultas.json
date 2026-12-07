@@ -199,7 +199,7 @@
   "POST /api/v1/calendar/events/{id}/meet/transcripciones/{fecha}/borrar": {"maximo": 13, "medido": 11},
   "POST /api/v1/calendar/events/{id}/meet/transcripciones/{fecha}/descarga": {"maximo": 11, "medido": 10},
   "POST /api/v1/carreras": {"maximo": 27, "medido": 24},
-  "POST /api/v1/chat/conversations/{conversationId}/messages": {"maximo": 17, "medido": 15},
+  "POST /api/v1/chat/conversations/{conversationId}/messages": {"maximo": 16, "medido": 14},
   "POST /api/v1/chat/conversations/{id}/read": {"maximo": 16, "medido": 14},
   "POST /api/v1/diagnostico/mio/terminar": {"maximo": 15, "medido": 13},
   "POST /api/v1/habit-tracks/{id}/auto-measurement": {"maximo": 24, "medido": 21},

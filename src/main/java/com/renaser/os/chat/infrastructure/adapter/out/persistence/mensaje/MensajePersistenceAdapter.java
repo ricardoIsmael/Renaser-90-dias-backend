@@ -75,4 +75,12 @@ class MensajePersistenceAdapter implements SaveMensajePort, LoadMensajePort {
         var guardado = repository.saveAndFlush(mapper.toEntity(mensaje));
         return mapper.toDomain(guardado);
     }
+
+    /** Un {@code persist} y no un {@code merge} ({@link MensajeJpaEntity#isNew()}, E-711): solo el INSERT, ahora (saveAndFlush, como {@link #save}). */
+    @Override
+    public Mensaje guardarNuevo(Mensaje mensaje) {
+        MensajeJpaEntity entidad = mapper.toEntity(mensaje);
+        entidad.setNueva(true);
+        return mapper.toDomain(repository.saveAndFlush(entidad));
+    }
 }
