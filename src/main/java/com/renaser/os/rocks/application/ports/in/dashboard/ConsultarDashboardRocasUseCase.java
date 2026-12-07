@@ -22,6 +22,23 @@ public interface ConsultarDashboardRocasUseCase {
     DashboardRocas dashboard(UserId actorId);
 
     /**
+     * Solo la semana del tablero —su número y sus fechas, las Rocas Maestras, las semanales y la grilla—, con las mismas reglas y
+     * los mismos errores que {@link #dashboard} (plan de escala, foco 11): los objetivos de una persona no usan el resto (ritmo,
+     * compuertas, Ley II, rocas de hoy) y armarlo costaba una consulta más por cada roca de hoy. El cuerpo por defecto recorta el
+     * tablero entero (dobles de prueba); el servicio real lee solo lo que hace falta.
+     */
+    default SemanaDelTablero semana(UserId actorId) {
+        DashboardRocas tablero = dashboard(actorId);
+        return new SemanaDelTablero(tablero.numeroSemana(), tablero.inicioSemana(), tablero.finSemana(), tablero.rocasMaestras(),
+                tablero.rocasSemanales(), tablero.grillaSemanal());
+    }
+
+    /** Los campos de {@link DashboardRocas} con el mismo nombre, con los mismos valores. */
+    record SemanaDelTablero(int numeroSemana, LocalDate inicioSemana, LocalDate finSemana, List<RocaMaestra> rocasMaestras,
+                            List<RocaSemanalVista> rocasSemanales, List<DiaGrillaSemanal> grillaSemanal) {
+    }
+
+    /**
      * {@code coherenceScore} del repo viejo NO viaja acá — vive conceptualmente
      * en {@code points} (docs/MODULO_POINTS.md Q-2/Q-3), sin puerto público
      * todavía; no se inventó una integración que ese módulo no expone.

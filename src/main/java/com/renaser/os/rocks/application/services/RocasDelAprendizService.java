@@ -3,9 +3,11 @@ package com.renaser.os.rocks.application.services;
 import com.renaser.os.rocks.api.RocasDelAprendizFinder;
 import com.renaser.os.rocks.application.ports.in.dashboard.ConsultarDashboardRocasUseCase;
 import com.renaser.os.rocks.application.ports.in.dashboard.ConsultarDashboardRocasUseCase.DashboardRocas;
+import com.renaser.os.rocks.application.ports.in.dashboard.ConsultarDashboardRocasUseCase.SemanaDelTablero;
 import com.renaser.os.rocks.application.ports.in.rocadiaria.ConsultarRocasDeMananaUseCase;
 import com.renaser.os.rocks.application.ports.in.rocamensual.ConsultarObjetivoDelMesUseCase;
 import com.renaser.os.rocks.application.ports.out.participante.ConsultarProgresoParticipanteRocksPort;
+import com.renaser.os.rocks.domain.model.dashboard.DiaGrillaSemanal;
 import com.renaser.os.rocks.domain.model.rocadiaria.RocaDiaria;
 import com.renaser.os.rocks.domain.model.rocadiaria.VentanaPlanificacionDiaria;
 import com.renaser.os.rocks.domain.model.rocamaestra.EjeObjetivo;
@@ -100,6 +102,12 @@ class RocasDelAprendizService implements RocasDelAprendizFinder {
     @Override
     public RocasDeLaSemana deLaSemana(UserId aprendizId) {
         DashboardRocas tablero = dashboardUseCase.dashboard(aprendizId);
+        return rocasDeLaSemana(new SemanaDelTablero(tablero.numeroSemana(), tablero.inicioSemana(), tablero.finSemana(),
+                tablero.rocasMaestras(), tablero.rocasSemanales(), tablero.grillaSemanal()));
+    }
+
+    /** Las rocas de la semana de un tablero ya leído (lo comparte {@code ObjetivosDelAprendizService}, foco 11 del plan de escala). */
+    static RocasDeLaSemana rocasDeLaSemana(SemanaDelTablero tablero) {
         Map<RocaMaestraId, EjeObjetivo> ejePorMaestra = tablero.rocasMaestras().stream()
                 .collect(Collectors.toMap(RocaMaestra::id, RocaMaestra::eje, (a, b) -> a));
         List<RocaDeLaSemana> rocas = tablero.rocasSemanales().stream()
@@ -126,12 +134,17 @@ class RocasDelAprendizService implements RocasDelAprendizFinder {
         Instant ahora = clock.now();
         ZoneId zona = zonaDe(aprendizId);
         LocalDate hoy = ahora.atZone(zona).toLocalDate();
-        List<DiaDeLaSemana> dias = tablero.grillaSemanal().stream()
-                .map(dia -> new DiaDeLaSemana(dia.fecha(), dia.completadas(), dia.total(), dia.esHoy())).toList();
+        List<DiaDeLaSemana> dias = diasDeLaGrilla(tablero.grillaSemanal());
         return new ProgresoDeLaSemana(tablero.numeroSemana(), tablero.inicioSemana(), tablero.finSemana(), hoy,
                 tablero.progresoSemanalPct(), dias, tablero.ritmo().name(), tablero.diasCompletadosUltimos7(),
                 balancePorEje.deDiasTerminados(aprendizId, tablero, hoy), planificacion(tablero, deManana, ahora, zona),
                 tablero.planificacionBloqueada());
+    }
+
+    /** Los días de la grilla de un tablero ya leído: los mismos de {@link #progresoDeLaSemana} (foco 11). */
+    static List<DiaDeLaSemana> diasDeLaGrilla(List<DiaGrillaSemanal> grilla) {
+        return grilla.stream()
+                .map(dia -> new DiaDeLaSemana(dia.fecha(), dia.completadas(), dia.total(), dia.esHoy())).toList();
     }
 
     @Override
