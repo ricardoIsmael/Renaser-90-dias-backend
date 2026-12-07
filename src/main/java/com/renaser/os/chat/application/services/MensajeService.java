@@ -157,7 +157,7 @@ public class MensajeService implements EnviarMensajeUseCase, ListarMensajesUseCa
         Mensaje mensaje = Mensaje.escribir(MensajeId.of(idGenerator.newId()), command.conversacionId(),
                 command.actorId(), command.tipo(), command.texto(), command.mediaBucket(), command.mediaRuta(),
                 command.mediaMime(), command.mediaBytes(), command.mediaDuracionS(), cita, ahora);
-        Mensaje guardado = saveMensajePort.save(mensaje);
+        Mensaje guardado = saveMensajePort.guardarNuevo(mensaje);
         // El emisor "ya leyo" hasta el mensaje que acaba de escribir.
         marcarLeidoPort.marcarLeido(command.conversacionId(), command.actorId(), ahora);
         // Spec 061 (FR-022): el mensaje se guarda igual (quien lo escribió no nota nada), pero si el otro de un 1 a 1 lo bloqueó, ni se empuja en vivo ni se avisa.

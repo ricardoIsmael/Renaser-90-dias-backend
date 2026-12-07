@@ -16410,6 +16410,17 @@ mejor aún, con un `codigo`.
 - **Antes → después:** 3 destinatarios 15 → **5**; 50 destinatarios 244 → **5** (un lote); 10.000, ~50.000 → ~100 (20 lotes).
 - **Cómo evitarlo:** `AvisosEnLoteIT` (la misma población —preferencia apagada y prendida, suspendidas, cuenta de prueba, ya avisada, sin tokens e inexistente— da las mismas filas y los mismos push por los dos caminos; 3 y 50 destinatarios cuestan las mismas sentencias; de a uno crece) y `NotificacionServiceTest` (un lote que falla se emite de a uno). Un oyente que avisa a una colección de personas llama a `emitirEnLote`, nunca a `emitir` dentro de un `for`.
 
+## E-711 · Cada mensaje del chat y cada evidencia nueva se guardaban con `merge`: un SELECT por id antes del INSERT (chat y evidence, issue #226, plan de escala foco 10, M-2, 07/12, RESUELTO)
+
+- **Fecha:** 2026-12-07
+- **Dónde:** `MensajeJpaEntity` y `EvidenciaJpaEntity` (id puesto por `IdGenerator`, sin `@Version` ni `Persistable`), guardadas con `saveAndFlush` desde `MensajePersistenceAdapter.save` y `EvidenciaPersistenceAdapter.save`, también en las altas (`MensajeService.enviar`, `MensajeDelProgramaService.enviarDelPrograma`, `EvidenciaService.registrar`).
+- **Síntoma:** no se ve en la app; en el contador JDBC, guardar un mensaje o una evidencia nuevos costaba 2 sentencias (`select … where id = ?` y el `insert`). `POST /chat/conversations/{conversationId}/messages` medía 15.
+- **Causa real:** con un id ya puesto Spring Data no puede saber si la fila es nueva y hace `merge`, que primero la busca.
+- **Solución:** el patrón opcional de `UserJpaEntity` (E-365): las dos entidades implementan `Persistable<UUID>` con un `@Transient boolean nueva` que por defecto es `false`; `SaveMensajePort.guardarNuevo` y `SaveEvidenciaPort.guardarNueva` (cuerpo `default` = `save`, para los dobles) lo prenden y hacen `saveAndFlush`, o sea un `persist`. Solo los usan las tres altas, que siempre traen un id recién emitido. Ocultar o restaurar un mensaje y revisar o anular una evidencia siguen con `save` (un `merge` que actualiza). Sin migración ni cambio de contrato.
+- **Antes → después:** alta de un mensaje 2 → **1** sentencia; alta de una evidencia 2 → **1**. Tope de `POST /chat/conversations/{conversationId}/messages` 17 → 16 (medido 15 → 14).
+- **Lo que no entró:** Publicación y Comentario del Muro (`community`, lo tocaba otro agente en esta ola); Puntaje, Estado de onboarding, Horario semanal y Participación (su id es la persona o persona + hábito + día: con dos pedidos a la vez hoy el segundo `merge` actualiza y un `persist` fallaría, así que cambiaría el comportamiento); Roca maestra (el alta usa `save` sin `flush` dentro de un `try`: con `persist` el choque saldría al commit, fuera del `try`). Detalle en el issue #226.
+- **Cómo evitarlo:** `MensajeNuevoEnUnInsertIT` y `EvidenciaNuevaEnUnInsertIT` (contra Postgres: el alta cuesta 1 sentencia y el camino de siempre 2, y deja la misma fila; un `save` de una fila que existe la actualiza sin duplicarla; un alta con un id repetido falla y no pisa la fila). Una entidad nueva con id puesto por la aplicación se guarda con un método de alta que marque `isNew()`, nunca con el `save` genérico; y solo si el id es recién emitido (si el id es la persona, `persist` cambia lo que pasa con dos pedidos a la vez).
+
 ## E-710 · La lista de chats leía la imagen de cada formación de a una y releía la de la Escuela: 5 lecturas iguales de `cambios_bienvenida` por pedido (chat, issue #223, plan de escala foco 6b, 07/12, RESUELTO)
 
 - **Fecha:** 2026-12-07

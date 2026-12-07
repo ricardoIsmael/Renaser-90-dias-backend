@@ -5,11 +5,13 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -27,7 +29,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class EvidenciaJpaEntity {
+public class EvidenciaJpaEntity implements Persistable<UUID> {
 
     @Id
     private UUID id;
@@ -73,4 +75,18 @@ public class EvidenciaJpaEntity {
     private boolean publicadaEnMuro;
 
     private Instant creadoEn;
+
+    /**
+     * Solo en memoria, nunca en la base (foco 10, E-711): {@code true} cuando esta fila se esta CREANDO ({@code guardarNuevo} del adaptador).
+     * Por defecto {@code false}, que es lo de siempre. Con el id puesto por la aplicacion y sin {@code @Version}, Spring Data decide que la
+     * entidad no es nueva y hace {@code merge} (un SELECT y el INSERT); con esto el alta es un {@code persist} (solo el INSERT). Mismo
+     * patron que {@code UserJpaEntity} (E-365).
+     */
+    @Transient
+    private boolean nueva;
+
+    @Override
+    public boolean isNew() {
+        return nueva;
+    }
 }
