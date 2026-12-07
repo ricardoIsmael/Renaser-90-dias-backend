@@ -12,6 +12,20 @@ public interface LoadCelulaPort {
 
     Optional<Celula> porId(CelulaId id);
 
+    /**
+     * Los grupos de esos ids en UNA consulta (plan de escala, foco 3a): las vistas del líder y la lista de chats preguntaban
+     * {@link #porId} grupo por grupo. Igual que {@code porId}, incluye el grupo de prueba; el id que no existe no aparece. El
+     * orden del mapa es el de los ids pedidos. El cuerpo por defecto pregunta de a uno (dobles de prueba); el adaptador real lo
+     * sobreescribe.
+     */
+    default java.util.Map<CelulaId, Celula> porIds(java.util.Collection<CelulaId> ids) {
+        java.util.Map<CelulaId, Celula> resultado = new java.util.LinkedHashMap<>();
+        for (CelulaId id : new java.util.LinkedHashSet<>(ids)) {
+            porId(id).ifPresent(celula -> resultado.put(id, celula));
+        }
+        return resultado;
+    }
+
     List<Celula> porCohorte(CohorteId cohorteId);
 
     List<Celula> todas();

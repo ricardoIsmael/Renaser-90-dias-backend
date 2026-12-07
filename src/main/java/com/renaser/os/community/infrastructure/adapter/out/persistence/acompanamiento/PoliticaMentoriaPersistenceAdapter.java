@@ -26,6 +26,26 @@ class PoliticaMentoriaPersistenceAdapter implements LoadPoliticaMentoriaPort, Sa
         return repository.findById(cohorteId.value()).map(this::toDomain);
     }
 
+    /**
+     * Foco 3a/13: las de todas las cohortes pedidas en una consulta; la que no tiene fila no aparece. Con una sola cohorte va por
+     * {@link #porCohorte}, que dentro de una transacción reusa la fila ya leída ({@code findAllById} siempre consulta).
+     */
+    @Override
+    public java.util.Map<CohorteId, PoliticaMentoria> porCohortes(java.util.Collection<CohorteId> cohorteIds) {
+        java.util.Map<CohorteId, PoliticaMentoria> resultado = new java.util.LinkedHashMap<>();
+        if (cohorteIds.isEmpty()) {
+            return resultado;
+        }
+        if (new java.util.HashSet<>(cohorteIds).size() == 1) {
+            CohorteId unica = cohorteIds.iterator().next();
+            porCohorte(unica).ifPresent(politica -> resultado.put(unica, politica));
+            return resultado;
+        }
+        repository.findAllById(cohorteIds.stream().map(CohorteId::value).distinct().toList())
+                .forEach(fila -> resultado.put(CohorteId.of(fila.getCohorteId()), toDomain(fila)));
+        return resultado;
+    }
+
     @Override
     public PoliticaMentoria save(PoliticaMentoria politica) {
         return toDomain(repository.saveAndFlush(toEntity(politica)));

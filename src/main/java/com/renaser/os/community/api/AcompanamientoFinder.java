@@ -48,6 +48,19 @@ public interface AcompanamientoFinder {
     List<TramoDeAprendiz> tramosDeAprendices(UUID grupoId, Instant desde, Instant hasta);
 
     /**
+     * {@link #aprendicesVigentes} de varios grupos a la vez (plan de escala, foco 3a): el padrón del líder lo pedía grupo por grupo.
+     * Cada lista es la misma que daría {@code aprendicesVigentes}, en el mismo orden; un grupo sin aprendices queda con la lista
+     * vacía. El cuerpo por defecto pregunta de a uno (dobles de prueba); el servicio real lee las asignaciones de todos juntos.
+     */
+    default java.util.Map<UUID, List<UserId>> aprendicesVigentesDe(java.util.Collection<UUID> grupoIds, Instant instante) {
+        java.util.Map<UUID, List<UserId>> resultado = new java.util.LinkedHashMap<>();
+        for (UUID grupoId : new java.util.LinkedHashSet<>(grupoIds)) {
+            resultado.put(grupoId, aprendicesVigentes(grupoId, instante));
+        }
+        return resultado;
+    }
+
+    /**
      * TODOS los que pertenecen hoy al grupo: aprendices, mentor, guías y soporte.
      *
      * <p>Es la "lista deseada" contra la que el chat reconcilia sus participantes. Se pide
