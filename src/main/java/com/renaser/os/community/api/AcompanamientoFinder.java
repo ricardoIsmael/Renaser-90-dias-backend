@@ -61,6 +61,42 @@ public interface AcompanamientoFinder {
     }
 
     /**
+     * Lo que la evaluación del mes lee de {@code community} para VARIOS mentores, leído de una vez (plan de escala, foco 3b): sus
+     * historiales, los grupos que acompañaron con sus políticas y las asignaciones de esos grupos. Las tres preguntas responden
+     * exactamente lo mismo que {@link #tramosDeMentor}, {@link #tramosDeAprendices} y {@link #grupo}; lo que no se leyó de antemano
+     * (otro mentor, otro grupo) se pregunta como siempre. El cuerpo por defecto no lee nada de antemano.
+     */
+    default HistorialDeMentores historialDeMentores(java.util.Collection<UserId> mentores) {
+        AcompanamientoFinder deAUno = this;
+        return new HistorialDeMentores() {
+            @Override
+            public List<TramoDeAcompanamiento> tramosDeMentor(UserId mentorId, Instant desde, Instant hasta) {
+                return deAUno.tramosDeMentor(mentorId, desde, hasta);
+            }
+
+            @Override
+            public List<TramoDeAprendiz> tramosDeAprendices(UUID grupoId, Instant desde, Instant hasta) {
+                return deAUno.tramosDeAprendices(grupoId, desde, hasta);
+            }
+
+            @Override
+            public java.util.Optional<GrupoBasico> grupo(UUID grupoId) {
+                return deAUno.grupo(grupoId);
+            }
+        };
+    }
+
+    /** Las tres lecturas de la evaluación de un mentor, con las mismas respuestas que las de {@link AcompanamientoFinder}. */
+    interface HistorialDeMentores {
+
+        List<TramoDeAcompanamiento> tramosDeMentor(UserId mentorId, Instant desde, Instant hasta);
+
+        List<TramoDeAprendiz> tramosDeAprendices(UUID grupoId, Instant desde, Instant hasta);
+
+        java.util.Optional<GrupoBasico> grupo(UUID grupoId);
+    }
+
+    /**
      * TODOS los que pertenecen hoy al grupo: aprendices, mentor, guías y soporte.
      *
      * <p>Es la "lista deseada" contra la que el chat reconcilia sus participantes. Se pide

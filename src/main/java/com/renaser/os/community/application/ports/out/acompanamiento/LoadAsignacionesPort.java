@@ -28,6 +28,19 @@ public interface LoadAsignacionesPort {
         return resultado;
     }
 
+    /**
+     * El historial de VARIAS personas en UNA consulta (plan de escala, foco 3b): la evaluación de cada mentor del padrón del
+     * líder leía el suyo por separado. Cada lista conserva el orden de {@link #porUsuario}; quien no tiene asignaciones aparece
+     * con la lista vacía. El cuerpo por defecto pregunta de a una; el adaptador real lo sobreescribe.
+     */
+    default java.util.Map<UserId, List<AsignacionCelula>> porUsuarios(java.util.Collection<UserId> usuarioIds) {
+        java.util.Map<UserId, List<AsignacionCelula>> resultado = new java.util.LinkedHashMap<>();
+        for (UserId usuarioId : usuarioIds) {
+            resultado.put(usuarioId, porUsuario(usuarioId));
+        }
+        return resultado;
+    }
+
     /** Idempotencia: repetir un comando encuentra lo que ya hizo en vez de volver a hacerlo. */
     Optional<AsignacionCelula> porClaveOperacion(String claveOperacion);
 }

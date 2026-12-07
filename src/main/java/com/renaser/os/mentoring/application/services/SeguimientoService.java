@@ -2,6 +2,7 @@ package com.renaser.os.mentoring.application.services;
 
 import com.renaser.os.community.api.AcompanamientoFinder;
 import com.renaser.os.community.api.AcompanamientoFinder.GrupoBasico;
+import com.renaser.os.community.api.AcompanamientoFinder.HistorialDeMentores;
 import com.renaser.os.community.api.AcompanamientoFinder.TramoDeAcompanamiento;
 import com.renaser.os.community.api.AcompanamientoFinder.TramoDeAprendiz;
 import com.renaser.os.evidence.api.EntregaDeEvidencia;
@@ -37,11 +38,16 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -198,6 +204,21 @@ public class SeguimientoService implements ConsultarSeguimientoSemanalUseCase,
     }
 
     private MesEvaluado evaluarMes(UserId actorId, YearMonth mes, ZoneId zona) {
+        VentanasDelMes delMes = ventanasDelMes(actorId, mes, zona, deAUno());
+        if (delMes == null) {
+            return new MesEvaluado(null, List.of());
+        }
+        EvaluacionCumplimiento evaluacion = delMes.porAlumno().isEmpty()
+                ? calculoCumplimiento.evaluar(List.of(), Map.of())
+                : calcular(delMes.porAlumno(), zona);
+        return new MesEvaluado(evaluacion, delMes.tramos());
+    }
+
+    /** Las ventanas de cada alumno en el mes y los tramos del mentor; {@code null} si el mes todavía no empezó. */
+    private record VentanasDelMes(Map<UUID, List<VentanaEvaluacion>> porAlumno, List<TramoDeAcompanamiento> tramos) {
+    }
+
+    private VentanasDelMes ventanasDelMes(UserId actorId, YearMonth mes, ZoneId zona, HistorialDeMentores historial) {
         Instant inicioDelMes = mes.atDay(1).atStartOfDay(zona).toInstant();
         /*
          * El corte nunca va hacia adelante. Una obligacion "vencio" cuando termino su dia local;
@@ -209,10 +230,10 @@ public class SeguimientoService implements ConsultarSeguimientoSemanalUseCase,
         Instant corte = clock.now().isBefore(finDelMes) ? clock.now() : finDelMes;
 
         if (!corte.isAfter(inicioDelMes)) {
-            return new MesEvaluado(null, List.of());
+            return null;
         }
         List<TramoDeAcompanamiento> tramos =
-                acompanamientoFinder.tramosDeMentor(actorId, inicioDelMes, corte);
+                historial.tramosDeMentor(actorId, inicioDelMes, corte);
 
         // Ventana por alumno = interseccion de las dos pertenencias: la del mentor al grupo y la
         // del alumno al grupo. Es lo que impide atribuirle obligaciones de alguien que entro
@@ -221,17 +242,162 @@ public class SeguimientoService implements ConsultarSeguimientoSemanalUseCase,
         for (TramoDeAcompanamiento tramo : tramos) {
             Instant hasta = tramo.hasta() == null ? corte : tramo.hasta();
             for (TramoDeAprendiz deAlumno :
-                    acompanamientoFinder.tramosDeAprendices(tramo.grupoId(), tramo.desde(), hasta)) {
+                    historial.tramosDeAprendices(tramo.grupoId(), tramo.desde(), hasta)) {
                 ventanasPorAlumno.computeIfAbsent(deAlumno.aprendizId().value(), a -> new ArrayList<>())
                         .add(new VentanaEvaluacion(deAlumno.desde(),
                                 deAlumno.hasta() == null ? hasta : deAlumno.hasta()));
             }
         }
 
-        EvaluacionCumplimiento evaluacion = ventanasPorAlumno.isEmpty()
-                ? calculoCumplimiento.evaluar(List.of(), Map.of())
-                : calcular(ventanasPorAlumno, zona);
-        return new MesEvaluado(evaluacion, tramos);
+        return new VentanasDelMes(ventanasPorAlumno, tramos);
+    }
+
+    /** Las lecturas de {@code community} de a una, como siempre: lo usa la evaluación propia del mentor. */
+    private HistorialDeMentores deAUno() {
+        return new HistorialDeMentores() {
+            @Override
+            public List<TramoDeAcompanamiento> tramosDeMentor(UserId mentorId, Instant desde, Instant hasta) {
+                return acompanamientoFinder.tramosDeMentor(mentorId, desde, hasta);
+            }
+
+            @Override
+            public List<TramoDeAprendiz> tramosDeAprendices(UUID grupoId, Instant desde, Instant hasta) {
+                return acompanamientoFinder.tramosDeAprendices(grupoId, desde, hasta);
+            }
+
+            @Override
+            public Optional<GrupoBasico> grupo(UUID grupoId) {
+                return acompanamientoFinder.grupo(grupoId);
+            }
+        };
+    }
+
+    // ── Evaluación del mes de varios mentores (plan de escala, foco 3b) ─────
+
+    /**
+     * La nota del mes de VARIOS mentores con lecturas fijas: el padrón del líder pedía {@link #evaluacionDe} mentor por mentor
+     * (≈ 20 consultas cada uno, A-2). Es la MISMA nota: las mismas ventanas por alumno ({@link #ventanasDelMes}), el mismo motor y las
+     * mismas obligaciones, que salen de UNA lectura para todos los alumnos y se reparten a cada mentor con el mismo filtro que la
+     * consulta de uno (sus alumnos, entre su primer y su último día). Lo que el líder no muestra no se calcula: ni el mes anterior ni
+     * «Qué sigue»; la respuesta es la de antes de la spec 057 ({@link EvaluacionPropia} sin esos campos).
+     *
+     * <p>Un mentor cuya evaluación falla no aparece en el mapa: quien llama lo vuelve a pedir de a uno, que es lo que decide si su
+     * fuente queda «no disponible» (RL-21), igual que antes.
+     */
+    @Transactional(readOnly = true)
+    public Map<UserId, EvaluacionPropia> evaluacionesDelMes(Collection<UserId> mentores, YearMonth mes) {
+        List<UserId> ids = new LinkedHashSet<>(mentores).stream().toList();
+        HistorialDeMentores historial = acompanamientoFinder.historialDeMentores(ids);
+        Map<UserId, EvaluacionPropia> resultado = new LinkedHashMap<>();
+        List<PorCalcular> porCalcular = new ArrayList<>();
+        for (UserId mentor : ids) {
+            try {
+                ZoneId zona = zonaDe(mentor, historial);
+                VentanasDelMes delMes = ventanasDelMes(mentor, mes, zona, historial);
+                if (delMes == null) {
+                    resultado.put(mentor, sinDatos(mes, zona));
+                } else {
+                    porCalcular.add(new PorCalcular(mentor, zona, delMes));
+                }
+            } catch (RuntimeException e) {
+                // Se vuelve a pedir de a uno (ver arriba).
+            }
+        }
+        List<ObligacionHabito> obligaciones = obligacionesDeTodos(porCalcular);
+        Map<UUID, EntregaDeEvidencia> entregas = obligaciones.isEmpty() ? Map.of()
+                : entregasFinder.porRegistros(obligaciones.stream().map(ObligacionHabito::registroId).toList());
+        for (PorCalcular uno : porCalcular) {
+            try {
+                EvaluacionCumplimiento evaluacion = uno.delMes().porAlumno().isEmpty()
+                        ? calculoCumplimiento.evaluar(List.of(), Map.of())
+                        : evaluar(uno.obligacionesDe(obligaciones), entregas, uno.delMes().porAlumno(), uno.zona());
+                resultado.put(uno.mentor(), propia(mes, uno.zona(), evaluacion, uno.delMes().tramos()));
+            } catch (RuntimeException e) {
+                // Se vuelve a pedir de a uno (ver arriba).
+            }
+        }
+        return resultado;
+    }
+
+    /**
+     * Las obligaciones de los alumnos de todos los mentores en UNA consulta, del primer día de alguno al último de alguno. Un mentor
+     * cuyo rango iría al revés queda afuera: la consulta de uno lo rechaza, y así su evaluación falla igual que antes.
+     */
+    private List<ObligacionHabito> obligacionesDeTodos(List<PorCalcular> porCalcular) {
+        Set<UserId> alumnos = new LinkedHashSet<>();
+        LocalDate desde = null;
+        LocalDate hasta = null;
+        for (PorCalcular uno : porCalcular) {
+            if (uno.delMes().porAlumno().isEmpty() || uno.rangoAlReves()) {
+                continue;
+            }
+            uno.delMes().porAlumno().keySet().forEach(alumno -> alumnos.add(UserId.of(alumno)));
+            desde = desde == null || uno.desde().isBefore(desde) ? uno.desde() : desde;
+            hasta = hasta == null || uno.hasta().isAfter(hasta) ? uno.hasta() : hasta;
+        }
+        return alumnos.isEmpty() ? List.of() : obligacionesFinder.porParticipantesEntre(alumnos, desde, hasta);
+    }
+
+    /** Un mentor del lote con sus ventanas del mes, y el rango de días que pediría la consulta de uno ({@link #calcular}). */
+    private final class PorCalcular {
+
+        private final UserId mentor;
+        private final ZoneId zona;
+        private final VentanasDelMes delMes;
+        private final LocalDate desde;
+        private final LocalDate hasta;
+
+        PorCalcular(UserId mentor, ZoneId zona, VentanasDelMes delMes) {
+            this.mentor = mentor;
+            this.zona = zona;
+            this.delMes = delMes;
+            this.desde = delMes.porAlumno().isEmpty() ? null : primerDia(delMes.porAlumno(), zona);
+            this.hasta = delMes.porAlumno().isEmpty() ? null : ultimoDia(delMes.porAlumno(), zona);
+        }
+
+        UserId mentor() {
+            return mentor;
+        }
+
+        ZoneId zona() {
+            return zona;
+        }
+
+        VentanasDelMes delMes() {
+            return delMes;
+        }
+
+        LocalDate desde() {
+            return desde;
+        }
+
+        LocalDate hasta() {
+            return hasta;
+        }
+
+        boolean rangoAlReves() {
+            return hasta.isBefore(desde);
+        }
+
+        /** Lo mismo que devuelve la consulta de uno: sus alumnos, entre su primer y su último día, en el mismo orden. */
+        List<ObligacionHabito> obligacionesDe(List<ObligacionHabito> deTodos) {
+            if (rangoAlReves()) {
+                throw new IllegalArgumentException("El rango va al reves: " + desde + " → " + hasta);
+            }
+            Set<UUID> suyos = new HashSet<>(delMes.porAlumno().keySet());
+            return deTodos.stream()
+                    .filter(o -> suyos.contains(o.participanteId().value()))
+                    .filter(o -> !o.fecha().isBefore(desde) && !o.fecha().isAfter(hasta))
+                    .toList();
+        }
+    }
+
+    private EvaluacionPropia propia(YearMonth mes, ZoneId zona, EvaluacionCumplimiento evaluacion, List<TramoDeAcompanamiento> tramos) {
+        return new EvaluacionPropia(mes.toString(), zona.getId(), evaluacion.porcentaje(),
+                evaluacion.entregadas(), evaluacion.esperadas(), evaluacion.aprendicesEvaluados(),
+                evaluacion.aprendicesExcluidos(), evaluacion.tardiasFueraDeVentana(),
+                evaluacion.verificadas(), evaluacion.estado().name(), evaluacion.versionFormula(),
+                clock.now(), tramosVisibles(tramos, zona));
     }
 
     private EvaluacionPropia sinDatos(YearMonth mes, ZoneId zona) {
@@ -241,21 +407,34 @@ public class SeguimientoService implements ConsultarSeguimientoSemanalUseCase,
     }
 
     private EvaluacionCumplimiento calcular(Map<UUID, List<VentanaEvaluacion>> ventanasPorAlumno, ZoneId zona) {
-        LocalDate desde = ventanasPorAlumno.values().stream().flatMap(List::stream)
-                .map(v -> v.desde().atZone(zona).toLocalDate()).min(Comparator.naturalOrder()).orElseThrow();
-        LocalDate hasta = ventanasPorAlumno.values().stream().flatMap(List::stream)
-                .map(v -> (v.hasta() == null ? clock.now() : v.hasta()).atZone(zona).toLocalDate())
-                .max(Comparator.naturalOrder()).orElseThrow();
+        LocalDate desde = primerDia(ventanasPorAlumno, zona);
+        LocalDate hasta = ultimoDia(ventanasPorAlumno, zona);
 
         List<ObligacionHabito> obligaciones = obligacionesFinder.porParticipantesEntre(
                 ventanasPorAlumno.keySet().stream().map(UserId::of).toList(), desde, hasta);
         Map<UUID, EntregaDeEvidencia> entregas =
                 entregasFinder.porRegistros(obligaciones.stream().map(ObligacionHabito::registroId).toList());
 
+        return evaluar(obligaciones, entregas, ventanasPorAlumno, zona);
+    }
+
+    private EvaluacionCumplimiento evaluar(List<ObligacionHabito> obligaciones, Map<UUID, EntregaDeEvidencia> entregas,
+                                           Map<UUID, List<VentanaEvaluacion>> ventanasPorAlumno, ZoneId zona) {
         return calculoCumplimiento.evaluar(obligaciones.stream()
                 .filter(ObligacionHabito::exigible)
                 .map(o -> aObligacionDeEvidencia(o, entregas.get(o.registroId()), zona))
                 .toList(), ventanasPorAlumno);
+    }
+
+    private static LocalDate primerDia(Map<UUID, List<VentanaEvaluacion>> ventanasPorAlumno, ZoneId zona) {
+        return ventanasPorAlumno.values().stream().flatMap(List::stream)
+                .map(v -> v.desde().atZone(zona).toLocalDate()).min(Comparator.naturalOrder()).orElseThrow();
+    }
+
+    private LocalDate ultimoDia(Map<UUID, List<VentanaEvaluacion>> ventanasPorAlumno, ZoneId zona) {
+        return ventanasPorAlumno.values().stream().flatMap(List::stream)
+                .map(v -> (v.hasta() == null ? clock.now() : v.hasta()).atZone(zona).toLocalDate())
+                .max(Comparator.naturalOrder()).orElseThrow();
     }
 
     /**
@@ -279,9 +458,13 @@ public class SeguimientoService implements ConsultarSeguimientoSemanalUseCase,
 
     /** Zona de la cohorte del grupo que acompaña; Lima como último recurso. */
     private ZoneId zonaDe(UserId actorId) {
-        return acompanamientoFinder.tramosDeMentor(actorId, Instant.EPOCH, null).stream()
+        return zonaDe(actorId, deAUno());
+    }
+
+    private static ZoneId zonaDe(UserId actorId, HistorialDeMentores historial) {
+        return historial.tramosDeMentor(actorId, Instant.EPOCH, null).stream()
                 .findFirst()
-                .flatMap(t -> acompanamientoFinder.grupo(t.grupoId()))
+                .flatMap(t -> historial.grupo(t.grupoId()))
                 .map(g -> ZoneId.of(g.zonaHoraria()))
                 .orElse(ZONA_POR_DEFECTO);
     }

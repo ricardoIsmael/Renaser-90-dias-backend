@@ -61,8 +61,11 @@ class ArmadoDeQueSigue {
         Map<UUID, CumplimientoAprendiz> porAprendiz = new java.util.HashMap<>();
         detalle.stream().filter(CumplimientoAprendiz::evaluable).forEach(d -> porAprendiz.put(d.aprendizId(), d));
         Map<UUID, UUID> grupoDe = new java.util.LinkedHashMap<>();
-        for (UUID grupoId : gruposQueAcompanaHoy(mentorId, ahora)) {
-            acompanamiento.aprendicesVigentes(grupoId, ahora).stream()
+        Set<UUID> grupos = gruposQueAcompanaHoy(mentorId, ahora);
+        // Foco 3b: los aprendices de todos sus grupos en una lectura, no una por grupo; se recorren en el mismo orden.
+        Map<UUID, List<UserId>> aprendices = acompanamiento.aprendicesVigentesDe(grupos, ahora);
+        for (UUID grupoId : grupos) {
+            aprendices.getOrDefault(grupoId, List.of()).stream()
                     .filter(a -> porAprendiz.containsKey(a.value()))
                     .forEach(a -> grupoDe.putIfAbsent(a.value(), grupoId));
         }
