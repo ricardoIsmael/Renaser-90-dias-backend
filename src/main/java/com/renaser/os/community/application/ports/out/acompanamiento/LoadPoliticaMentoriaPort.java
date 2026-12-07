@@ -12,4 +12,17 @@ public interface LoadPoliticaMentoriaPort {
      * resuelve con {@code PoliticaMentoria.porDefecto}: la ausencia de fila no es un error.
      */
     Optional<PoliticaMentoria> porCohorte(CohorteId cohorteId);
+
+    /**
+     * Las políticas de varias cohortes en UNA consulta (plan de escala, foco 3a/13): cada grupo de una lista volvía a leer la de
+     * su cohorte, hasta 18 veces en un pedido. La cohorte sin fila no aparece (quien llama usa {@code PoliticaMentoria.porDefecto},
+     * igual que con {@link #porCohorte}). El cuerpo por defecto pregunta de a una; el adaptador real lo sobreescribe.
+     */
+    default java.util.Map<CohorteId, PoliticaMentoria> porCohortes(java.util.Collection<CohorteId> cohorteIds) {
+        java.util.Map<CohorteId, PoliticaMentoria> resultado = new java.util.LinkedHashMap<>();
+        for (CohorteId cohorteId : new java.util.LinkedHashSet<>(cohorteIds)) {
+            porCohorte(cohorteId).ifPresent(politica -> resultado.put(cohorteId, politica));
+        }
+        return resultado;
+    }
 }

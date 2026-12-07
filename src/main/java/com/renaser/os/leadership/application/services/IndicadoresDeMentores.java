@@ -42,9 +42,10 @@ import java.util.stream.Collectors;
  * {@code community}) y sus aprendices por color (las cuentas del semáforo con los nombres de la app del líder). Es una lectura más para
  * todos los grupos, no una por mentor.
  *
- * <p>Una lectura de grupos y una de tickets para todos los mentores; la evaluación sí es una por mentor,
- * porque el motor de {@code points} se arma desde los tramos de cada uno (es lo mismo que pide el
- * mentor para sí). El cuerpo de mentores es chico; si crece, ver D-241.
+ * <p>Una lectura de grupos, una de tickets y una de evaluaciones para todos los mentores. La evaluación sale del mismo motor de
+ * {@code points} y de los tramos de cada uno (es lo mismo que pide el mentor para sí), pero leídos para todos juntos (plan de
+ * escala, foco 3b).
+ * <i>Corregido 2026-12-07: decía «la evaluación sí es una por mentor … si crece, ver D-241»; costaba ≈ 20 consultas por mentor.</i>
  */
 @Component
 class IndicadoresDeMentores {
@@ -71,8 +72,12 @@ class IndicadoresDeMentores {
                 : null;
         Map<UserId, Fuente<AtencionDeTickets>> atenciones = atencion.porMentor(mentores, gruposPorMentor, mes);
         Fuente<Map<UUID, Integer>> maximos = maximosDeLosGrupos(medicion);
+        // Foco 3b: las evaluaciones de todos de una vez; la que no vino se pide de a uno, como antes (RL-21).
+        Fuente<Map<UserId, EvaluacionDeMentor>> evaluaciones =
+                leer("las evaluaciones de los mentores", () -> evaluacionFinder.evaluacionesDe(mentores.stream().map(FichaDeMentor::id).toList(), mes.mes()));
         List<IndicadoresDeMentor> filas = mentores.stream()
-                .map(m -> indicadores(m, medicion, gruposPorMentor, new Complementos(atenciones.get(m.id()), maximos), mes))
+                .map(m -> indicadores(m, medicion, gruposPorMentor,
+                        new Complementos(atenciones.get(m.id()), maximos, evaluacionDe(m, evaluaciones, mes)), mes))
                 .toList();
         return new Lectura(medicion.valor(), filas);
     }
@@ -86,10 +91,16 @@ class IndicadoresDeMentores {
         return leer("el cupo de los grupos", () -> cupos.maximosDe(grupoIds));
     }
 
+    private Fuente<EvaluacionDeMentor> evaluacionDe(FichaDeMentor mentor, Fuente<Map<UserId, EvaluacionDeMentor>> evaluaciones,
+                                                   MesDelReporte mes) {
+        EvaluacionDeMentor enLote = evaluaciones.disponible() ? evaluaciones.valor().get(mentor.id()) : null;
+        return enLote != null ? Fuente.de(enLote)
+                : leer("la evaluacion del mentor", () -> evaluacionFinder.evaluacionDe(mentor.id(), mes.mes()));
+    }
+
     private IndicadoresDeMentor indicadores(FichaDeMentor mentor, Fuente<MedicionVigente> medicion,
                                             Map<UserId, List<GrupoMedido>> gruposPorMentor, Complementos aparte, MesDelReporte mes) {
-        Fuente<EvaluacionDeMentor> evaluacion =
-                leer("la evaluacion del mentor", () -> evaluacionFinder.evaluacionDe(mentor.id(), mes.mes()));
+        Fuente<EvaluacionDeMentor> evaluacion = aparte.evaluacion();
         if (!medicion.disponible()) {
             return new IndicadoresDeMentor(mentor.id(), mentor.nombreCompleto(), mentor.avatarUrl(),
                     Fuente.noDisponible(), null, Fuente.noDisponible(), aparte.tickets(), evaluacion, null, null);
@@ -116,8 +127,9 @@ class IndicadoresDeMentores {
                 : new AprendicesPorColor(semaforo.rojo(), semaforo.amarillo(), semaforo.verde(), semaforo.sinDatos());
     }
 
-    /** Lo que se lee aparte de los grupos y su semáforo: la atención de consultas del mentor y el cupo de todos los grupos. */
-    private record Complementos(Fuente<AtencionDeTickets> tickets, Fuente<Map<UUID, Integer>> maximos) {
+    /** Lo que se lee aparte de los grupos y su semáforo: la atención de consultas del mentor, el cupo de todos los grupos y su evaluación. */
+    private record Complementos(Fuente<AtencionDeTickets> tickets, Fuente<Map<UUID, Integer>> maximos,
+                                Fuente<EvaluacionDeMentor> evaluacion) {
     }
 
     private static GrupoACargo aGrupo(GrupoMedido grupo) {

@@ -32,7 +32,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 
 /**
  * Los grupos del aprendiz en plural, cada uno con SU gente (D-142).
@@ -97,12 +96,13 @@ public class MisCelulasService implements ConsultarMisCelulasUseCase {
         // Spec 022: el personal con varias formaciones ve los grupos de la que tiene activa, nunca los de dos a la vez.
         AlcanceDeFormacion alcance = formaciones.de(actorId);
 
-        return gruposVigentesDe(actorId, ahora).stream()
-                .map(loadCelulaPort::porId)
-                .flatMap(Optional::stream)
+        // Foco 3a: los grupos y las políticas de sus cohortes en una lectura cada uno, no un porId y una política por grupo.
+        List<Celula> grupos = List.copyOf(loadCelulaPort.porIds(gruposVigentesDe(actorId, ahora)).values());
+        VigenciaDeGrupos.Politicas politicas = vigencia.politicasDe(grupos);
+        return grupos.stream()
                 .filter(celula -> alcance.incluye(celula.formacion()))
                 // En curso, no "no vencido": un grupo programado tampoco se lista (D-240, E-477).
-                .filter(celula -> vigencia.enCurso(celula, ahora))
+                .filter(celula -> politicas.enCurso(celula, ahora))
                 .sorted(ordenConElPrincipalPrimero(principal))
                 .map(celula -> aMiCelula(celula, ahora))
                 .toList();

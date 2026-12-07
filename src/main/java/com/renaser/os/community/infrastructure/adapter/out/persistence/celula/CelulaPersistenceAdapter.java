@@ -30,6 +30,34 @@ class CelulaPersistenceAdapter implements LoadCelulaPort, SaveCelulaPort, Elimin
         return repository.findById(id.value()).map(mapper::toDomain);
     }
 
+    /**
+     * Foco 3a: una consulta para todos los ids; el mapa sigue el orden de los ids pedidos, como el cuerpo por defecto. Con un solo id
+     * va por {@link #porId}: dentro de una transacción, {@code findById} reusa el grupo ya leído sin volver a la base, y
+     * {@code findAllById} siempre consulta (la evaluación propia del mentor subía de 8 a 9 sentencias).
+     */
+    @Override
+    public java.util.Map<CelulaId, Celula> porIds(java.util.Collection<CelulaId> ids) {
+        java.util.Map<CelulaId, Celula> resultado = new java.util.LinkedHashMap<>();
+        if (ids.isEmpty()) {
+            return resultado;
+        }
+        if (new java.util.HashSet<>(ids).size() == 1) {
+            CelulaId unico = ids.iterator().next();
+            porId(unico).ifPresent(celula -> resultado.put(unico, celula));
+            return resultado;
+        }
+        java.util.Map<java.util.UUID, Celula> leidas = new java.util.HashMap<>();
+        repository.findAllById(ids.stream().map(CelulaId::value).distinct().toList())
+                .forEach(fila -> leidas.put(fila.getId(), mapper.toDomain(fila)));
+        for (CelulaId id : ids) {
+            Celula celula = leidas.get(id.value());
+            if (celula != null) {
+                resultado.put(id, celula);
+            }
+        }
+        return resultado;
+    }
+
     @Override
     public List<Celula> porCohorte(CohorteId cohorteId) {
         return repository.findByCohorteIdOrderByNombreAsc(cohorteId.value()).stream().map(mapper::toDomain).toList();
