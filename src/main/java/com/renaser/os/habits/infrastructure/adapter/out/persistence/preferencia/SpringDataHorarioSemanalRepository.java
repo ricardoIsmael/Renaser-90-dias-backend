@@ -37,4 +37,8 @@ interface SpringDataHorarioSemanalRepository
     @Query("SELECT h.habitoId FROM HorarioSemanalJpaEntity h "
             + "WHERE h.participanteId = :participanteId AND h.diaSemana = :diaSemana AND h.activo = false")
     List<UUID> apagadosEnDiaSemana(UUID participanteId, Short diaSemana);
+
+    /** Foco 2 (issue #212): los dias de la semana que el aprendiz apago (V40), los siete en una consulta (antes, {@link #apagadosEnDiaSemana} por dia). */
+    @Query("SELECT h FROM HorarioSemanalJpaEntity h WHERE h.participanteId = :participanteId AND h.activo = false")
+    List<HorarioSemanalJpaEntity> apagadosDe(UUID participanteId);
 }

@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
@@ -53,12 +54,16 @@ class AgendaDelRadar {
         return clock.now();
     }
 
-    /** Los siete dias de la semana que se muestra. */
+    /**
+     * Los siete dias de la semana que se muestra. Las proximas fechas de los siete dias son hoy y los seis que siguen: su horario se lee de una
+     * vez ({@link HorarioDelDiaFinder#deFechas}, foco 2 del plan de escala, issue #212) y no dia por dia.
+     */
     PlanDeMiRadar semana(UserId participanteId, ZoneId zona, MiRadar guardado) {
         LocalDate hoy = hoy(zona);
         LocalDate lunes = HorarioDelRadar.lunesDeLaSemanaMostrada(hoy);
-        List<DiaDelRadar> dias = IntStream.rangeClosed(1, 7).mapToObj(dia -> diaResuelto(participanteId, guardado, hoy,
-                HorarioDelRadar.proximaFecha(dia, hoy), lunes.plusDays(dia - 1L), dia)).toList();
+        Map<LocalDate, HorariosDelDia> horariosDeLaSemana = horarios.deFechas(participanteId, hoy, hoy.plusDays(6));
+        List<DiaDelRadar> dias = IntStream.rangeClosed(1, 7).mapToObj(dia -> diaResuelto(guardado, hoy,
+                horariosDeLaSemana.get(HorarioDelRadar.proximaFecha(dia, hoy)), lunes.plusDays(dia - 1L), dia)).toList();
         return new PlanDeMiRadar(guardado.encendido(), hoy, dias);
     }
 
@@ -67,18 +72,17 @@ class AgendaDelRadar {
      * el Dormir de ayer, no con los de hoy).
      */
     DiaDelRadar delDia(UserId participanteId, MiRadar guardado, LocalDate fecha) {
-        return diaResuelto(participanteId, guardado, fecha, fecha, fecha, fecha.getDayOfWeek().getValue());
+        return diaResuelto(guardado, fecha, horarios.deFecha(participanteId, fecha), fecha, fecha.getDayOfWeek().getValue());
     }
 
     /** Solo el dia de hoy: lo que necesitan registrar y las fichas. */
     DiaDelRadar deHoy(UserId participanteId, ZoneId zona, MiRadar guardado) {
         LocalDate hoy = hoy(zona);
-        return diaResuelto(participanteId, guardado, hoy, hoy, hoy, hoy.getDayOfWeek().getValue());
+        return diaResuelto(guardado, hoy, horarios.deFecha(participanteId, hoy), hoy, hoy.getDayOfWeek().getValue());
     }
 
-    private DiaDelRadar diaResuelto(UserId participanteId, MiRadar guardado, LocalDate hoy, LocalDate fechaDelHorario,
-                                    LocalDate fechaMostrada, int dia) {
-        HorariosDelDia delDia = horarios.deFecha(participanteId, fechaDelHorario);
+    /** {@code delDia}: el horario de la fecha que dice como suena ese dia (la proxima en que cae, o la pedida). */
+    private static DiaDelRadar diaResuelto(MiRadar guardado, LocalDate hoy, HorariosDelDia delDia, LocalDate fechaMostrada, int dia) {
         return HorarioDelRadar.planDelDia(guardado.dia(dia), fechaMostrada, horaDe(delDia, "WAKE_UP"),
                 horaDe(delDia, "SLEEP"), HorarioDelRadar.esEditable(DayOfWeek.of(dia), hoy));
     }

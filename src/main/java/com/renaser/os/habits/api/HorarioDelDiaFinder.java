@@ -39,6 +39,25 @@ public interface HorarioDelDiaFinder {
     HorariosDelDia deFecha(UserId participanteId, LocalDate fecha);
 
     /**
+     * {@link #deFecha} para CADA fecha entre {@code desde} y {@code hasta} (inclusive), en una cantidad de consultas que no crece con los dias
+     * (plan de escala, foco 2, issue #212). Es lo que necesitan Mi Radar y los huecos, que arman una semana entera y antes llamaban a
+     * {@link #deFecha} una vez por dia (unas 20 consultas cada una). La precedencia es la misma (fecha &gt; dia de la semana &gt; cambio general &gt;
+     * preferencia &gt; catalogo) y el resultado de cada fecha es identico al de {@link #deFecha}, salvo la cuota, que no viene ({@code null}):
+     * ningun llamador de una semana la usa.
+     *
+     * <p>El cuerpo por defecto pregunta dia por dia (para los dobles de prueba, y conserva la cuota); la implementacion real lo sobreescribe.
+     *
+     * @return una entrada por fecha del rango, en orden
+     * @throws java.util.NoSuchElementException si no tiene participacion en el programa
+     * @throws com.renaser.os.shared.domain.NotAuthorizedException si la cuenta esta suspendida
+     */
+    default java.util.Map<LocalDate, HorariosDelDia> deFechas(UserId participanteId, LocalDate desde, LocalDate hasta) {
+        java.util.Map<LocalDate, HorariosDelDia> porFecha = new java.util.LinkedHashMap<>();
+        desde.datesUntil(hasta.plusDays(1)).forEach(fecha -> porFecha.put(fecha, deFecha(participanteId, fecha)));
+        return porFecha;
+    }
+
+    /**
      * La hora de UN habito ese dia para VARIAS personas, en pocas consultas que no crecen con la cantidad de personas (auditoria de consultas del
      * 2026-11-02, H-01). Es lo que necesita una lista con una fila por persona («Habitos de todos → personas de un habito»), que antes llamaba a
      * {@link #deFecha} por fila (unas 20 consultas cada una). La precedencia es la misma (fecha &gt; dia de la semana &gt; cambio general &gt; preferencia &gt;
@@ -65,6 +84,7 @@ public interface HorarioDelDiaFinder {
      * @param diaPrograma el dia del programa que le corresponde a {@code fecha}: el de hoy mas la
      *                    distancia en dias. Puede caer fuera de [0, 90] si la fecha esta fuera del
      *                    programa — decidir que hacer con eso es del llamador
+     * @param cuota       {@code null} solo cuando viene de {@link HorarioDelDiaFinder#deFechas}
      */
     record HorariosDelDia(LocalDate fecha, int diaPrograma, List<HorarioResuelto> habitos,
                           CuotaCambiosHorario cuota) {

@@ -70,6 +70,8 @@ class MiRadarServiceTest {
                 new AgendaDelRadar(horarios, VIERNES_LIMA_10_00));
         persona = UserId.of(UUID.randomUUID());
         lenient().when(loadPort.deParticipante(persona)).thenReturn(MiRadar.apagado());
+        // La semana se pide de una vez (issue #212); el cuerpo por defecto la arma con el deFecha que fija cada prueba.
+        lenient().when(horarios.deFechas(any(), any(), any())).thenCallRealMethod();
     }
 
     private void conProgramaActivado(RolParticipante rol) {

@@ -43,6 +43,15 @@ public interface LoadPreferenciaHorarioPort {
                                                                         LocalDate fecha);
 
     /**
+     * {@link #porParticipanteHabitosYFechaSinAvisoDelDia} para CADA fecha entre {@code desde} y {@code hasta} (inclusive), con una consulta por capa
+     * para todo el rango en vez de cuatro por fecha (plan de escala, foco 2, issue #212). La resolucion de cada fecha es la misma: una entrada por
+     * fecha del rango, vacia si nadie fija nada.
+     */
+    java.util.Map<LocalDate, List<PreferenciaHorario>> porParticipanteHabitosYFechasSinAvisoDelDia(UserId participanteId,
+                                                                                                Collection<HabitoId> habitoIds,
+                                                                                                LocalDate desde, LocalDate hasta);
+
+    /**
      * La preferencia efectiva en la fecha para UN habito de VARIAS personas, en pocas consultas que no crecen con la cantidad de personas (auditoria de
      * consultas del 2026-11-02, H-01). Es la misma resolucion por capas que {@link #porParticipanteHabitosYFechaSinAvisoDelDia} (general, cambio general
      * vigente, dia de la semana y fecha exacta), pero solo la HORA: quien la usa es la lista «Hábitos de todos → personas de un hábito», que dice a
@@ -85,6 +94,13 @@ public interface LoadPreferenciaHorarioPort {
      * Los dos responden "va hoy?" y el generador los junta en el mismo conjunto de descarte.
      */
     List<HabitoId> habitosApagadosEnDiaSemana(UserId participanteId, DayOfWeek diaSemana);
+
+    /**
+     * Para cada fecha entre {@code desde} y {@code hasta} (inclusive), los habitos apagados ese dia por cualquiera de los dos interruptores:
+     * {@link #habitosApagadosEn} (por fecha) y {@link #habitosApagadosEnDiaSemana} (por dia de la semana), juntos como los junta el generador.
+     * Dos consultas para todo el rango (foco 2, issue #212).
+     */
+    java.util.Map<LocalDate, Set<HabitoId>> habitosApagadosEntre(UserId participanteId, LocalDate desde, LocalDate hasta);
 
     /**
      * Spec 028: lo que la persona decidio solo para ciertas fechas ({@code horarios_habito_por_fecha}), de TODOS sus habitos y entre
