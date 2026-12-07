@@ -3,6 +3,9 @@ package com.renaser.os.chat.application.ports.in.bienvenida;
 import com.renaser.os.shared.domain.Formacion;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -15,6 +18,16 @@ public interface ConsultarImagenDeLaFormacionUseCase {
 
     /** Vacío si la formación no tiene ninguna imagen subida (ni propia ni heredada). */
     Optional<ImagenDeLaFormacionVigente> vigente(Formacion formacion);
+
+    /**
+     * Foco 6b (E-710): {@link #vigente} de varias formaciones a la vez (la lista de chats). Las que no tienen imagen no están. El cuerpo por
+     * defecto pregunta de a una (los dobles de prueba); el servicio real lee la bitácora una sola vez.
+     */
+    default Map<Formacion, ImagenDeLaFormacionVigente> vigentes(Collection<Formacion> formaciones) {
+        Map<Formacion, ImagenDeLaFormacionVigente> vigentes = new EnumMap<>(Formacion.class);
+        formaciones.stream().distinct().forEach(formacion -> vigente(formacion).ifPresent(imagen -> vigentes.put(formacion, imagen)));
+        return vigentes;
+    }
 
     /**
      * La imagen lista para servir (JPEG cuadrado).
