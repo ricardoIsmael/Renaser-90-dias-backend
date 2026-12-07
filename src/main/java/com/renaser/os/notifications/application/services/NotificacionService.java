@@ -17,10 +17,12 @@ import com.renaser.os.notifications.application.ports.out.tokenpush.LoadTokenPus
 import com.renaser.os.notifications.domain.model.notificacion.EntregaPush;
 import com.renaser.os.notifications.domain.model.notificacion.Notificacion;
 import com.renaser.os.notifications.domain.model.preferencia.PreferenciaNotificacion;
+import com.renaser.os.notifications.domain.model.tokenpush.TokenPush;
 import com.renaser.os.shared.application.Interruptores;
 import com.renaser.os.shared.application.ProcesosConInterruptor;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.UserId;
+import com.renaser.os.users.api.UserSummary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -34,9 +36,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class NotificacionService implements EmitirNotificacionUseCase, ListarNotificacionesUseCase,
@@ -44,6 +53,8 @@ public class NotificacionService implements EmitirNotificacionUseCase, ListarNot
 
     private static final Logger log = LoggerFactory.getLogger(NotificacionService.class);
     static final String CLAVE_NOTIFICACIONES = "notificaciones";
+    /** Foco 6a: de cuántos destinatarios se lee, guarda y empuja cada vez en {@link #emitirEnLote}. */
+    static final int TAMANO_LOTE = 500;
 
     private final LoadNotificacionPort loadNotificacionPort;
     private final SaveNotificacionPort saveNotificacionPort;
@@ -160,6 +171,159 @@ public class NotificacionService implements EmitirNotificacionUseCase, ListarNot
                 etiquetaDelPush, venceEn, extras.categoriaId(), extras.datos());
         pushDespuesDelCommit(command, entregaPush, mensaje);
         return guardada;
+    }
+
+    /**
+     * El mismo aviso para muchos destinatarios, con las MISMAS reglas que {@link #emitir} para cada uno, pero leyendo y guardando por lotes de
+     * {@link #TAMANO_LOTE} (plan de escala, foco 6a, E-706). De a uno eran ≈ 8 sentencias por persona; un mensaje en la comunidad general con
+     * 10.000 inscritos eran ~80.000. Por lote: las cuentas (cuenta de prueba, D-273; quien no existe no recibe, como antes, cuando su INSERT
+     * fallaba por la llave foránea), las preferencias, un solo INSERT idempotente (C-7) y, después del commit, los tokens y el estado de quien
+     * tiene tokens (E-38): ≈ 5 sentencias por lote.
+     *
+     * <p>Igual que {@link #emitir}: entrega a todas las plataformas ({@link EntregaPush#TODOS}), sin etiqueta ni vencimiento propios, y la fila
+     * se guarda en su propia transacción. Un lote que falla no deja sin aviso a nadie: se vuelve a emitir de a uno por el camino de siempre (el
+     * índice de C-7 evita repetir a quien ya quedó guardado). Si llegan dos comandos para la misma persona, vale el primero (con origen, el
+     * segundo era un duplicado que {@code emitir} ignoraba).
+     */
+    @Override
+    @Transactional
+    public Set<UserId> emitirEnLote(List<EmitirNotificacionCommand> comandos) {
+        Set<UserId> avisados = new LinkedHashSet<>();
+        if (comandos.isEmpty()) {
+            return avisados;
+        }
+        TipoNotificacion tipo = comandos.getFirst().tipo();
+        UUID origen = comandos.getFirst().origenEventoId();
+        Map<UserId, EmitirNotificacionCommand> porPersona = new LinkedHashMap<>();
+        for (EmitirNotificacionCommand comando : comandos) {
+            if (comando.tipo() != tipo || !Objects.equals(comando.origenEventoId(), origen)) {
+                throw new IllegalArgumentException("Un aviso en lote lleva un solo tipo y un solo origen");
+            }
+            porPersona.putIfAbsent(comando.usuarioId(), comando);
+        }
+        if (!tipo.seEntregaConLasNotificacionesApagadas()) {
+            ProcesosConInterruptor.posponerSiEstaApagada(interruptores, CLAVE_NOTIFICACIONES, "notifications.emitirEnLote");
+        }
+        List<EmitirNotificacionCommand> unicos = List.copyOf(porPersona.values());
+        for (int desde = 0; desde < unicos.size(); desde += TAMANO_LOTE) {
+            List<EmitirNotificacionCommand> lote = unicos.subList(desde, Math.min(desde + TAMANO_LOTE, unicos.size()));
+            try {
+                List<EmitirNotificacionCommand> guardados = guardarLote(lote, tipo);
+                guardados.forEach(comando -> avisados.add(comando.usuarioId()));
+                pushDelLoteDespuesDelCommit(guardados);
+            } catch (RuntimeException e) {
+                log.warn("[notifications.NotificacionService] el lote de {} avisos {} fallo ({}): se emite de a uno",
+                        lote.size(), tipo, e.getMessage());
+                avisados.addAll(deAUno(lote));
+            }
+        }
+        return avisados;
+    }
+
+    /** Cuentas, preferencias y el INSERT del lote, en su propia transacción (como {@link #guardarIdempotente}). Devuelve los guardados. */
+    private List<EmitirNotificacionCommand> guardarLote(List<EmitirNotificacionCommand> lote, TipoNotificacion tipo) {
+        List<UserId> destinatarios = lote.stream().map(EmitirNotificacionCommand::usuarioId).toList();
+        return transaccionPropia.execute(status -> {
+            Map<UserId, UserSummary> cuentas = actorGuard.cuentas(destinatarios);
+            Map<UserId, Boolean> preferencias = loadPreferenciasPort.habilitadasPara(destinatarios, tipo);
+            List<Notificacion> nuevas = new ArrayList<>();
+            for (EmitirNotificacionCommand comando : lote) {
+                UserSummary cuenta = cuentas.get(comando.usuarioId());
+                if (cuenta == null || cuenta.esCuentaDePrueba()
+                        || !preferencias.getOrDefault(comando.usuarioId(), PreferenciaNotificacion.DEFAULT_HABILITADA)) {
+                    continue;
+                }
+                nuevas.add(Notificacion.emitir(comando.usuarioId(), comando.tipo(), comando.titulo(), comando.cuerpo(),
+                        comando.rutaApp(), comando.origenEventoId(), clock));
+            }
+            if (nuevas.isEmpty()) {
+                return List.of();
+            }
+            Set<UserId> guardadas = saveNotificacionPort.guardarEnLote(nuevas);
+            return lote.stream().filter(comando -> guardadas.contains(comando.usuarioId())).toList();
+        });
+    }
+
+    /** El camino de antes para un lote que falló: cada destinatario por su cuenta, y uno que falla no deja sin aviso a los demás. */
+    private Set<UserId> deAUno(List<EmitirNotificacionCommand> lote) {
+        Set<UserId> avisados = new LinkedHashSet<>();
+        for (EmitirNotificacionCommand comando : lote) {
+            try {
+                emitir(comando, EntregaPush.TODOS, null, null, ExtrasDelPush.NINGUNO)
+                        .ifPresent(guardada -> avisados.add(comando.usuarioId()));
+            } catch (RuntimeException e) {
+                log.warn("[notifications.NotificacionService] no se pudo avisar a {} ({}): {}", comando.usuarioId(), comando.tipo(),
+                        e.getMessage());
+            }
+        }
+        return avisados;
+    }
+
+    /** {@link #pushDespuesDelCommit} de un lote: el push sale cuando cierra la transacción de quien llama, nunca dentro. */
+    private void pushDelLoteDespuesDelCommit(List<EmitirNotificacionCommand> guardados) {
+        if (guardados.isEmpty()) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            intentarPushDelLote(guardados);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                intentarPushDelLote(guardados);
+            }
+        });
+    }
+
+    /**
+     * {@link #intentarPush} de un lote: los tokens de todos en una lectura y, solo de quienes tienen alguno, el estado de la cuenta en otra
+     * (E-38: la fila se acumula para cualquiera; la entrega, solo a una cuenta vigente). El envío sigue siendo uno por persona (cada una lleva
+     * su título y su cuerpo), y uno que falla no corta a los demás.
+     */
+    private void intentarPushDelLote(List<EmitirNotificacionCommand> guardados) {
+        try {
+            Instant ahora = clock.now();
+            Map<UserId, List<TokenPush>> tokensDeTodos = loadTokenPushPort.tokensDeVarios(
+                    guardados.stream().map(EmitirNotificacionCommand::usuarioId).toList());
+            Map<UserId, List<TokenPush>> conTokens = new LinkedHashMap<>();
+            for (EmitirNotificacionCommand comando : guardados) {
+                List<TokenPush> tokens = EntregaPush.TODOS.filtrar(tokensDeTodos.getOrDefault(comando.usuarioId(), List.of()), ahora);
+                if (!tokens.isEmpty()) {
+                    conTokens.put(comando.usuarioId(), tokens);
+                }
+            }
+            if (conTokens.isEmpty()) {
+                return;
+            }
+            Map<UserId, UserSummary> cuentas = actorGuard.cuentas(conTokens.keySet());
+            for (EmitirNotificacionCommand comando : guardados) {
+                List<TokenPush> tokens = conTokens.get(comando.usuarioId());
+                if (tokens == null) {
+                    continue;
+                }
+                UserSummary cuenta = cuentas.get(comando.usuarioId());
+                if (cuenta == null || !cuenta.status().allowsAccess()) {
+                    log.info("[notifications.NotificacionService] destinatario {} sin cuenta vigente: "
+                            + "la notificacion {} queda en su bandeja, el push no sale", comando.usuarioId(), comando.tipo());
+                    continue;
+                }
+                enviarPush(comando, tokens);
+            }
+        } catch (RuntimeException e) {
+            log.warn("[notifications.NotificacionService] push best-effort del lote fallo para tipo {}: {}",
+                    guardados.getFirst().tipo(), e.getMessage());
+        }
+    }
+
+    private void enviarPush(EmitirNotificacionCommand comando, List<TokenPush> tokens) {
+        try {
+            MensajePush mensaje = new MensajePush(comando.tipo(), comando.titulo(), comando.cuerpo(), comando.rutaApp(),
+                    null, null, ExtrasDelPush.NINGUNO.categoriaId(), ExtrasDelPush.NINGUNO.datos());
+            procesarResultados(comando, pushPort.enviar(tokens, mensaje));
+        } catch (RuntimeException e) {
+            log.warn("[notifications.NotificacionService] push best-effort fallo para tipo {}: {}", comando.tipo(), e.getMessage());
+        }
     }
 
     /**

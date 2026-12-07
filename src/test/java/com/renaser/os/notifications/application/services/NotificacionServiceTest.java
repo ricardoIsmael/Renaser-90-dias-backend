@@ -641,4 +641,41 @@ class NotificacionServiceTest {
         verify(pushPort).enviar(eq(List.of(token)), eq(new MensajePush(TipoNotificacion.ROJO_DEL_DIA, "Ana está en rojo hoy", "Lleva 30 %.",
                 "/mentor/groups/g/learners/a", null, null, "rojo-del-dia", java.util.Map.of("grupoId", "g", "aprendizId", "a"))));
     }
+
+    // ── Foco 6a (E-706): el mismo aviso para muchos, en lote ─────────────────────
+
+    @Test
+    @DisplayName("foco 6a: si el INSERT del lote falla, se emite de a uno por el camino de siempre y nadie se queda sin aviso")
+    void unLoteQueFallaSeEmiteDeAUno() {
+        UserId ana = usuario();
+        UserId beto = usuario();
+        when(userSummaryFinder.findByIds(any())).thenAnswer(inv -> {
+            java.util.Map<UserId, UserSummary> cuentas = new java.util.HashMap<>();
+            for (UserId id : inv.<java.util.Collection<UserId>>getArgument(0)) {
+                cuentas.put(id, new UserSummary(id, "Test", null, UserRole.TRAINEE, UserStatus.ACTIVE));
+            }
+            return cuentas;
+        });
+        doThrow(new IllegalStateException("se cayó la conexión")).when(saveNotificacionPort).guardarEnLote(anyList());
+        UUID mensaje = UUID.randomUUID();
+
+        var avisados = service.emitirEnLote(List.of(
+                new EmitirNotificacionCommand(ana, TipoNotificacion.MENSAJE_CHAT, "Fénix", "Luisa: hola", "/chat/f", mensaje),
+                new EmitirNotificacionCommand(beto, TipoNotificacion.MENSAJE_CHAT, "Fénix (2 mensajes nuevos)", "Luisa: hola", "/chat/f", mensaje)));
+
+        assertThat(avisados).containsExactly(ana, beto);
+        verify(saveNotificacionPort, org.mockito.Mockito.times(2)).guardar(any());
+    }
+
+    @Test
+    @DisplayName("foco 6a: un lote lleva un solo tipo y un solo origen")
+    void unLoteLlevaUnSoloTipoYOrigen() {
+        UserId ana = usuario();
+        assertThatThrownBy(() -> service.emitirEnLote(List.of(
+                new EmitirNotificacionCommand(ana, TipoNotificacion.MENSAJE_CHAT, "T", "C", null, UUID.randomUUID()),
+                new EmitirNotificacionCommand(ana, TipoNotificacion.MENSAJE_CHAT, "T", "C", null, UUID.randomUUID()))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(service.emitirEnLote(List.of())).isEmpty();
+        verifyNoInteractions(saveNotificacionPort);
+    }
 }

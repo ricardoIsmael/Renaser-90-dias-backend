@@ -7,7 +7,10 @@ import com.renaser.os.notifications.domain.model.preferencia.PreferenciaNotifica
 import com.renaser.os.shared.domain.UserId;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Component
@@ -31,6 +34,18 @@ class PreferenciaNotificacionPersistenceAdapter implements LoadPreferenciasPort,
     public Optional<Boolean> habilitadaPara(UserId usuarioId, TipoNotificacion tipo) {
         return repository.findByUsuarioIdAndTipo(usuarioId.value(), mapper.toJpaTipo(tipo))
                 .map(PreferenciaNotificacionJpaEntity::isHabilitada);
+    }
+
+    /** Una consulta por lote ({@code usuario_id IN (…)}); solo vuelven quienes tienen fila (foco 6a, E-706). */
+    @Override
+    public Map<UserId, Boolean> habilitadasPara(Collection<UserId> usuarios, TipoNotificacion tipo) {
+        Map<UserId, Boolean> conFila = new HashMap<>();
+        if (usuarios.isEmpty()) {
+            return conFila;
+        }
+        repository.findByUsuarioIdInAndTipo(usuarios.stream().map(UserId::value).toList(), mapper.toJpaTipo(tipo))
+                .forEach(fila -> conFila.put(UserId.of(fila.getUsuarioId()), fila.isHabilitada()));
+        return conFila;
     }
 
     @Override

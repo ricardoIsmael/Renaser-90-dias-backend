@@ -9,8 +9,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -83,6 +86,24 @@ public interface EmitirNotificacionUseCase {
      * @param categoriaId la categoria de acciones del push (sus botones); null = sin botones
      * @param datos       campos que se suman a {@code data} ademas de {@code route}; vacio o null = ninguno
      */
+    /**
+     * Emite el MISMO aviso (mismo tipo y mismo origen; título, cuerpo y ruta pueden cambiar por persona) a muchos destinatarios, con las mismas
+     * reglas que {@link #emitir(EmitirNotificacionCommand)} para cada uno —cuenta de prueba, preferencia, idempotencia por origen (C-7), push
+     * después del commit solo a cuentas vigentes (E-38)— pero leyendo y guardando por lotes (plan de escala, foco 6a, E-706): un mensaje en la
+     * comunidad general avisa a miles y de a uno eran ≈ 8 sentencias por persona.
+     *
+     * <p>El cuerpo {@code default} emite de a uno, para los dobles de prueba; {@code NotificacionService} lo sobreescribe.
+     *
+     * @return a quiénes se les guardó el aviso (los demás: cuenta de prueba, preferencia apagada, ya avisados o que no existen)
+     */
+    default Set<UserId> emitirEnLote(List<EmitirNotificacionCommand> comandos) {
+        Set<UserId> avisados = new LinkedHashSet<>();
+        for (EmitirNotificacionCommand comando : comandos) {
+            emitir(comando).ifPresent(guardada -> avisados.add(comando.usuarioId()));
+        }
+        return avisados;
+    }
+
     record ExtrasDelPush(String categoriaId, Map<String, String> datos) {
 
         public static final ExtrasDelPush NINGUNO = new ExtrasDelPush(null, Map.of());

@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -98,6 +101,19 @@ class TokenPushPersistenceAdapter implements UpsertTokenPushPort, LoadTokenPushP
     @Override
     public List<TokenPush> tokensDe(UserId usuarioId) {
         return repository.findByUsuarioId(usuarioId.value()).stream().map(mapper::toDomain).toList();
+    }
+
+    /** Una consulta por lote ({@code usuario_id IN (…)}), en vez de una por destinatario (foco 6a, E-706). */
+    @Override
+    public Map<UserId, List<TokenPush>> tokensDeVarios(Collection<UserId> usuarios) {
+        Map<UserId, List<TokenPush>> porUsuario = new HashMap<>();
+        if (usuarios.isEmpty()) {
+            return porUsuario;
+        }
+        for (TokenPushJpaEntity fila : repository.findByUsuarioIdIn(usuarios.stream().map(UserId::value).toList())) {
+            porUsuario.computeIfAbsent(UserId.of(fila.getUsuarioId()), u -> new java.util.ArrayList<>()).add(mapper.toDomain(fila));
+        }
+        return porUsuario;
     }
 
     /**

@@ -6,10 +6,15 @@ import com.renaser.os.notifications.domain.model.notificacion.Notificacion;
 import com.renaser.os.notifications.domain.model.notificacion.TipoNotificacion;
 import com.renaser.os.shared.domain.UserId;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.PreparedStatement;
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.List;
 
@@ -22,13 +27,29 @@ class NotificacionPersistenceAdapter implements LoadNotificacionPort, SaveNotifi
      */
     static final TipoNotificacionJpa FUERA_DE_LA_CAMPANA = TipoNotificacionJpa.MENSAJE_CHAT;
 
+    /**
+     * Foco 6a (E-706): todas las filas de un lote en UNA sentencia. Las columnas que cambian por persona (usuario, título, cuerpo, ruta) viajan
+     * como arreglos y {@code unnest} las vuelve filas (también la hora de cada una); el tipo y el origen son los del lote. {@code ON CONFLICT … DO NOTHING} sobre el
+     * índice parcial {@code notificaciones_origen_evento_uk} (V16) hace lo mismo que {@code existePorOrigen} + el {@code catch} del camino de a
+     * una: la fila repetida no se guarda ni rompe el lote, y {@code RETURNING} dice a quiénes sí se les guardó.
+     */
+    static final String INSERTAR_EN_LOTE = """
+            INSERT INTO renaser.notificaciones (usuario_id, tipo, titulo, cuerpo, ruta_app, creado_en, origen_evento_id)
+            SELECT fila.usuario_id, CAST(? AS renaser.tipo_notificacion), fila.titulo, fila.cuerpo, fila.ruta_app, fila.creado_en, ?
+            FROM unnest(?::uuid[], ?::text[], ?::text[], ?::text[], ?::timestamptz[]) AS fila(usuario_id, titulo, cuerpo, ruta_app, creado_en)
+            ON CONFLICT (usuario_id, tipo, origen_evento_id) WHERE origen_evento_id IS NOT NULL DO NOTHING
+            RETURNING usuario_id
+            """;
+
     private final SpringDataNotificacionRepository repository;
     private final NotificacionPersistenceMapper mapper;
+    private final JdbcTemplate jdbcTemplate;
 
     NotificacionPersistenceAdapter(SpringDataNotificacionRepository repository,
-                                    NotificacionPersistenceMapper mapper) {
+                                    NotificacionPersistenceMapper mapper, JdbcTemplate jdbcTemplate) {
         this.repository = repository;
         this.mapper = mapper;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -67,6 +88,43 @@ class NotificacionPersistenceAdapter implements LoadNotificacionPort, SaveNotifi
     public Notificacion guardar(Notificacion notificacion) {
         var guardada = repository.save(mapper.toEntity(notificacion));
         return mapper.toDomain(guardada);
+    }
+
+    /**
+     * Ver {@link #INSERTAR_EN_LOTE}. Todas las notificaciones del lote son del mismo tipo y del mismo origen (las arma
+     * {@code NotificacionService.emitirEnLote}); si no, es un error de quien llama.
+     */
+    @Override
+    public Set<UserId> guardarEnLote(List<Notificacion> notificaciones) {
+        Set<UserId> guardadas = new LinkedHashSet<>();
+        if (notificaciones.isEmpty()) {
+            return guardadas;
+        }
+        Notificacion primera = notificaciones.getFirst();
+        for (Notificacion n : notificaciones) {
+            if (n.tipo() != primera.tipo() || !java.util.Objects.equals(n.origenEventoId(), primera.origenEventoId())) {
+                throw new IllegalArgumentException("Un lote de notificaciones lleva un solo tipo y un solo origen");
+            }
+        }
+        UUID[] usuarios = notificaciones.stream().map(n -> n.usuarioId().value()).toArray(UUID[]::new);
+        String[] titulos = notificaciones.stream().map(Notificacion::titulo).toArray(String[]::new);
+        String[] cuerpos = notificaciones.stream().map(Notificacion::cuerpo).toArray(String[]::new);
+        String[] rutas = notificaciones.stream().map(Notificacion::rutaApp).toArray(String[]::new);
+        Timestamp[] horas = notificaciones.stream().map(n -> Timestamp.from(n.creadoEn())).toArray(Timestamp[]::new);
+        jdbcTemplate.query(conexion -> {
+            PreparedStatement sentencia = conexion.prepareStatement(INSERTAR_EN_LOTE);
+            sentencia.setString(1, TipoNotificacionJpa.valueOf(primera.tipo().name()).name());
+            sentencia.setObject(2, primera.origenEventoId(), java.sql.Types.OTHER);
+            sentencia.setArray(3, conexion.createArrayOf("uuid", usuarios));
+            sentencia.setArray(4, conexion.createArrayOf("text", titulos));
+            sentencia.setArray(5, conexion.createArrayOf("text", cuerpos));
+            sentencia.setArray(6, conexion.createArrayOf("text", rutas));
+            sentencia.setArray(7, conexion.createArrayOf("timestamptz", horas));
+            return sentencia;
+        }, fila -> {
+            guardadas.add(UserId.of(fila.getObject("usuario_id", UUID.class)));
+        });
+        return guardadas;
     }
 
     @Override
