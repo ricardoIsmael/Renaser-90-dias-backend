@@ -24,7 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -107,14 +110,74 @@ public class HorarioDelDiaFinderService implements HorarioDelDiaFinder {
         }
         Set<HabitoId> apagados = apagadosEn(dia);
         List<DesbloqueoHabito> plan = loadDesbloqueoPort.deParticipante(dia.participanteId());
+        List<HabitoId> candidatos = candidatosANoTocarAun(diaPrograma, plan);
+        Map<HabitoId, Integer> yaGenerados = candidatos.isEmpty() ? Map.of()
+                : loadRegistroPort.diaProgramaMasAltoGeneradoPorHabito(dia.participanteId(), candidatos);
+        return resueltos(dia, diaPrograma, horarios, apagados, plan, yaGenerados, habitosEntre(horarios));
+    }
+
+    /**
+     * Foco 2 del plan de escala (A-1, issue #212): {@link #deFecha} para cada fecha del rango, con cada capa leida UNA vez para todo el rango: la
+     * participacion, los horarios ({@link ConsultarPreferenciasHorarioUseCase#horariosEntre}), los apagados por fecha y por dia de la semana, el
+     * plan de desbloqueos, «ya corrio» (una consulta con los candidatos de todas las fechas) y los habitos por id. Cada fecha se arma con
+     * {@link #resueltos}, lo mismo que la lectura de un dia. Sin cuota: ningun llamador de una semana la usa.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<LocalDate, HorariosDelDia> deFechas(UserId participanteId, LocalDate desde, LocalDate hasta) {
+        ProgresoParticipanteHabits progreso = progresoPort.deParticipante(participanteId)
+                .orElseThrow(() -> new NoSuchElementException("Participante no encontrado: " + participanteId));
+        ZoneId zona = ZoneId.of(progreso.timezone());
+        LocalDate hoy = clock.now().atZone(zona).toLocalDate();
+        Map<LocalDate, List<HorarioDeHabito>> horarios = consultarPreferenciasUseCase.horariosEntre(participanteId, desde, hasta);
+        boolean algunoConHabitos = horarios.values().stream().anyMatch(delDia -> !delDia.isEmpty());
+        Map<LocalDate, Set<HabitoId>> apagados = algunoConHabitos
+                ? loadPreferenciaPort.habitosApagadosEntre(participanteId, desde, hasta) : Map.of();
+        List<DesbloqueoHabito> plan = algunoConHabitos ? loadDesbloqueoPort.deParticipante(participanteId) : List.of();
+        Map<LocalDate, Integer> diaDelPrograma = new LinkedHashMap<>();
+        Set<HabitoId> todosLosCandidatos = new LinkedHashSet<>();
+        List<HorarioDeHabito> todosLosHorarios = new ArrayList<>();
+        desde.datesUntil(hasta.plusDays(1)).forEach(fecha -> {
+            int dia = Math.toIntExact(progreso.diaPrograma() + ChronoUnit.DAYS.between(hoy, fecha));
+            diaDelPrograma.put(fecha, dia);
+            List<HorarioDeHabito> delDia = horarios.getOrDefault(fecha, List.of());
+            if (!delDia.isEmpty()) {
+                todosLosCandidatos.addAll(candidatosANoTocarAun(dia, plan));
+                todosLosHorarios.addAll(delDia);
+            }
+        });
+        Map<HabitoId, Integer> yaGenerados = todosLosCandidatos.isEmpty() ? Map.of()
+                : loadRegistroPort.diaProgramaMasAltoGeneradoPorHabito(participanteId, List.copyOf(todosLosCandidatos));
+        Map<HabitoId, Habito> habitos = todosLosHorarios.isEmpty() ? Map.of() : habitosEntre(todosLosHorarios);
+        Map<LocalDate, HorariosDelDia> porFecha = new LinkedHashMap<>();
+        diaDelPrograma.forEach((fecha, dia) -> {
+            List<HorarioDeHabito> delDia = horarios.getOrDefault(fecha, List.of());
+            List<HorarioResuelto> resueltos = delDia.isEmpty() ? List.of()
+                    : resueltos(new DiaConsultado(participanteId, fecha, zona), dia, delDia, apagados.getOrDefault(fecha, Set.of()), plan,
+                            soloDe(yaGenerados, candidatosANoTocarAun(dia, plan)), habitos);
+            porFecha.put(fecha, new HorariosDelDia(fecha, dia, resueltos, null));
+        });
+        return porFecha;
+    }
+
+    /** Lo ya leido de UN dia armado como horarios resueltos: el MISMO armado para la lectura de un dia y para la de un rango. */
+    private static List<HorarioResuelto> resueltos(DiaConsultado dia, int diaPrograma, List<HorarioDeHabito> horarios, Set<HabitoId> apagados,
+                                                   List<DesbloqueoHabito> plan, Map<HabitoId, Integer> yaGenerados,
+                                                   Map<HabitoId, Habito> habitos) {
         Set<HabitoId> pausados = pausadosEn(dia, plan);
-        Set<HabitoId> sinTocarAun = sinTocarAunEn(dia, diaPrograma, plan);
-        Map<HabitoId, Habito> habitos = habitosEntre(horarios);
+        Set<HabitoId> sinTocarAun = sinTocarAunEn(diaPrograma, plan, yaGenerados);
         return horarios.stream()
                 .map(horario -> resuelto(horario, habitos.get(horario.habitoId()),
                         new Marcas(apagados.contains(horario.habitoId()), pausados.contains(horario.habitoId()),
                                 sinTocarAun.contains(horario.habitoId()))))
                 .toList();
+    }
+
+    /** De «ya corrio», solo lo de los candidatos de ESE dia: lo mismo que la lectura de un dia habria pedido. */
+    private static Map<HabitoId, Integer> soloDe(Map<HabitoId, Integer> yaGenerados, List<HabitoId> candidatos) {
+        Map<HabitoId, Integer> delDia = new java.util.HashMap<>();
+        candidatos.stream().filter(yaGenerados::containsKey).forEach(id -> delDia.put(id, yaGenerados.get(id)));
+        return delDia;
     }
 
     private static HorarioResuelto resuelto(HorarioDeHabito horario, Habito habito, Marcas marcas) {
@@ -144,17 +207,18 @@ public class HorarioDelDiaFinderService implements HorarioDelDiaFinder {
     /**
      * Los que el generador no crearia ese dia porque su desbloqueo no llego (D-196: salvo que ya hayan corrido).
      * La cuenta usa el dia de programa de LA FECHA, no el de hoy: para un dia por venir, es cuando llegara.
-     * La consulta de "ya corrio" se hace solo si hay algun candidato, y es UNA para todos.
+     * {@code yaGenerados} trae solo los candidatos de {@link #candidatosANoTocarAun} (una consulta para todos, y solo si hay alguno).
      */
-    private Set<HabitoId> sinTocarAunEn(DiaConsultado dia, int diaPrograma, List<DesbloqueoHabito> plan) {
-        List<HabitoId> candidatos = plan.stream().filter(d -> d.diaDesbloqueo() > diaPrograma)
-                .map(DesbloqueoHabito::habitoId).toList();
-        Map<HabitoId, Integer> yaGenerados = candidatos.isEmpty() ? Map.of()
-                : loadRegistroPort.diaProgramaMasAltoGeneradoPorHabito(dia.participanteId(), candidatos);
+    private static Set<HabitoId> sinTocarAunEn(int diaPrograma, List<DesbloqueoHabito> plan, Map<HabitoId, Integer> yaGenerados) {
         return plan.stream()
                 .filter(d -> d.todaviaNoLeToca(diaPrograma, yaGenerados.get(d.habitoId())))
                 .map(DesbloqueoHabito::habitoId)
                 .collect(Collectors.toSet());
+    }
+
+    /** Los habitos del plan cuyo desbloqueo es posterior a ese dia del programa: los unicos para los que importa si ya corrieron. */
+    private static List<HabitoId> candidatosANoTocarAun(int diaPrograma, List<DesbloqueoHabito> plan) {
+        return plan.stream().filter(d -> d.diaDesbloqueo() > diaPrograma).map(DesbloqueoHabito::habitoId).toList();
     }
 
     /** UNA consulta para todos los habitos del dia, nunca una por habito. */

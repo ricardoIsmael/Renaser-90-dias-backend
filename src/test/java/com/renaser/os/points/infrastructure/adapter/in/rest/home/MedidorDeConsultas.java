@@ -29,12 +29,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * prueba pueda inyectar. Una prueba lo vacía con {@link #reiniciar()}, hace UN pedido y lee {@link #sentencias()};
  * como otros hilos del contexto (tareas programadas) también escriben acá, se filtra por hilo de pedido o por la
  * marca de «dentro del mensaje», que solo la pone el hilo del pedido.
+ *
+ * <p>Es público para que otra prueba lo importe con la MISMA configuración ({@code RANDOM_PORT} y estas dos clases) y comparta el contexto de
+ * Spring en vez de arrancar otro: {@code HorarioDeLaSemanaEnLoteIT} (issue #212) cuenta las sentencias del hilo de la prueba.
  */
 @TestConfiguration(proxyBeanMethods = false)
-class MedidorDeConsultas {
+public class MedidorDeConsultas {
 
     /** Una sentencia vista: su SQL, el hilo y si se lanzó dentro de {@code deHoy}. */
-    record Sentencia(String sql, String hilo, boolean dentroDelMensaje) {
+    public record Sentencia(String sql, String hilo, boolean dentroDelMensaje) {
 
         boolean esLectura() {
             String inicio = sql.stripLeading().toLowerCase(Locale.ROOT);
@@ -56,11 +59,11 @@ class MedidorDeConsultas {
     private static final Set<String> EJECUTORES = Set.of("execute", "executeQuery", "executeUpdate",
             "executeLargeUpdate", "executeBatch", "executeLargeBatch");
 
-    static void reiniciar() {
+    public static void reiniciar() {
         VISTAS.clear();
     }
 
-    static List<Sentencia> sentencias() {
+    public static List<Sentencia> sentencias() {
         return List.copyOf(VISTAS);
     }
 
