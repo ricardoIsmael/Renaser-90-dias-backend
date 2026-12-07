@@ -31,6 +31,15 @@ interface SpringDataHorarioPorFechaRepository extends JpaRepository<HorarioPorFe
     /** Spec 028: todas las fechas propias de la persona en un rango (una consulta para todos sus habitos). */
     List<HorarioPorFechaJpaEntity> findByParticipanteIdAndFechaBetween(UUID participanteId, LocalDate desde, LocalDate hasta);
 
+    /** Foco 2 (issue #212): la capa de fecha exacta de varios habitos para todo un rango, en una consulta (antes, una por fecha). */
+    List<HorarioPorFechaJpaEntity> findByParticipanteIdAndHabitoIdInAndFechaBetween(
+            UUID participanteId, Collection<UUID> habitoIds, LocalDate desde, LocalDate hasta);
+
+    /** Foco 2 (issue #212): las fechas que el aprendiz apago (V38) en todo un rango, en una consulta (antes, {@link #apagadosEn} por fecha). */
+    @Query("SELECT h FROM HorarioPorFechaJpaEntity h "
+            + "WHERE h.participanteId = :participanteId AND h.fecha BETWEEN :desde AND :hasta AND h.activo = false")
+    List<HorarioPorFechaJpaEntity> apagadosEntre(UUID participanteId, LocalDate desde, LocalDate hasta);
+
     List<HorarioPorFechaJpaEntity> findByParticipanteIdAndHabitoIdAndFechaBetween(
             UUID participanteId, UUID habitoId, LocalDate desde, LocalDate hasta);
 

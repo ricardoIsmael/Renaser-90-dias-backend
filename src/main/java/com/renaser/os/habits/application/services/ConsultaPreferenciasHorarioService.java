@@ -36,6 +36,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -127,18 +128,99 @@ public class ConsultaPreferenciasHorarioService implements ConsultarPreferencias
         // Spec 008: el aviso del listado es el GENERAL del habito (sin el del dia de la semana consultado),
         // porque el APK anterior lo reescribe como general y el editor nuevo lo toma como lo que heredan los
         // dias sin aviso propio. El de cada dia va aparte, en `diasDeLaSemana`.
-        Map<HabitoId, PreferenciaHorario> preferencias = loadPreferenciaPort
-                .porParticipanteHabitosYFechaSinAvisoDelDia(actorId, ids, hoy)
-                .stream().collect(Collectors.toMap(PreferenciaHorario::habitoId, p -> p));
+        List<PreferenciaHorario> preferencias = loadPreferenciaPort.porParticipanteHabitosYFechaSinAvisoDelDia(actorId, ids, hoy);
         List<CambioHorarioPendiente> cambios = loadCambioPendientePort.deParticipante(actorId);
+        TipoDia tipoDia = TipoDia.delDia(hoy);
+        Map<HabitoId, Integer> yaGenerados = diasMasAltosYaGenerados(actorId, candidatosAYaCorrio(diaPrograma, tipoDia, horarios));
+        BaseDeLaSemana base = baseDeLaSemana(actorId, ids, cambios, hoy);
+        List<FechaPropia> fechasPropias = loadPreferenciaPort.fechasPropiasEntre(actorId, hoy, hoy.plusDays(DIAS_DE_FECHAS_PROPIAS));
+        return vistasDelDia(habitos, hoy, diaPrograma, horarios, preferencias, cambios, yaGenerados, base, fechasPropias);
+    }
+
+    /**
+     * Foco 2 del plan de escala (A-1, issue #212): lo mismo que {@link #consultar(UserId, LocalDate)} hace con UNA fecha, para cada fecha del rango
+     * y sin la cuota, leyendo cada capa UNA vez para todo el rango: la participacion, el catalogo aplicable (con su historial de rol y sus
+     * audiencias), los personales, los horarios del catalogo, las capas de preferencia, los cambios pendientes, «ya corrio», la base de la semana y
+     * las fechas propias. Antes Mi Radar y los huecos llamaban a {@code consultar} una vez por dia (unas 15 consultas cada vez).
+     *
+     * <p><b>La precedencia no se reescribe</b>: cada fecha se arma con {@link #vistasDelDia}, la misma funcion del camino de un dia, con los mismos
+     * datos que ese camino leeria para esa fecha (lo de otras fechas se filtra antes de pasarlo). {@code HorarioDelDiaFinderSemanaIT} compara los
+     * dos caminos dia por dia.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<LocalDate, List<HorarioDeHabito>> horariosEntre(UserId actorId, LocalDate desde, LocalDate hasta) {
+        ProgresoParticipanteHabits progreso = requireProgreso(actorId);
+        LocalDate hoy = clock.now().atZone(ZoneId.of(progreso.timezone())).toLocalDate();
+        List<LocalDate> fechas = desde.datesUntil(hasta.plusDays(1)).toList();
+        Map<LocalDate, List<Habito>> globales = catalogoAplicable.globalesParaFechas(actorId, progreso, fechas);
+        List<Habito> personales = loadHabitoPort.personalesActivosDe(actorId);
+        Map<LocalDate, List<Habito>> habitosPorFecha = new LinkedHashMap<>();
+        Map<HabitoId, Habito> todos = new LinkedHashMap<>();
+        for (LocalDate fecha : fechas) {
+            List<Habito> delDia = new ArrayList<>(globales.getOrDefault(fecha, List.of()));
+            delDia.addAll(personales);
+            habitosPorFecha.put(fecha, delDia);
+            delDia.forEach(habito -> todos.putIfAbsent(habito.id(), habito));
+        }
+        Map<LocalDate, List<HorarioDeHabito>> porFecha = new LinkedHashMap<>();
+        if (todos.isEmpty()) {
+            fechas.forEach(fecha -> porFecha.put(fecha, List.of()));
+            return porFecha;
+        }
+        Set<HabitoId> ids = todos.keySet();
+        Map<HabitoId, HorariosDelHabito> horarios = HorariosDelHabito.porHabito(List.copyOf(todos.values()), loadHorarioPort.porHabitos(ids));
+        Map<LocalDate, List<PreferenciaHorario>> preferencias = loadPreferenciaPort
+                .porParticipanteHabitosYFechasSinAvisoDelDia(actorId, ids, desde, hasta);
+        List<CambioHorarioPendiente> cambios = loadCambioPendientePort.deParticipante(actorId);
+        // «Ya corrio» (D-200): UNA consulta con los candidatos de todas las fechas; a cada fecha le llegan solo los suyos, como en el camino de un dia.
+        Map<LocalDate, Integer> diaDelPrograma = new LinkedHashMap<>();
+        Map<LocalDate, List<HabitoId>> candidatos = new LinkedHashMap<>();
+        Set<HabitoId> todosLosCandidatos = new java.util.LinkedHashSet<>();
+        for (LocalDate fecha : fechas) {
+            int dia = Math.toIntExact(progreso.diaPrograma() + ChronoUnit.DAYS.between(hoy, fecha));
+            diaDelPrograma.put(fecha, dia);
+            List<HabitoId> delDia = candidatosAYaCorrio(dia, TipoDia.delDia(fecha), soloDe(horarios, habitosPorFecha.get(fecha)));
+            candidatos.put(fecha, delDia);
+            todosLosCandidatos.addAll(delDia);
+        }
+        Map<HabitoId, Integer> yaGenerados = diasMasAltosYaGenerados(actorId, List.copyOf(todosLosCandidatos));
+        Map<HabitoId, PreferenciaHorario> generales = generalesDe(actorId, ids);
+        Map<HabitoId, List<HorarioSemanal>> filas = filasDe(actorId, ids);
+        List<FechaPropia> fechasPropias = loadPreferenciaPort.fechasPropiasEntre(actorId, desde, hasta.plusDays(DIAS_DE_FECHAS_PROPIAS));
+        for (LocalDate fecha : fechas) {
+            List<Habito> habitos = habitosPorFecha.get(fecha);
+            if (habitos.isEmpty()) {
+                porFecha.put(fecha, List.of());
+                continue;
+            }
+            Map<HabitoId, Integer> yaGeneradosDelDia = new java.util.HashMap<>();
+            candidatos.get(fecha).stream().filter(yaGenerados::containsKey).forEach(id -> yaGeneradosDelDia.put(id, yaGenerados.get(id)));
+            BaseDeLaSemana base = new BaseDeLaSemana(generales, vigentesEl(cambios, fecha), filas);
+            porFecha.put(fecha, vistasDelDia(habitos, fecha, diaDelPrograma.get(fecha), horarios,
+                    preferencias.getOrDefault(fecha, List.of()), cambios, yaGeneradosDelDia, base, fechasPropias));
+        }
+        return porFecha;
+    }
+
+    /**
+     * Los horarios de UNA fecha ya resueltos, con lo leido de la base: el MISMO armado para la lectura de un dia y para la de un rango. Lo que
+     * llega de mas (preferencias de otros habitos, cambios y fechas propias de otras fechas) se descarta aca, con el mismo criterio de siempre.
+     */
+    private static List<HorarioDeHabito> vistasDelDia(List<Habito> habitos, LocalDate hoy, int diaPrograma,
+                                                      Map<HabitoId, HorariosDelHabito> horarios,
+                                                      List<PreferenciaHorario> preferenciasDelDia,
+                                                      List<CambioHorarioPendiente> cambios, Map<HabitoId, Integer> yaGenerados,
+                                                      BaseDeLaSemana base, List<FechaPropia> fechasPropiasLeidas) {
+        Map<HabitoId, PreferenciaHorario> preferencias = preferenciasDelDia.stream()
+                .collect(Collectors.toMap(PreferenciaHorario::habitoId, p -> p));
         Map<HabitoId, CambioHorarioPendiente> programados = cambios.stream()
                 .filter(c -> c.fechaEfectiva().isAfter(hoy))
                 .collect(Collectors.toMap(CambioHorarioPendiente::habitoId, c -> c));
         TipoDia tipoDia = TipoDia.delDia(hoy);
-        Map<HabitoId, Integer> yaGenerados = diasMasAltosYaGenerados(actorId, diaPrograma, tipoDia, horarios);
-        BaseDeLaSemana base = baseDeLaSemana(actorId, ids, cambios, hoy);
-        Map<HabitoId, List<FechaPropia>> fechasPropias = loadPreferenciaPort
-                .fechasPropiasEntre(actorId, hoy, hoy.plusDays(DIAS_DE_FECHAS_PROPIAS)).stream()
+        LocalDate ultimaFechaPropia = hoy.plusDays(DIAS_DE_FECHAS_PROPIAS);
+        Map<HabitoId, List<FechaPropia>> fechasPropias = fechasPropiasLeidas.stream()
+                .filter(f -> !f.fecha().isBefore(hoy) && !f.fecha().isAfter(ultimaFechaPropia))
                 .collect(Collectors.groupingBy(FechaPropia::habitoId));
 
         return habitos.stream()
@@ -153,6 +235,13 @@ public class ConsultaPreferenciasHorarioService implements ConsultarPreferencias
                 .toList();
     }
 
+    /** Los horarios de catalogo de los habitos de UNA fecha (los candidatos a «ya corrio» se buscan solo entre ellos). */
+    private static Map<HabitoId, HorariosDelHabito> soloDe(Map<HabitoId, HorariosDelHabito> horarios, List<Habito> habitos) {
+        Map<HabitoId, HorariosDelHabito> delDia = new LinkedHashMap<>();
+        habitos.forEach(habito -> delDia.put(habito.id(), horarios.getOrDefault(habito.id(), SIN_HORARIOS)));
+        return delDia;
+    }
+
     /**
      * Lo que rige POR DEBAJO de los dias de la semana, para resolver los siete dias de cada habito sin una
      * consulta por habito: la preferencia general, el cambio general ya vigente (D-91) y las filas de dia de
@@ -160,14 +249,27 @@ public class ConsultaPreferenciasHorarioService implements ConsultarPreferencias
      */
     private BaseDeLaSemana baseDeLaSemana(UserId actorId, Set<HabitoId> ids, List<CambioHorarioPendiente> cambios,
                                           LocalDate consultada) {
-        Map<HabitoId, PreferenciaHorario> generales = loadPreferenciaPort.porParticipanteYHabitos(actorId, ids)
+        Map<HabitoId, PreferenciaHorario> generales = generalesDe(actorId, ids);
+        Map<HabitoId, CambioHorarioPendiente> vigentes = vigentesEl(cambios, consultada);
+        Map<HabitoId, List<HorarioSemanal>> filas = filasDe(actorId, ids);
+        return new BaseDeLaSemana(generales, vigentes, filas);
+    }
+
+    private Map<HabitoId, PreferenciaHorario> generalesDe(UserId actorId, Set<HabitoId> ids) {
+        return loadPreferenciaPort.porParticipanteYHabitos(actorId, ids)
                 .stream().collect(Collectors.toMap(PreferenciaHorario::habitoId, p -> p));
-        Map<HabitoId, CambioHorarioPendiente> vigentes = cambios.stream()
+    }
+
+    private Map<HabitoId, List<HorarioSemanal>> filasDe(UserId actorId, Set<HabitoId> ids) {
+        return loadPreferenciaPort.horariosSemanalesDe(actorId, ids).stream()
+                .collect(Collectors.groupingBy(f -> f.preferencia().habitoId()));
+    }
+
+    /** El cambio general ya vigente en la fecha consultada (D-91), por habito. */
+    private static Map<HabitoId, CambioHorarioPendiente> vigentesEl(List<CambioHorarioPendiente> cambios, LocalDate consultada) {
+        return cambios.stream()
                 .filter(c -> !c.fechaEfectiva().isAfter(consultada))
                 .collect(Collectors.toMap(CambioHorarioPendiente::habitoId, c -> c));
-        Map<HabitoId, List<HorarioSemanal>> filas = loadPreferenciaPort.horariosSemanalesDe(actorId, ids).stream()
-                .collect(Collectors.groupingBy(f -> f.preferencia().habitoId()));
-        return new BaseDeLaSemana(generales, vigentes, filas);
     }
 
     /** Los tres mapas de {@link #baseDeLaSemana}, y como se mezclan en la semana de UN habito. */
@@ -207,14 +309,17 @@ public class ConsultaPreferenciasHorarioService implements ConsultarPreferencias
      * con su hora pero aca (Plan y el acompanante) aparecia sin hora. UNA consulta, y solo si algun
      * habito la necesita.
      */
-    private Map<HabitoId, Integer> diasMasAltosYaGenerados(UserId actorId, int diaPrograma, TipoDia tipoDia,
-                                                           Map<HabitoId, HorariosDelHabito> horarios) {
-        List<HabitoId> candidatos = horarios.entrySet().stream()
+    private Map<HabitoId, Integer> diasMasAltosYaGenerados(UserId actorId, List<HabitoId> candidatos) {
+        return candidatos.isEmpty() ? Map.of()
+                : loadRegistroPort.diaProgramaMasAltoGeneradoPorHabito(actorId, candidatos);
+    }
+
+    /** Los habitos cuyo horario de catalogo necesita saber si ya corrieron ese dia del programa (D-200). */
+    private static List<HabitoId> candidatosAYaCorrio(int diaPrograma, TipoDia tipoDia, Map<HabitoId, HorariosDelHabito> horarios) {
+        return horarios.entrySet().stream()
                 .filter(e -> e.getValue().necesitaSaberSiYaCorrio(diaPrograma, tipoDia))
                 .map(Map.Entry::getKey)
                 .toList();
-        return candidatos.isEmpty() ? Map.of()
-                : loadRegistroPort.diaProgramaMasAltoGeneradoPorHabito(actorId, candidatos);
     }
 
     /** Las fechas propias de UN habito ya resueltas: el dia de la semana que les toca con la fila encima (spec 028). */

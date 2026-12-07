@@ -2,6 +2,7 @@ package com.renaser.os.mentoring.application.services;
 
 import com.renaser.os.calendar.api.EventosDelParticipanteFinder;
 import com.renaser.os.habits.api.HorarioDelDiaFinder;
+import com.renaser.os.habits.api.HorarioDelDiaFinder.HorariosDelDia;
 import com.renaser.os.habits.api.RegistrosDeHabitoFinder;
 import com.renaser.os.habits.api.RegistrosDeHabitoFinder.RegistroDeHabito;
 import com.renaser.os.mentoring.domain.model.huecos.Cumplible;
@@ -61,11 +62,13 @@ class CalculoDeLosHuecos {
      */
     SemanaDeHuecos calcular(ParticipacionPrograma persona, LocalDate lunes, LocalDate hoy) {
         Fuentes fuentes = leer(persona, lunes);
+        Map<LocalDate, HorariosDelDia> horariosDeLaSemana = persona.activado()
+                ? horarios.deFechas(persona.participanteId(), lunes, lunes.plusDays(DIAS_DE_LA_SEMANA - 1L)) : Map.of();
         List<DiaDeHuecos> dias = new ArrayList<>();
         List<Cumplible> cumplibles = new ArrayList<>();
         for (int i = 0; i < DIAS_DE_LA_SEMANA; i++) {
             LocalDate fecha = lunes.plusDays(i);
-            HabitosDeUnDia habitos = habitosDe(persona, fecha, hoy, fuentes);
+            HabitosDeUnDia habitos = habitosDe(persona, fecha, hoy, horariosDeLaSemana.get(fecha), fuentes);
             List<Cumplible> delDia = new ArrayList<>(habitos.cumplibles());
             delDia.addAll(fuentes.cumplibles(fecha));
             // Lo real de cada día y el de la semana salen de los mismos cumplibles: la suma de los días es el total.
@@ -91,12 +94,13 @@ class CalculoDeLosHuecos {
         return new Fuentes(registrosPorDia, acciones.entre(id, lunes, domingo), delCalendario, agenda.semanaDe(id));
     }
 
-    private HabitosDeUnDia habitosDe(ParticipacionPrograma persona, LocalDate fecha, LocalDate hoy, Fuentes fuentes) {
+    /** {@code horariosDelDia}: el de esa fecha, de la semana leida de una vez (foco 2, issue #212); sin Dia 1 elegido no se lee. */
+    private static HabitosDeUnDia habitosDe(ParticipacionPrograma persona, LocalDate fecha, LocalDate hoy, HorariosDelDia horariosDelDia,
+                                            Fuentes fuentes) {
         if (!persona.activado()) {
             return HabitosDeUnDia.ninguno();
         }
-        return HabitosDeUnDia.de(hoy, horarios.deFecha(persona.participanteId(), fecha), fuentes.registrosDe(fecha),
-                persona.duracionDias());
+        return HabitosDeUnDia.de(hoy, horariosDelDia, fuentes.registrosDe(fecha), persona.duracionDias());
     }
 
     /** Lo leído de los otros módulos para la semana entera, con lo que cada día saca de ahí. */

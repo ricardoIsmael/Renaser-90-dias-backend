@@ -6,6 +6,7 @@ import com.renaser.os.habits.application.ports.out.habito.LoadHabitoPort;
 import com.renaser.os.habits.application.ports.out.participante.ConsultarProgresoParticipanteHabitsPort.ProgresoParticipanteHabits;
 import com.renaser.os.habits.domain.model.audiencia.CodigoDeRol;
 import com.renaser.os.habits.domain.model.audiencia.HistorialDeAudiencia;
+import com.renaser.os.habits.domain.model.audiencia.HistorialDeRol;
 import com.renaser.os.habits.domain.model.habito.Habito;
 import com.renaser.os.habits.domain.model.habito.HabitoId;
 import com.renaser.os.shared.domain.Formacion;
@@ -74,15 +75,39 @@ public class CatalogoAplicable {
         return separar(persona, progreso, dia, loadHabitoPort.catalogoActivo()).get(false).stream().map(Habito::id).collect(Collectors.toSet());
     }
 
+    /**
+     * {@link #globalesPara} para cada una de varias fechas, leyendo UNA vez el catálogo de su formación, su historial de rol y las audiencias
+     * (plan de escala, foco 2, issue #212): antes eran tres consultas por fecha. Cada fecha se decide con la misma regla de {@link #globalesPara}.
+     */
+    public Map<LocalDate, List<Habito>> globalesParaFechas(UserId persona, ProgresoParticipanteHabits progreso,
+                                                           java.util.Collection<LocalDate> fechas) {
+        List<Habito> activos = loadHabitoPort.catalogoActivoDeFormacion(progreso.formacion());
+        Map<LocalDate, List<Habito>> porFecha = new java.util.LinkedHashMap<>();
+        if (activos.isEmpty()) {
+            fechas.forEach(fecha -> porFecha.put(fecha, List.of()));
+            return porFecha;
+        }
+        HistorialDeRol historial = historialDeRolPort.de(persona);
+        Map<HabitoId, HistorialDeAudiencia> audiencias = audienciasPort.deHabitos(activos.stream().map(Habito::id).toList());
+        fechas.forEach(fecha -> porFecha.put(fecha, separar(progreso, fecha, activos, historial, audiencias).get(true)));
+        return porFecha;
+    }
+
     private Map<Boolean, List<Habito>> separar(UserId persona, ProgresoParticipanteHabits progreso, LocalDate dia, List<Habito> activos) {
         if (activos.isEmpty()) {
             return Map.of(true, List.of(), false, List.of());
         }
-        ZoneId zona = ZoneId.of(progreso.timezone());
-        CodigoDeRol rol = historialDeRolPort.de(persona)
-                .vigenteEl(dia, zona, CodigoDeRol.of(progreso.rol().name()));
+        HistorialDeRol historial = historialDeRolPort.de(persona);
         Map<HabitoId, HistorialDeAudiencia> audiencias = audienciasPort.deHabitos(
                 activos.stream().map(Habito::id).toList());
+        return separar(progreso, dia, activos, historial, audiencias);
+    }
+
+    /** La regla, con lo ya leído: rigen la audiencia y el rol guardados antes de ese día en la zona de la persona, y la formación. */
+    private static Map<Boolean, List<Habito>> separar(ProgresoParticipanteHabits progreso, LocalDate dia, List<Habito> activos,
+                                                      HistorialDeRol historial, Map<HabitoId, HistorialDeAudiencia> audiencias) {
+        ZoneId zona = ZoneId.of(progreso.timezone());
+        CodigoDeRol rol = historial.vigenteEl(dia, zona, CodigoDeRol.of(progreso.rol().name()));
         Formacion formacion = progreso.formacion();
         return activos.stream().collect(Collectors.partitioningBy(h -> h.esDeFormacion(formacion) && audiencias
                 .getOrDefault(h.id(), HistorialDeAudiencia.vacio()).vigenteEl(dia, zona).aplicaA(rol)));

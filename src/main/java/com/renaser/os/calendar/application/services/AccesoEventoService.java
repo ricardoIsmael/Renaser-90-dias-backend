@@ -1,6 +1,7 @@
 package com.renaser.os.calendar.application.services;
 
 import com.renaser.os.calendar.application.ports.out.celula.ConsultarPertenenciaAGrupoPort;
+import com.renaser.os.calendar.application.ports.out.celula.GruposDeHoyPort;
 import com.renaser.os.calendar.application.ports.out.curso.ResolverAudienciaCursoPort;
 import com.renaser.os.calendar.application.ports.out.elegibilidad.ConsultarElegibilidadEventoPort;
 import com.renaser.os.calendar.application.ports.out.nivelmembresia.LoadNivelMembresiaPort;
@@ -12,6 +13,7 @@ import com.renaser.os.calendar.domain.model.evento.ResolverAudiencia;
 import com.renaser.os.calendar.domain.model.evento.ResolverAudiencia.EventoAudiencia;
 import com.renaser.os.calendar.domain.model.evento.ResolverAudiencia.VisorContexto;
 import com.renaser.os.calendar.domain.model.evento.RolUsuario;
+import com.renaser.os.calendar.domain.model.evento.TipoEvento;
 import com.renaser.os.calendar.domain.model.nivelmembresia.NivelMembresia;
 import com.renaser.os.calendar.domain.model.nivelmembresia.ProgresoNivel;
 import com.renaser.os.shared.domain.AlcanceDeFormacion;
@@ -33,6 +35,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Logica de acceso COMPARTIDA entre {@code EventoService} y {@code ConfirmacionService}
@@ -54,20 +58,26 @@ class AccesoEventoService {
     /** Spec 044: la audiencia elegida guardada y las reglas de quién está dentro. {@code null} en las pruebas que no la usan. */
     private final AudienciaElegidaPort audienciaPort;
     private final AudienciaElegidaService audienciaElegida;
+    /**
+     * Plan de escala, foco 5: todos los grupos de hoy del visor en una lectura. {@code null} en las pruebas que no lo usan: entonces
+     * {@link ContextoDeAcceso} pregunta {@code perteneceHoy} grupo por grupo y recuerda la respuesta.
+     */
+    private final GruposDeHoyPort gruposDeHoyPort;
 
     AccesoEventoService(ConsultarProgresoParticipanteCalendarPort progresoPort, LoadNivelMembresiaPort nivelPort,
                          ResolverAudienciaCursoPort cursoPort, ConsultarElegibilidadEventoPort elegibilidadPort,
                          ConsultarPertenenciaAGrupoPort pertenenciaAGrupoPort, AlcanceDeFormacionFinder formaciones) {
-        this(progresoPort, nivelPort, cursoPort, elegibilidadPort, pertenenciaAGrupoPort, formaciones, null, null);
+        this(progresoPort, nivelPort, cursoPort, elegibilidadPort, pertenenciaAGrupoPort, formaciones, null, null, null);
     }
 
     @Autowired
     AccesoEventoService(ConsultarProgresoParticipanteCalendarPort progresoPort, LoadNivelMembresiaPort nivelPort,
                          ResolverAudienciaCursoPort cursoPort, ConsultarElegibilidadEventoPort elegibilidadPort,
                          ConsultarPertenenciaAGrupoPort pertenenciaAGrupoPort, AlcanceDeFormacionFinder formaciones,
-                         AudienciaElegidaPort audienciaPort, AudienciaElegidaService audienciaElegida) {
+                         AudienciaElegidaPort audienciaPort, AudienciaElegidaService audienciaElegida, GruposDeHoyPort gruposDeHoyPort) {
         this.audienciaPort = audienciaPort;
         this.audienciaElegida = audienciaElegida;
+        this.gruposDeHoyPort = gruposDeHoyPort;
         this.formaciones = formaciones;
         this.progresoPort = progresoPort;
         this.nivelPort = nivelPort;
@@ -125,9 +135,14 @@ class AccesoEventoService {
     }
 
     VisorContexto buildVisor(ProgresoParticipanteCalendar progreso) {
+        return buildVisor(progreso, ContextoDeAcceso.directo(this, null));
+    }
+
+    /** Lo mismo con los niveles que ya leyó (o leerá una sola vez) el contexto de la lista. */
+    VisorContexto buildVisor(ProgresoParticipanteCalendar progreso, ContextoDeAcceso contexto) {
         int rango = 0;
         if (progreso.rol() == RolUsuario.TRAINEE) {
-            List<NivelMembresia> niveles = nivelPort.listar();
+            List<NivelMembresia> niveles = contexto.niveles();
             rango = ProgresoNivel.resolverRango(ProgresoNivel.porcentajeDeProgreso(progreso.diaPrograma(), progreso.duracionDias()), niveles);
         }
         return new VisorContexto(progreso.rol(), rango, progreso.celulaId());
@@ -147,16 +162,34 @@ class AccesoEventoService {
      */
     boolean puedeAcceder(UserId actorId, ProgresoParticipanteCalendar progreso, VisorContexto visor, Evento evento,
                          Map<EventoId, AudienciaElegida> precargadas) {
-        EventoAudiencia audiencia = proyectarAudiencia(evento);
+        return puedeAcceder(actorId, progreso, visor, evento, precargadas, ContextoDeAcceso.directo(this, actorId));
+    }
+
+    /**
+     * Lo mismo con un {@link ContextoDeAcceso}: las respuestas que no dependen del evento (niveles, grupos y cursos del visor, su semáforo, el rol
+     * de quien creó cada evento) se piden una vez para toda la lista, no una vez por evento (plan de escala, foco 5, A-3). Con
+     * {@link ContextoDeAcceso#directo} es exactamente el camino de antes, pregunta por pregunta.
+     */
+    boolean puedeAcceder(UserId actorId, ProgresoParticipanteCalendar progreso, VisorContexto visor, Evento evento,
+                         Map<EventoId, AudienciaElegida> precargadas, ContextoDeAcceso contexto) {
+        EventoAudiencia audiencia = proyectarAudiencia(evento, contexto);
         boolean pertenece = evento.tipoAudiencia() == TipoAudiencia.SELECCION
-                ? estaEnLaAudienciaElegida(actorId, visor, evento, precargadas)
-                : perteneceAlDestino(actorId, visor, evento);
+                ? estaEnLaAudienciaElegida(actorId, visor, evento, precargadas, contexto)
+                : perteneceAlDestino(visor, evento, contexto);
         if (!ResolverAudiencia.puedeVer(visor, audiencia, pertenece)) {
             return false;
         }
         // rol_privilegiado del repo viejo: ADMIN/ALCHEMIST/MENTOR siempre elegibles; solo TRAINEE se consulta.
         return visor.rol() != RolUsuario.TRAINEE || !ReglasPorTipoEvento.requiereElegibilidad(evento.tipoEvento())
-                || elegibilidadPort.esElegible(actorId, evento.tipoEvento());
+                || contexto.esElegible(evento.tipoEvento());
+    }
+
+    /**
+     * El contexto de una lista de eventos del mismo visor (Hoy, el calendario): recuerda cada respuesta y lee los grupos del visor de una vez.
+     * Vive lo que dura la lista; no se guarda entre pedidos.
+     */
+    ContextoDeAcceso contextoDeLista(UserId actorId) {
+        return ContextoDeAcceso.memorizado(this, actorId);
     }
 
     /**
@@ -172,15 +205,16 @@ class AccesoEventoService {
      * Spec 044 (FR-013): un evento con audiencia elegida lo ven la audiencia, quien lo creó y el líder si lo creó uno de sus mentores (P7). ADMIN y
      * ALCHEMIST ya pasaron por {@link ResolverAudiencia#puedeVer}.
      */
-    private boolean estaEnLaAudienciaElegida(UserId actorId, VisorContexto visor, Evento evento, Map<EventoId, AudienciaElegida> precargadas) {
+    private boolean estaEnLaAudienciaElegida(UserId actorId, VisorContexto visor, Evento evento, Map<EventoId, AudienciaElegida> precargadas,
+                                             ContextoDeAcceso contexto) {
         if (audienciaElegida == null || visor.rol() == RolUsuario.ADMIN || visor.rol() == RolUsuario.ALCHEMIST) {
             return false;
         }
-        if (esLiderDeQuienLoCreo(actorId, visor.rol(), evento)) {
+        if (esLiderDeQuienLoCreo(actorId, visor.rol(), evento, contexto)) {
             return true;
         }
         AudienciaElegida elegida = precargadas.containsKey(evento.id()) ? precargadas.get(evento.id()) : audienciaPort.de(evento.id());
-        return audienciaElegida.incluye(evento, elegida, actorId, visor.rol());
+        return audienciaElegida.incluye(evento, elegida, actorId, visor.rol(), contexto::perteneceA, contexto::esAlumnoDe);
     }
 
     /** La audiencia elegida de los eventos {@code SELECCION} de la lista, en una sola lectura. */
@@ -202,13 +236,17 @@ class AccesoEventoService {
      * HOY de quien lo creó) de una formación que el líder ve.
      */
     boolean esLiderDeQuienLoCreo(UserId actorId, RolUsuario rolActor, Evento evento) {
+        return esLiderDeQuienLoCreo(actorId, rolActor, evento, ContextoDeAcceso.directo(this, actorId));
+    }
+
+    private boolean esLiderDeQuienLoCreo(UserId actorId, RolUsuario rolActor, Evento evento, ContextoDeAcceso contexto) {
         if (rolActor != RolUsuario.MENTOR_LEAD || evento.creadoPor() == null || evento.creadoPor().equals(actorId)) {
             return false;
         }
-        if (!formaciones.de(actorId).incluye(evento.formacion())) {
+        if (!contexto.alcance().incluye(evento.formacion())) {
             return false;
         }
-        return progresoPort.deParticipante(evento.creadoPor()).map(p -> p.rol() == RolUsuario.MENTOR).orElse(false);
+        return contexto.rolDe(evento.creadoPor()).map(rol -> rol == RolUsuario.MENTOR).orElse(false);
     }
 
     /**
@@ -232,6 +270,37 @@ class AccesoEventoService {
         }
     }
 
+    // ─── Lo que pregunta ContextoDeAcceso: cada uno es la pregunta de antes, tal cual ──────────────────────────
+
+    List<NivelMembresia> leerNiveles() {
+        return nivelPort.listar();
+    }
+
+    boolean leerSiTieneCurso(UserId actorId, String cursoId) {
+        return cursoPort.tieneAcceso(actorId, cursoId);
+    }
+
+    boolean leerSiPerteneceHoy(UUID celulaId, UserId actorId) {
+        return pertenenciaAGrupoPort.perteneceHoy(celulaId, actorId);
+    }
+
+    /** {@code null} si no hay puerto en lote (pruebas): entonces se pregunta grupo por grupo. */
+    Set<UUID> leerGruposDeHoy(UserId actorId) {
+        return gruposDeHoyPort == null ? null : gruposDeHoyPort.gruposDe(actorId);
+    }
+
+    boolean leerSiEsElegible(UserId actorId, TipoEvento tipo) {
+        return elegibilidadPort.esElegible(actorId, tipo);
+    }
+
+    AlcanceDeFormacion leerAlcance(UserId actorId) {
+        return formaciones.de(actorId);
+    }
+
+    boolean leerSiEsAlumnoDe(UserId persona, UserId mentor) {
+        return audienciaElegida.esAlumnoDe(persona, mentor);
+    }
+
     /** El rol de hoy de una persona, si existe. */
     Optional<RolUsuario> rolDe(UserId persona) {
         return progresoPort.deParticipante(persona).map(ProgresoParticipanteCalendar::rol);
@@ -245,22 +314,22 @@ class AccesoEventoService {
         return Optional.of(audienciaPort.de(evento.id()));
     }
 
-    private boolean perteneceAlDestino(UserId actorId, VisorContexto visor, Evento evento) {
+    private boolean perteneceAlDestino(VisorContexto visor, Evento evento, ContextoDeAcceso contexto) {
         if (visor.rol() == RolUsuario.ADMIN || visor.rol() == RolUsuario.ALCHEMIST) {
             return false;
         }
         return switch (evento.tipoAudiencia()) {
-            case CURSO -> evento.cursoId() != null && cursoPort.tieneAcceso(actorId, evento.cursoId());
+            case CURSO -> evento.cursoId() != null && contexto.tieneCurso(evento.cursoId());
             case CELULA -> evento.celulaDestinoId() != null && !evento.celulaDestinoId().equals(visor.celulaId())
-                    && pertenenciaAGrupoPort.perteneceHoy(evento.celulaDestinoId(), actorId);
+                    && contexto.perteneceA(evento.celulaDestinoId());
             case TODOS, NIVEL_MINIMO, ROLES, SELECCION -> false;
         };
     }
 
-    private EventoAudiencia proyectarAudiencia(Evento evento) {
+    private EventoAudiencia proyectarAudiencia(Evento evento, ContextoDeAcceso contexto) {
         Integer rangoNivel = null;
         if (evento.nivelMinimoId() != null) {
-            rangoNivel = nivelPort.listar().stream()
+            rangoNivel = contexto.niveles().stream()
                     .filter(n -> n.id() == evento.nivelMinimoId())
                     .findFirst().map(NivelMembresia::rango).orElse(null);
         }

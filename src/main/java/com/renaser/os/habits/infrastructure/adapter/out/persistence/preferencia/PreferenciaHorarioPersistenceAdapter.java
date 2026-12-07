@@ -100,10 +100,57 @@ class PreferenciaHorarioPersistenceAdapter implements LoadPreferenciaHorarioPort
     private List<PreferenciaHorario> resolverPorCapas(UserId participanteId, Collection<HabitoId> habitoIds,
                                                       LocalDate fecha, boolean conAvisoDelDia) {
         if (habitoIds.isEmpty()) return List.of();
+        var ids = habitoIds.stream().map(HabitoId::value).toList();
+        short diaIso = (short) fecha.getDayOfWeek().getValue();
+        CapasDelHorario capas = new CapasDelHorario(porParticipanteYHabitos(participanteId, habitoIds),
+                pendientesRepository.findByParticipanteId(participanteId.value()),
+                semanalRepository.findByParticipanteIdAndHabitoIdInAndDiaSemana(participanteId.value(), ids, diaIso),
+                fechasRepository.findByParticipanteIdAndHabitoIdInAndFecha(participanteId.value(), ids, fecha));
+        return resolverEn(participanteId, habitoIds, capas, fecha, conAvisoDelDia);
+    }
+
+    /**
+     * Foco 2 del plan de escala (A-1, issue #212): lo mismo que {@link #porParticipanteHabitosYFechaSinAvisoDelDia} para cada fecha de un rango,
+     * con UNA consulta por capa para todo el rango (las filas de dia de la semana de los siete dias y las de fecha exacta entre {@code desde} y
+     * {@code hasta}) en vez de cuatro por fecha. Cada fecha se resuelve con {@link #resolverEn}, la MISMA mezcla de capas de la lectura de un dia.
+     */
+    @Override
+    public Map<LocalDate, List<PreferenciaHorario>> porParticipanteHabitosYFechasSinAvisoDelDia(UserId participanteId,
+                                                                                            Collection<HabitoId> habitoIds,
+                                                                                            LocalDate desde, LocalDate hasta) {
+        Map<LocalDate, List<PreferenciaHorario>> porFecha = new java.util.LinkedHashMap<>();
+        if (habitoIds.isEmpty()) {
+            desde.datesUntil(hasta.plusDays(1)).forEach(fecha -> porFecha.put(fecha, List.of()));
+            return porFecha;
+        }
+        var ids = habitoIds.stream().map(HabitoId::value).toList();
+        CapasDelHorario capas = new CapasDelHorario(porParticipanteYHabitos(participanteId, habitoIds),
+                pendientesRepository.findByParticipanteId(participanteId.value()),
+                semanalRepository.findByParticipanteIdAndHabitoIdIn(participanteId.value(), ids),
+                fechasRepository.findByParticipanteIdAndHabitoIdInAndFechaBetween(participanteId.value(), ids, desde, hasta));
+        desde.datesUntil(hasta.plusDays(1)).forEach(fecha -> porFecha.put(fecha, resolverEn(participanteId, habitoIds, capas, fecha, false)));
+        return porFecha;
+    }
+
+    /**
+     * Las cuatro capas leidas de la base, de la mas general a la mas especifica. Pueden traer filas de otros dias (la lectura de un rango
+     * las trae todas juntas): {@link #resolverEn} toma solo las de la fecha que resuelve.
+     */
+    private record CapasDelHorario(List<PreferenciaHorario> generales, List<CambioHorarioPendienteJpaEntity> pendientes,
+                                   List<HorarioSemanalJpaEntity> semanales, List<HorarioPorFechaJpaEntity> fechas) {
+    }
+
+    /**
+     * Las capas, de la mas general a la mas especifica: preferencia general, cambio general ya vigente
+     * (D-91), dia de la semana y fecha exacta. {@code conAvisoDelDia = false} deja fuera SOLO el aviso
+     * propio de la capa del dia de la semana (spec 008) y de la fecha (spec 028): lo demas, hora incluida, es igual.
+     */
+    private static List<PreferenciaHorario> resolverEn(UserId participanteId, Collection<HabitoId> habitoIds, CapasDelHorario capas,
+                                                       LocalDate fecha, boolean conAvisoDelDia) {
         Map<HabitoId, PreferenciaHorario> efectivos = new HashMap<>();
-        porParticipanteYHabitos(participanteId, habitoIds).forEach(p -> efectivos.put(p.habitoId(), p));
+        capas.generales().forEach(p -> efectivos.put(p.habitoId(), p));
         // Conserva los cambios generales de clientes anteriores, solo desde su fecha efectiva.
-        for (var p : pendientesRepository.findByParticipanteId(participanteId.value())) {
+        for (var p : capas.pendientes()) {
             HabitoId id = HabitoId.of(p.getHabitoId());
             if (habitoIds.contains(id) && !p.getFechaEfectiva().isAfter(fecha)) {
                 var anterior = efectivos.get(id);
@@ -116,7 +163,6 @@ class PreferenciaHorarioPersistenceAdapter implements LoadPreferenciaHorarioPort
                         p.getCreadoEn(), p.getCreadoEn()));
             }
         }
-        var ids = habitoIds.stream().map(HabitoId::value).toList();
         // V39: la hora propia de ESE dia de la semana. Va entre el cambio general y la excepcion de
         // fecha exacta, que es lo que corresponde por especificidad: "los lunes a las 5" pisa al
         // horario general, y "el lunes 8 a las 4" pisa a los dos.
@@ -128,8 +174,10 @@ class PreferenciaHorarioPersistenceAdapter implements LoadPreferenciaHorarioPort
         // V111 (spec 008): el AVISO del dia es otro campo y se resuelve igual, por separado de la hora.
         // Una fila de solo aviso deja la hora de abajo; una de solo hora deja el aviso de abajo.
         short diaIso = (short) fecha.getDayOfWeek().getValue();
-        for (var p : semanalRepository.findByParticipanteIdAndHabitoIdInAndDiaSemana(
-                participanteId.value(), ids, diaIso)) {
+        for (var p : capas.semanales()) {
+            if (p.getDiaSemana() != diaIso) {
+                continue; // otro dia de la semana (la lectura de un rango trae los siete)
+            }
             HabitoId id = HabitoId.of(p.getHabitoId());
             boolean conHora = p.getHoraDisparo() != null;
             // Un dia APAGADO no avisa: si trae un aviso guardado, queda ahi y no se aplica.
@@ -141,7 +189,10 @@ class PreferenciaHorarioPersistenceAdapter implements LoadPreferenciaHorarioPort
             }
             efectivos.put(id, conCapaDelDia(efectivos.get(id), p, conHora, conAviso));
         }
-        for (var p : fechasRepository.findByParticipanteIdAndHabitoIdInAndFecha(participanteId.value(), ids, fecha)) {
+        for (var p : capas.fechas()) {
+            if (!p.getFecha().equals(fecha)) {
+                continue; // otra fecha del rango
+            }
             HabitoId id = HabitoId.of(p.getHabitoId());
             boolean conHora = p.getHoraDisparo() != null;
             // Spec 028 (V131): el AVISO de la fecha es otro campo y se resuelve por separado de la hora, igual que el del dia de la
@@ -592,6 +643,27 @@ class PreferenciaHorarioPersistenceAdapter implements LoadPreferenciaHorarioPort
     @Override
     public List<HabitoId> habitosApagadosEn(UserId participanteId, LocalDate fecha) {
         return fechasRepository.apagadosEn(participanteId.value(), fecha).stream().map(HabitoId::of).toList();
+    }
+
+    /**
+     * Foco 2 (issue #212): los dos interruptores de {@link #habitosApagadosEn} (V38, por fecha) y {@link #habitosApagadosEnDiaSemana} (V40, por dia
+     * de la semana) juntos para cada fecha del rango, en dos consultas para todo el rango en vez de dos por fecha.
+     */
+    @Override
+    public Map<LocalDate, Set<HabitoId>> habitosApagadosEntre(UserId participanteId, LocalDate desde, LocalDate hasta) {
+        Map<Short, List<HabitoId>> porDiaSemana = semanalRepository.apagadosDe(participanteId.value()).stream()
+                .collect(Collectors.groupingBy(HorarioSemanalJpaEntity::getDiaSemana,
+                        Collectors.mapping(fila -> HabitoId.of(fila.getHabitoId()), Collectors.toList())));
+        Map<LocalDate, List<HabitoId>> porFecha = fechasRepository.apagadosEntre(participanteId.value(), desde, hasta).stream()
+                .collect(Collectors.groupingBy(HorarioPorFechaJpaEntity::getFecha,
+                        Collectors.mapping(fila -> HabitoId.of(fila.getHabitoId()), Collectors.toList())));
+        Map<LocalDate, Set<HabitoId>> apagados = new java.util.LinkedHashMap<>();
+        desde.datesUntil(hasta.plusDays(1)).forEach(fecha -> {
+            Set<HabitoId> delDia = new java.util.HashSet<>(porFecha.getOrDefault(fecha, List.of()));
+            delDia.addAll(porDiaSemana.getOrDefault((short) fecha.getDayOfWeek().getValue(), List.of()));
+            apagados.put(fecha, delDia);
+        });
+        return apagados;
     }
 
     @Override

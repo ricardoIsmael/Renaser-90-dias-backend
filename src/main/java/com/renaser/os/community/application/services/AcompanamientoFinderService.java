@@ -3,6 +3,7 @@ package com.renaser.os.community.application.services;
 import com.renaser.os.community.api.AcompanamientoFinder;
 import com.renaser.os.community.api.AcompanantesDelAprendizFinder;
 import com.renaser.os.community.api.AprendicesDelAcompananteFinder;
+import com.renaser.os.community.api.GruposDeLaPersonaFinder;
 import com.renaser.os.community.api.MentorVigenteFinder;
 import com.renaser.os.community.application.ports.out.acompanamiento.LoadAsignacionesPort;
 import com.renaser.os.community.application.ports.out.acompanamiento.LoadPoliticaMentoriaPort;
@@ -41,7 +42,7 @@ import java.util.UUID;
  */
 @Service
 class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigenteFinder, AprendicesDelAcompananteFinder,
-        AcompanantesDelAprendizFinder {
+        AcompanantesDelAprendizFinder, GruposDeLaPersonaFinder {
 
     private final LoadAsignacionesPort loadAsignacionesPort;
     private final LoadCelulaPort loadCelulaPort;
@@ -139,6 +140,25 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
                 && asignacionesDe(grupoId).stream()
                 .filter(a -> a.usuarioId().equals(usuarioId))
                 .anyMatch(a -> a.vigenteEn(instante));
+    }
+
+    /**
+     * {@link #esIntegranteVigente} para todos los grupos a la vez: las asignaciones vigentes salen del historial de la persona (una consulta) y
+     * de cada grupo distinto se pregunta si está operativo, igual que arriba. Las asignaciones de un grupo filtradas por la persona son las mismas
+     * filas que el historial de la persona filtrado por el grupo.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> gruposDondeEsIntegranteVigente(UserId usuarioId, Instant instante) {
+        Set<UUID> grupos = new LinkedHashSet<>();
+        Set<UUID> consultados = new HashSet<>();
+        for (AsignacionCelula asignacion : loadAsignacionesPort.porUsuario(usuarioId)) {
+            UUID grupoId = asignacion.celulaId().value();
+            if (asignacion.vigenteEn(instante) && consultados.add(grupoId) && grupoOperativoEn(grupoId, instante)) {
+                grupos.add(grupoId);
+            }
+        }
+        return grupos;
     }
 
     @Override

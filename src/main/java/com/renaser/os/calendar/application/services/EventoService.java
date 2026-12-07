@@ -128,14 +128,16 @@ public class EventoService implements ListarEventosParaVisorUseCase, ObtenerEven
     @Override
     public List<OcurrenciaVista> listar(UserId actorId, Instant desde, Instant hasta, Formacion formacion) {
         ProgresoParticipanteCalendar progreso = accesoEventoService.requireProgreso(actorId);
-        var visor = accesoEventoService.buildVisor(progreso);
+        // Plan de escala, foco 5: lo que no depende del evento se pregunta una vez para toda la lista (E-705).
+        ContextoDeAcceso contexto = accesoEventoService.contextoDeLista(actorId);
+        var visor = accesoEventoService.buildVisor(progreso, contexto);
         AlcanceDeFormacion alcance = accesoEventoService.alcanceDe(actorId, formacion);
 
         List<Evento> candidatos = loadEventoPort.candidatosParaVisor(desde, hasta).stream()
                 .filter(e -> alcance.incluye(e.formacion())).toList();
         Map<EventoId, AudienciaElegida> elegidas = accesoEventoService.precargar(candidatos);
         List<Evento> visibles = candidatos.stream()
-                .filter(e -> accesoEventoService.puedeAcceder(actorId, progreso, visor, e, elegidas))
+                .filter(e -> accesoEventoService.puedeAcceder(actorId, progreso, visor, e, elegidas, contexto))
                 .toList();
         Set<EventoId> visibleIds = visibles.stream().map(Evento::id).collect(java.util.stream.Collectors.toSet());
 

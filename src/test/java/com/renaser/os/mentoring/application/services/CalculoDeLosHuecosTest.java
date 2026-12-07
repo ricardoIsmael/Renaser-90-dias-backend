@@ -73,6 +73,8 @@ class CalculoDeLosHuecosTest {
     @BeforeEach
     void preparar() {
         calculo = new CalculoDeLosHuecos(horarios, registros, acciones, eventos, agenda);
+        // La semana se pide de una vez (foco 2, issue #212); el cuerpo por defecto la arma con los deFecha que cada prueba fija.
+        when(horarios.deFechas(any(), any(), any())).thenCallRealMethod();
         when(registros.deParticipanteEntre(any(), any(), any())).thenReturn(List.of());
         when(acciones.entre(any(), any(), any())).thenReturn(List.of());
         when(agenda.semanaDe(any())).thenReturn(Map.of());
@@ -123,10 +125,11 @@ class CalculoDeLosHuecosTest {
     }
 
     @Test
-    @DisplayName("lo planificado de los dias por venir pide el horario a la fecha de cada dia")
+    @DisplayName("lo planificado de los dias por venir pide el horario de la semana entera de una vez, de lunes a domingo (issue #212)")
     void pideElHorarioDeCadaFecha() {
         calculo.calcular(participacion(true), LUNES, LocalDate.of(2026, 10, 18));
 
+        verify(horarios).deFechas(persona, LUNES, LUNES.plusDays(6));
         for (int i = 0; i < 7; i++) {
             verify(horarios).deFecha(persona, LUNES.plusDays(i));
         }
@@ -140,6 +143,7 @@ class CalculoDeLosHuecosTest {
         SemanaDeHuecos semana = calculo.calcular(participacion(false), LUNES, HOY);
 
         verify(horarios, never()).deFecha(any(), any());
+        verify(horarios, never()).deFechas(any(), any(), any());
         verify(registros, never()).deParticipanteEntre(any(), any(), any());
         assertThat(semana.dias().get(1).ocupados()).containsExactly(new TramoDelDia(540, 1080));
         assertThat(semana.dias().get(0).conPlan()).isFalse();
