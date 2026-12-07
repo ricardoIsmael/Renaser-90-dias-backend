@@ -60,6 +60,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -115,6 +116,8 @@ class RegistroServiceTest {
         lenient().when(idGenerator.newId()).thenReturn(ID_GENERADO);
         lenient().when(saveRegistroPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(saveRegistroPort.insertarSiNoExiste(any())).thenReturn(true);
+        // Foco 7 (E-707): el servicio guarda el dia en lote; el cuerpo por defecto del puerto lo reparte en insertarSiNoExiste.
+        lenient().doCallRealMethod().when(saveRegistroPort).insertarLosQueFalten(any());
     }
 
     private static UserId participante() {

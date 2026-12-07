@@ -35,6 +35,19 @@ class SumarMedicionesJdbcAdapter implements SumarMedicionesPort {
             GROUP BY r.participante_id
             """;
 
+    /** Foco 7 (E-707): la misma suma, para una persona y varias claves a la vez. */
+    private static final String SQL_POR_CLAVE = """
+            SELECT h.clave_sistema AS clave, SUM(r.valor_medido) AS total
+            FROM renaser.registros_habito r
+            JOIN renaser.habitos h ON h.id = r.habito_id
+            WHERE h.clave_sistema IN (:claves)
+              AND r.participante_id = :participante
+              AND r.fecha_ejecucion <= :hasta
+              AND r.estado = 'COMPLETADO'
+              AND r.valor_medido IS NOT NULL
+            GROUP BY h.clave_sistema
+            """;
+
     private final JdbcClient jdbcClient;
 
     SumarMedicionesJdbcAdapter(JdbcClient jdbcClient) {
@@ -55,5 +68,19 @@ class SumarMedicionesJdbcAdapter implements SumarMedicionesPort {
                 .list()
                 .forEach(e -> sumas.put(e.getKey(), e.getValue()));
         return sumas;
+    }
+
+    @Override
+    public Map<String, BigDecimal> totalesPorClave(UserId participante, Collection<String> clavesSistema, LocalDate hasta) {
+        Map<String, BigDecimal> totales = new HashMap<>();
+        if (clavesSistema.isEmpty()) {
+            return totales;
+        }
+        jdbcClient.sql(SQL_POR_CLAVE).param("claves", clavesSistema.stream().distinct().toList())
+                .param("participante", participante.value()).param("hasta", hasta)
+                .query((rs, fila) -> Map.entry(rs.getString("clave"), rs.getBigDecimal("total")))
+                .list()
+                .forEach(e -> totales.put(e.getKey(), e.getValue()));
+        return totales;
     }
 }
