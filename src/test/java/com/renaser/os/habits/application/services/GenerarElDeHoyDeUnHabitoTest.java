@@ -52,6 +52,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -105,6 +106,8 @@ class GenerarElDeHoyDeUnHabitoTest {
     void setUp() {
         lenient().when(idGenerator.newId()).thenAnswer(inv -> UUID.randomUUID());
         lenient().when(saveRegistroPort.insertarSiNoExiste(any())).thenAnswer(inv -> enLaBase.add(inv.getArgument(0)));
+        // Foco 7 (E-707): el servicio guarda el dia en lote; el cuerpo por defecto del puerto lo reparte en insertarSiNoExiste.
+        lenient().doCallRealMethod().when(saveRegistroPort).insertarLosQueFalten(any());
         lenient().when(loadRegistroPort.porParticipanteYFecha(any(), any())).thenAnswer(inv ->
                 enLaBase.stream().filter(r -> r.fechaEjecucion().equals(inv.<LocalDate>getArgument(1))).toList());
         lenient().when(loadHabitoPort.personalesActivosDe(persona)).thenReturn(List.of());

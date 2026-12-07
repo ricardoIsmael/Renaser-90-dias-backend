@@ -241,7 +241,7 @@ class CrearHabitoPersonalGeneraTrackTransaccionIT {
     void siElRegistroDeHoyNoSePuedeGuardarNoQuedaNingunHabito() {
         seedParticipante(23);
         doThrow(new IllegalStateException("fallo simulado al guardar el registro de hoy"))
-                .when(saveRegistroPort).insertarSiNoExiste(any());
+                .when(saveRegistroPort).insertarLosQueFalten(any());
 
         assertThatThrownBy(() -> crearUseCase.crear(comando(LocalTime.of(6, 0), LocalTime.of(22, 0))))
                 .isInstanceOf(IllegalStateException.class);
