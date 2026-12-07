@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.when;
 
 /**
@@ -104,6 +105,8 @@ class GenerarTracksCicloIntoxicacionTest {
                 ids -> Set.copyOf(ids), (ids, largoMinimo) -> Set.of(), new com.renaser.os.shared.infrastructure.interruptores.TodoPrendido());
         lenient().when(idGenerator.newId()).thenAnswer(inv -> UUID.randomUUID());
         lenient().when(saveRegistroPort.insertarSiNoExiste(any())).thenReturn(true);
+        // Foco 7 (E-707): el servicio guarda el dia en lote; el cuerpo por defecto del puerto lo reparte en insertarSiNoExiste.
+        lenient().doCallRealMethod().when(saveRegistroPort).insertarLosQueFalten(any());
         when(loadHabitoPort.catalogoActivo()).thenReturn(List.of(jugoVerde, postDiario, diaSinCelular));
         // V-5 (D-180): los horarios de todo el catalogo llegan en una sola consulta de lote.
         when(loadHorarioPort.porHabitos(any())).thenReturn(
