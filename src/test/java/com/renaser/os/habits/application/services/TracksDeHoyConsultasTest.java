@@ -60,6 +60,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -131,6 +133,8 @@ class TracksDeHoyConsultasTest {
                 transactionManager);
         when(idGenerator.newId()).thenAnswer(inv -> UUID.randomUUID());
         when(saveRegistroPort.insertarSiNoExiste(any())).thenReturn(true);
+        // Foco 7 (E-707): el servicio guarda el dia en lote; el cuerpo por defecto del puerto lo reparte en insertarSiNoExiste.
+        lenient().doCallRealMethod().when(saveRegistroPort).insertarLosQueFalten(any());
         when(progresoPort.deParticipante(participante)).thenReturn(Optional.of(new ProgresoParticipanteHabits(
                 DIA_PROGRAMA, "America/Lima", RolParticipante.TRAINEE, false, true)));
     }
@@ -150,7 +154,7 @@ class TracksDeHoyConsultasTest {
         verify(progresoPort, times(1)).deParticipante(participante);
         // La fecha es la de Lima, no la del servidor (ya es 10/09 en UTC).
         verify(loadRegistroPort, never()).porParticipanteYFecha(participante, HOY_EN_LIMA.plusDays(1));
-        verify(saveRegistroPort, never()).insertarSiNoExiste(any());
+        verify(saveRegistroPort, never()).insertarLosQueFalten(any());
         verify(loadHabitoPort, never()).catalogoActivo();
     }
 
@@ -182,7 +186,7 @@ class TracksDeHoyConsultasTest {
         InOrder orden = inOrder(transactionManager, saveRegistroPort);
         orden.verify(transactionManager).getTransaction(any());
         orden.verify(transactionManager).commit(any());
-        orden.verify(saveRegistroPort).insertarSiNoExiste(any());
+        orden.verify(saveRegistroPort).insertarLosQueFalten(any());
         orden.verify(transactionManager).getTransaction(any());
         orden.verify(transactionManager).commit(any());
     }

@@ -62,7 +62,7 @@ public class MensajeDelProgramaService implements EnviarMensajeDelProgramaUseCas
         }
         Mensaje mensaje = Mensaje.delPrograma(MensajeId.of(idGenerator.newId()), conversacionId, sobreQuien,
                 contenido, clock.now());
-        Mensaje guardado = saveMensajePort.save(mensaje);
+        Mensaje guardado = saveMensajePort.guardarNuevo(mensaje);
         publicarDespuesDelCommit(guardado);
         // Dentro de la transacción: va al outbox junto con el mensaje (ver MensajeService.avisarQueSeGuardo).
         eventos.publishEvent(new MensajeDeChatGuardadoEvent(guardado.id().value(), conversacionId.value()));

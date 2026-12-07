@@ -95,6 +95,14 @@ class EvidenciaPersistenceAdapter implements LoadEvidenciaPort, SaveEvidenciaPor
         return mapper.toDomain(saved);
     }
 
+    /** Un {@code persist} y no un {@code merge} ({@link EvidenciaJpaEntity#isNew()}, E-711): solo el INSERT, ahora (saveAndFlush, como {@link #save}). */
+    @Override
+    public Evidencia guardarNueva(Evidencia evidencia) {
+        EvidenciaJpaEntity entidad = mapper.toEntity(evidencia);
+        entidad.setNueva(true);
+        return mapper.toDomain(repository.saveAndFlush(entidad));
+    }
+
     /**
      * {@code limite + 1} filas (mismo truco que {@code community.PublicacionPersistenceAdapter.paginaDe}):
      * el llamador sabe si hay página siguiente sin un COUNT aparte.

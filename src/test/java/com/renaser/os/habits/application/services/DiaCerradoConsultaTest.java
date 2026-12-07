@@ -211,6 +211,7 @@ class DiaCerradoConsultaTest {
         assertThat(proyeccion.consultarDiaCerradoDe(participante, MARTES_27)).isEmpty();
 
         verify(saveRegistroPort, never()).insertarSiNoExiste(any());
+        verify(saveRegistroPort, never()).insertarLosQueFalten(any());
         verify(saveRegistroPort, never()).save(any());
         verify(loadHabitoPort, never()).catalogoActivo();
         verify(loadHabitoPort, never()).personalesActivosDe(any());

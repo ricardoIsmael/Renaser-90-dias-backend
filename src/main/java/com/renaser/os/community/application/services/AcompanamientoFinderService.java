@@ -75,14 +75,36 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
 
     private List<TramoDeAcompanamiento> tramosDe(UserId usuarioId, Instant desde, Instant hasta,
                                                  java.util.function.Predicate<AsignacionCelula> funcion) {
+        return tramosDe(loadAsignacionesPort.porUsuario(usuarioId), desde, hasta, funcion, this::nombresDe);
+    }
+
+    /**
+     * Los tramos de un historial dentro de la ventana, con el nombre de cada grupo. Los nombres salen de UNA lectura de los grupos
+     * de esos tramos ({@code nombres}), no de un {@code porId} por tramo (plan de escala, foco 3a/3b).
+     */
+    static List<TramoDeAcompanamiento> tramosDe(List<AsignacionCelula> historial, Instant desde, Instant hasta,
+                                                java.util.function.Predicate<AsignacionCelula> funcion,
+                                                java.util.function.Function<Collection<CelulaId>, Map<CelulaId, Celula>> nombres) {
         PeriodoAsignacion ventana = ventana(desde, hasta);
-        return loadAsignacionesPort.porUsuario(usuarioId).stream()
+        record Tramo(AsignacionCelula asignacion, PeriodoAsignacion periodo) {
+        }
+        List<Tramo> tramos = historial.stream()
                 .filter(funcion)
-                .flatMap(a -> a.periodo().interseccionCon(ventana).stream()
-                        .map(tramo -> new TramoDeAcompanamiento(a.celulaId().value(),
-                                loadCelulaPort.porId(a.celulaId()).map(Celula::nombre).orElse(null),
-                                tramo.inicio(), tramo.fin())))
+                .flatMap(a -> a.periodo().interseccionCon(ventana).stream().map(periodo -> new Tramo(a, periodo)))
                 .toList();
+        if (tramos.isEmpty()) {
+            return List.of();
+        }
+        Map<CelulaId, Celula> grupos = nombres.apply(tramos.stream().map(t -> t.asignacion().celulaId()).distinct().toList());
+        return tramos.stream()
+                .map(t -> new TramoDeAcompanamiento(t.asignacion().celulaId().value(),
+                        java.util.Optional.ofNullable(grupos.get(t.asignacion().celulaId())).map(Celula::nombre).orElse(null),
+                        t.periodo().inicio(), t.periodo().fin()))
+                .toList();
+    }
+
+    private Map<CelulaId, Celula> nombresDe(Collection<CelulaId> ids) {
+        return loadCelulaPort.porIds(ids);
     }
 
     @Override
@@ -98,12 +120,73 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
     @Override
     @Transactional(readOnly = true)
     public List<TramoDeAprendiz> tramosDeAprendices(UUID grupoId, Instant desde, Instant hasta) {
+        return tramosDeAprendices(asignacionesDe(grupoId), desde, hasta);
+    }
+
+    private static List<TramoDeAprendiz> tramosDeAprendices(List<AsignacionCelula> delGrupo, Instant desde, Instant hasta) {
         PeriodoAsignacion ventana = ventana(desde, hasta);
-        return asignacionesDe(grupoId).stream()
+        return delGrupo.stream()
                 .filter(a -> a.funcion() == FuncionAcompanamiento.APRENDIZ)
                 .flatMap(a -> a.periodo().interseccionCon(ventana).stream()
                         .map(tramo -> new TramoDeAprendiz(a.usuarioId(), tramo.inicio(), tramo.fin())))
                 .toList();
+    }
+
+    /**
+     * Foco 3b: los historiales de todos los mentores, los grupos que acompañaron (con sus políticas) y las asignaciones de esos grupos
+     * en cuatro consultas fijas. La evaluación del padrón del líder hacía ≈ 20 por mentor. Cada respuesta usa las mismas reglas que
+     * {@link #tramosDeMentor}, {@link #tramosDeAprendices} y {@link #grupo}; lo que no se leyó de antemano se pregunta como siempre.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public HistorialDeMentores historialDeMentores(Collection<UserId> mentores) {
+        List<UserId> ids = new LinkedHashSet<>(mentores).stream().toList();
+        Map<UserId, List<AsignacionCelula>> historiales = ids.isEmpty() ? Map.of() : loadAsignacionesPort.porUsuarios(ids);
+        List<CelulaId> grupoIds = historiales.values().stream().flatMap(List::stream)
+                .filter(a -> a.funcion() == FuncionAcompanamiento.MENTOR)
+                .map(AsignacionCelula::celulaId)
+                .distinct()
+                .toList();
+        Map<CelulaId, Celula> grupos = grupoIds.isEmpty() ? Map.of() : loadCelulaPort.porIds(grupoIds);
+        Map<CelulaId, List<AsignacionCelula>> delGrupo = grupoIds.isEmpty() ? Map.of() : loadAsignacionesPort.porCelulas(grupoIds);
+        VigenciaDeGrupos.Politicas politicas = vigencia.politicasDe(grupos.values());
+        AcompanamientoFinderService deAUno = this;
+        return new HistorialDeMentores() {
+            @Override
+            public List<TramoDeAcompanamiento> tramosDeMentor(UserId mentorId, Instant desde, Instant hasta) {
+                List<AsignacionCelula> historial = historiales.get(mentorId);
+                if (historial == null) {
+                    return deAUno.tramosDeMentor(mentorId, desde, hasta);
+                }
+                // Los grupos de sus tramos de MENTOR ya se leyeron todos; el que no está, no existe (como un porId vacío).
+                return tramosDe(historial, desde, hasta, a -> a.funcion() == FuncionAcompanamiento.MENTOR,
+                        pedidos -> soloLosPedidos(grupos, pedidos));
+            }
+
+            @Override
+            public List<TramoDeAprendiz> tramosDeAprendices(UUID grupoId, Instant desde, Instant hasta) {
+                List<AsignacionCelula> asignaciones = delGrupo.get(CelulaId.of(grupoId));
+                return asignaciones == null ? deAUno.tramosDeAprendices(grupoId, desde, hasta)
+                        : AcompanamientoFinderService.tramosDeAprendices(asignaciones, desde, hasta);
+            }
+
+            @Override
+            public Optional<GrupoBasico> grupo(UUID grupoId) {
+                Celula celula = grupos.get(CelulaId.of(grupoId));
+                return celula == null ? deAUno.grupo(grupoId) : Optional.of(grupoBasico(celula, politicas.de(celula.cohorteId())));
+            }
+        };
+    }
+
+    private static Map<CelulaId, Celula> soloLosPedidos(Map<CelulaId, Celula> leidos, Collection<CelulaId> pedidos) {
+        Map<CelulaId, Celula> resultado = new java.util.LinkedHashMap<>();
+        pedidos.forEach(id -> {
+            Celula celula = leidos.get(id);
+            if (celula != null) {
+                resultado.put(id, celula);
+            }
+        });
+        return resultado;
     }
 
     @Override
@@ -271,28 +354,35 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
     @Override
     @Transactional(readOnly = true)
     public Optional<GrupoBasico> grupo(UUID grupoId) {
-        return loadCelulaPort.porId(CelulaId.of(grupoId)).map(celula -> new GrupoBasico(
-                celula.id().value(), celula.nombre(), celula.cohorteId().value(),
+        return loadCelulaPort.porId(CelulaId.of(grupoId)).map(celula -> grupoBasico(celula,
                 loadPoliticaMentoriaPort.porCohorte(celula.cohorteId())
-                        .orElseGet(() -> PoliticaMentoria.porDefecto(celula.cohorteId()))
-                        .zonaHoraria()));
+                        .orElseGet(() -> PoliticaMentoria.porDefecto(celula.cohorteId()))));
     }
 
+    private static GrupoBasico grupoBasico(Celula celula, PoliticaMentoria politica) {
+        return new GrupoBasico(celula.id().value(), celula.nombre(), celula.cohorteId().value(), politica.zonaHoraria());
+    }
+
+    /*
+     * Plan de escala, foco 3a (A-4): los cuatro recorridos de grupos de abajo leen los grupos, las políticas de sus cohortes y las
+     * asignaciones de todos ellos en tres consultas fijas, como ya hacía gruposOperativos (H-04c). Antes, cada grupo leía su
+     * política dos veces y sus asignaciones una: 1 + 3·C. Las reglas y el orden (el de todas()) son los mismos.
+     */
     @Override
     @Transactional(readOnly = true)
     public List<GrupoAcompanado> gruposConMentorVigente(Instant instante) {
+        List<Celula> todas = loadCelulaPort.todas();
+        VigenciaDeGrupos.Politicas politicas = vigencia.politicasDe(todas);
+        // Un grupo fuera de su periodo no genera avisos de inactividad: no esta corriendo.
+        List<Celula> enCurso = todas.stream()
+                .filter(celula -> !celula.esRecepcion())
+                .filter(celula -> politicas.enCurso(celula, instante))
+                .toList();
+        Map<CelulaId, List<AsignacionCelula>> asignaciones = asignacionesDe(enCurso);
         List<GrupoAcompanado> acompanados = new java.util.ArrayList<>();
-        for (Celula celula : loadCelulaPort.todas()) {
-            if (celula.esRecepcion()) {
-                continue;
-            }
-            // Un grupo fuera de su periodo no genera avisos de inactividad: no esta corriendo.
-            if (!vigencia.enCurso(celula, instante)) {
-                continue;
-            }
-            PoliticaMentoria politica = loadPoliticaMentoriaPort.porCohorte(celula.cohorteId())
-                    .orElseGet(() -> PoliticaMentoria.porDefecto(celula.cohorteId()));
-            asignacionesDe(celula.id().value()).stream()
+        for (Celula celula : enCurso) {
+            PoliticaMentoria politica = politicas.de(celula.cohorteId());
+            asignaciones.getOrDefault(celula.id(), List.of()).stream()
                     .filter(a -> a.funcion() == FuncionAcompanamiento.MENTOR)
                     .filter(a -> a.vigenteEn(instante))
                     .findFirst()
@@ -306,11 +396,16 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
     @Override
     @Transactional(readOnly = true)
     public List<GrupoAcompanado> gruposRegularesEnCurso(Instant instante) {
+        List<Celula> todas = loadCelulaPort.todas();
+        VigenciaDeGrupos.Politicas politicas = vigencia.politicasDe(todas);
+        List<Celula> regulares = todas.stream()
+                .filter(celula -> !celula.esRecepcion() && politicas.enCurso(celula, instante))
+                .toList();
+        Map<CelulaId, List<AsignacionCelula>> asignaciones = asignacionesDe(regulares);
         List<GrupoAcompanado> enCurso = new ArrayList<>();
-        for (Celula celula : loadCelulaPort.todas()) {
-            if (!celula.esRecepcion() && vigencia.enCurso(celula, instante)) {
-                enCurso.add(aGrupoAcompanado(celula, mentorVigenteDe(celula.id().value(), instante)));
-            }
+        for (Celula celula : regulares) {
+            enCurso.add(aGrupoAcompanado(celula, mentorVigenteEn(asignaciones.getOrDefault(celula.id(), List.of()), instante),
+                    politicas.de(celula.cohorteId())));
         }
         return enCurso;
     }
@@ -318,11 +413,16 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
     @Override
     @Transactional(readOnly = true)
     public List<GrupoAcompanado> gruposRegularesEnCursoEntre(LocalDate desde, LocalDate hasta) {
+        List<Celula> delPeriodoLeidas = loadCelulaPort.todas().stream()
+                .filter(celula -> !celula.esRecepcion() && celula.enCursoAlgunDiaEntre(desde, hasta))
+                .toList();
+        VigenciaDeGrupos.Politicas politicas = vigencia.politicasDe(delPeriodoLeidas);
+        Map<CelulaId, List<AsignacionCelula>> asignaciones = asignacionesDe(delPeriodoLeidas);
         List<GrupoAcompanado> delPeriodo = new ArrayList<>();
-        for (Celula celula : loadCelulaPort.todas()) {
-            if (!celula.esRecepcion() && celula.enCursoAlgunDiaEntre(desde, hasta)) {
-                delPeriodo.add(aGrupoAcompanado(celula, mentorDelPeriodo(celula, desde, hasta)));
-            }
+        for (Celula celula : delPeriodoLeidas) {
+            PoliticaMentoria politica = politicas.de(celula.cohorteId());
+            delPeriodo.add(aGrupoAcompanado(celula, mentorDelPeriodo(asignaciones.getOrDefault(celula.id(), List.of()),
+                    ZoneId.of(politica.zonaHoraria()), desde, hasta), politica));
         }
         return delPeriodo;
     }
@@ -331,11 +431,10 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
      * El mentor que acompaño al grupo en esos dias: de los tramos de MENTOR que tocan la ventana, el
      * que empezo ultimo. Si hubo relevo a mitad del mes, el ranking nombra a quien lo cerro.
      */
-    private UserId mentorDelPeriodo(Celula celula, LocalDate desde, LocalDate hasta) {
-        ZoneId zona = vigencia.zonaDe(celula.cohorteId());
+    private static UserId mentorDelPeriodo(List<AsignacionCelula> delGrupo, ZoneId zona, LocalDate desde, LocalDate hasta) {
         PeriodoAsignacion ventana = PeriodoAsignacion.cerrado(desde.atStartOfDay(zona).toInstant(),
                 hasta.plusDays(1).atStartOfDay(zona).toInstant());
-        return asignacionesDe(celula.id().value()).stream()
+        return delGrupo.stream()
                 .filter(a -> a.funcion() == FuncionAcompanamiento.MENTOR)
                 .filter(a -> a.periodo().solapaCon(ventana))
                 .max(Comparator.comparing(a -> a.periodo().inicio()))
@@ -343,9 +442,7 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
                 .orElse(null);
     }
 
-    private GrupoAcompanado aGrupoAcompanado(Celula celula, UserId mentorId) {
-        PoliticaMentoria politica = loadPoliticaMentoriaPort.porCohorte(celula.cohorteId())
-                .orElseGet(() -> PoliticaMentoria.porDefecto(celula.cohorteId()));
+    private static GrupoAcompanado aGrupoAcompanado(Celula celula, UserId mentorId, PoliticaMentoria politica) {
         return new GrupoAcompanado(celula.id().value(), celula.nombre(), mentorId, celula.cohorteId().value(),
                 politica.zonaHoraria(), politica.diasSinActividadAlerta(), celula.formacion());
     }
@@ -385,21 +482,52 @@ class AcompanamientoFinderService implements AcompanamientoFinder, MentorVigente
     @Override
     @Transactional(readOnly = true)
     public List<GrupoConSuMentor> deLosGrupos(Collection<UUID> grupoIds, Instant instante) {
+        // Foco 3a: los grupos y sus asignaciones en dos consultas, no dos por grupo (2·G).
+        Map<CelulaId, Celula> grupos = loadCelulaPort.porIds(new LinkedHashSet<>(grupoIds).stream().map(CelulaId::of).toList());
+        Map<CelulaId, List<AsignacionCelula>> asignaciones = asignacionesDe(grupos.values());
         List<GrupoConSuMentor> resultado = new ArrayList<>();
         for (UUID grupoId : new LinkedHashSet<>(grupoIds)) {
-            loadCelulaPort.porId(CelulaId.of(grupoId)).ifPresent(celula -> resultado.add(
-                    new GrupoConSuMentor(grupoId, celula.nombre(), mentorVigenteDe(grupoId, instante), celula.formacion())));
+            Celula celula = grupos.get(CelulaId.of(grupoId));
+            if (celula != null) {
+                resultado.add(new GrupoConSuMentor(grupoId, celula.nombre(),
+                        mentorVigenteEn(asignaciones.getOrDefault(celula.id(), List.of()), instante), celula.formacion()));
+            }
         }
         return resultado;
     }
 
-    private UserId mentorVigenteDe(UUID grupoId, Instant instante) {
-        return asignacionesDe(grupoId).stream()
+    /**
+     * {@link #aprendicesVigentes} de varios grupos con UNA lectura de asignaciones (foco 3a): el padrón del líder la pedía grupo por
+     * grupo. Cada lista es la misma, en el mismo orden; un grupo sin aprendices aparece con la lista vacía.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, List<UserId>> aprendicesVigentesDe(Collection<UUID> grupoIds, Instant instante) {
+        List<CelulaId> ids = new LinkedHashSet<>(grupoIds).stream().map(CelulaId::of).toList();
+        Map<CelulaId, List<AsignacionCelula>> asignaciones = ids.isEmpty() ? Map.of() : loadAsignacionesPort.porCelulas(ids);
+        Map<UUID, List<UserId>> resultado = new java.util.LinkedHashMap<>();
+        for (CelulaId id : ids) {
+            resultado.put(id.value(), asignaciones.getOrDefault(id, List.of()).stream()
+                    .filter(a -> a.funcion() == FuncionAcompanamiento.APRENDIZ)
+                    .filter(a -> a.vigenteEn(instante))
+                    .map(AsignacionCelula::usuarioId)
+                    .toList());
+        }
+        return resultado;
+    }
+
+    private static UserId mentorVigenteEn(List<AsignacionCelula> delGrupo, Instant instante) {
+        return delGrupo.stream()
                 .filter(a -> a.funcion() == FuncionAcompanamiento.MENTOR)
                 .filter(a -> a.vigenteEn(instante))
                 .map(AsignacionCelula::usuarioId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    /** Las asignaciones de esos grupos en UNA consulta; sin grupos, ninguna. */
+    private Map<CelulaId, List<AsignacionCelula>> asignacionesDe(Collection<Celula> celulas) {
+        return celulas.isEmpty() ? Map.of() : loadAsignacionesPort.porCelulas(celulas.stream().map(Celula::id).toList());
     }
 
     private List<AsignacionCelula> asignacionesDe(UUID grupoId) {

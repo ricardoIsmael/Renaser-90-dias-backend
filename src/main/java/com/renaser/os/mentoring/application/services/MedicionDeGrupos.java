@@ -75,8 +75,11 @@ class MedicionDeGrupos {
      * recorre todos los grupos). Un aprendiz de dos grupos (D-139) queda en los dos.
      */
     Map<UUID, List<UserId>> aprendicesPorGrupo(List<GrupoAcompanado> grupos, Instant ahora) {
+        // Foco 3a: las asignaciones de todos los grupos en una lectura, no una por grupo.
+        Map<UUID, List<UserId>> deCadaGrupo = acompanamientoFinder.aprendicesVigentesDe(grupos.stream().map(GrupoAcompanado::grupoId).toList(), ahora);
         Map<UUID, List<UserId>> vigentes = new LinkedHashMap<>();
-        grupos.forEach(grupo -> vigentes.put(grupo.grupoId(), vigentesSinElMentor(grupo, ahora)));
+        grupos.forEach(grupo -> vigentes.put(grupo.grupoId(),
+                sinElMentor(deCadaGrupo.getOrDefault(grupo.grupoId(), List.of()), grupo.mentorId())));
         Map<UserId, UserSummary> activos =
                 conCuentaActiva(vigentes.values().stream().flatMap(List::stream).distinct().toList());
         Map<UUID, List<UserId>> porGrupo = new LinkedHashMap<>();

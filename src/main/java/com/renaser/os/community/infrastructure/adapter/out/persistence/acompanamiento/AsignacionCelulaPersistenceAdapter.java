@@ -45,6 +45,18 @@ class AsignacionCelulaPersistenceAdapter implements LoadAsignacionesPort, SaveAs
     }
 
     @Override
+    public java.util.Map<UserId, List<AsignacionCelula>> porUsuarios(java.util.Collection<UserId> usuarioIds) {
+        java.util.Map<UserId, List<AsignacionCelula>> resultado = new java.util.LinkedHashMap<>();
+        usuarioIds.forEach(id -> resultado.put(id, new java.util.ArrayList<>()));
+        if (usuarioIds.isEmpty()) {
+            return resultado;
+        }
+        repository.findByUsuarioIdInOrderByInicioDesc(usuarioIds.stream().map(UserId::value).distinct().toList())
+                .forEach(fila -> resultado.get(UserId.of(fila.getUsuarioId())).add(mapper.toDomain(fila)));
+        return resultado;
+    }
+
+    @Override
     public Optional<AsignacionCelula> porClaveOperacion(String claveOperacion) {
         return repository.findFirstByClaveOperacion(claveOperacion).map(mapper::toDomain);
     }

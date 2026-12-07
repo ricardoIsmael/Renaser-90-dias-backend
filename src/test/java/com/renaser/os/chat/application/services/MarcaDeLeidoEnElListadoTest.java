@@ -51,6 +51,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.when;
 
 /**
@@ -99,6 +100,8 @@ class MarcaDeLeidoEnElListadoTest {
 
     @BeforeEach
     void setUp() {
+        // Foco 10 (E-711): el alta usa guardarNuevo; su cuerpo por defecto delega en save, así que lo de abajo sigue valiendo.
+        lenient().doCallRealMethod().when(saveMensajePort).guardarNuevo(any());
         servicio = new MensajeService(loadConversacionPort, esParticipantePort, new AccesoAChatsDeGrupo(pertenenciaVigentePort, org.mockito.Mockito.mock(com.renaser.os.chat.application.ports.out.participante.GruposEnCursoPort.class), userSummaryFinder),
                 marcarLeidoPort, saveMensajePort, loadMensajePort, publicarMensajeFanoutPort, userSummaryFinder,
                 almacenamientoPort, new LecturaService(marcasDeLecturaPort, publicarLecturaFanoutPort, userSummaryFinder),

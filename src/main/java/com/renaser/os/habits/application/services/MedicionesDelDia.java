@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +35,7 @@ import java.util.Optional;
  *
  * <p>Qué hábito mide y en qué unidad lo dice su política ({@link PoliticaHabito#unidadDeMedicion}), la
  * misma que valida el número al completar: un solo lugar. Solo se consulta la base si el día tiene
- * algún hábito medible, y es una consulta por hábito medible (hoy, uno).
+ * algún hábito medible, y entonces son dos consultas para todos ellos (metas y totales, E-707), no dos por hábito.
  */
 @Component
 public class MedicionesDelDia {
@@ -71,17 +72,30 @@ public class MedicionesDelDia {
     public Map<RegistroHabito, MedicionDelTrack> de(UserId participante, List<RegistroHabito> registros,
                                                    Map<HabitoId, Habito> habitos, LocalDate hasta) {
         Map<RegistroHabito, MedicionDelTrack> resultado = new HashMap<>();
+        Map<RegistroHabito, UnidadMedicion> medibles = new LinkedHashMap<>();
         for (RegistroHabito registro : registros) {
-            Habito habito = habitos.get(registro.habitoId());
-            unidadDe(habito).ifPresent(unidad -> resultado.put(registro, medicionDe(unidad, registro, habito,
-                    totalDe(participante, habito, hasta))));
+            unidadDe(habitos.get(registro.habitoId())).ifPresent(unidad -> medibles.put(registro, unidad));
         }
+        if (medibles.isEmpty()) {
+            return resultado;
+        }
+        // Foco 7 (E-707): las metas y los totales de TODOS los medibles del dia en una consulta cada uno, no dos por habito.
+        List<Habito> deLosMedibles = medibles.keySet().stream().map(r -> habitos.get(r.habitoId())).toList();
+        Map<HabitoId, BigDecimal> metasFijadas = metaPort.metasDe(deLosMedibles.stream().map(Habito::id).distinct().toList());
+        Map<String, BigDecimal> totales = sumarMedicionesPort.totalesPorClave(participante,
+                deLosMedibles.stream().map(Habito::claveSistema).distinct().toList(), hasta);
+        medibles.forEach((registro, unidad) -> {
+            Habito habito = habitos.get(registro.habitoId());
+            BigDecimal total = totales.getOrDefault(habito.claveSistema(), BigDecimal.ZERO.setScale(2));
+            resultado.put(registro, medicionDe(unidad, registro, habito, total, metaDe(habito, metasFijadas)));
+        });
         return resultado;
     }
 
-    private MedicionDelTrack medicionDe(UnidadMedicion unidad, RegistroHabito registro, Habito habito, BigDecimal total) {
+    private MedicionDelTrack medicionDe(UnidadMedicion unidad, RegistroHabito registro, Habito habito, BigDecimal total,
+                                        Optional<BigDecimal> meta) {
         MedicionDiaria dia = registro.medicion();
-        return new MedicionDelTrack(unidad, dia != null ? dia.valor() : null, total, metaDe(habito).orElse(null),
+        return new MedicionDelTrack(unidad, dia != null ? dia.valor() : null, total, meta.orElse(null),
                 dia != null ? dia.origen() : null, dia != null && dia.lectura() != null ? dia.lectura().fuente() : null,
                 carrerasDe(registro, habito));
     }
@@ -96,8 +110,8 @@ public class MedicionesDelDia {
     }
 
     /** La que fijó Administración o, sin ella, la de la política del hábito. */
-    private Optional<BigDecimal> metaDe(Habito habito) {
-        return metaPort.metaDe(habito.id()).or(() -> politicas.para(habito).metaPorDefectoDeLaMedicion());
+    private Optional<BigDecimal> metaDe(Habito habito, Map<HabitoId, BigDecimal> metasFijadas) {
+        return Optional.ofNullable(metasFijadas.get(habito.id())).or(() -> politicas.para(habito).metaPorDefectoDeLaMedicion());
     }
 
     /** Solo un hábito del catálogo mide: uno personal no tiene clave, así que no tiene política propia. */
@@ -106,12 +120,6 @@ public class MedicionesDelDia {
             return Optional.empty();
         }
         return politicas.para(habito).unidadDeMedicion();
-    }
-
-    private BigDecimal totalDe(UserId participante, Habito habito, LocalDate hasta) {
-        Collection<UserId> uno = List.of(participante);
-        return sumarMedicionesPort.sumaPorParticipante(uno, habito.claveSistema(), hasta)
-                .getOrDefault(participante, BigDecimal.ZERO.setScale(2));
     }
 
     /** El puerto sin ninguna carrera: solo para los constructores cortos. */

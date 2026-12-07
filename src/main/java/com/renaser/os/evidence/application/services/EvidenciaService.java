@@ -122,7 +122,7 @@ public class EvidenciaService implements RegistrarEvidenciaPort, ConsultarEviden
            siendo la verdad del dominio; que no haga falta revisarla es una politica de la
            aplicacion, y el dia que vuelva a haber revision se cambia esta linea y nada mas. */
         evidencia.darPorValidaSinRevision();
-        Evidencia guardada = saveEvidenciaPort.save(evidencia);
+        Evidencia guardada = saveEvidenciaPort.guardarNueva(evidencia);
         return new EvidenciaRegistrada(guardada.id().value(), guardada.estadoValidacion());
     }
 

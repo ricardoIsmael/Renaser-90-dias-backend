@@ -8,6 +8,9 @@ import com.renaser.os.community.domain.model.cohorte.CohorteId;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * La UNICA respuesta a «¿este grupo está en curso hoy?» (D-240).
@@ -47,5 +50,42 @@ final class VigenciaDeGrupos {
         return ZoneId.of(politicas.porCohorte(cohorteId)
                 .orElseGet(() -> PoliticaMentoria.porDefecto(cohorteId))
                 .zonaHoraria());
+    }
+
+    /**
+     * Las políticas de las cohortes de esos grupos leídas UNA vez (plan de escala, foco 3a/13): una lista de grupos preguntaba la de
+     * su cohorte grupo por grupo, dos veces cada uno. La respuesta es la misma regla de arriba —la política de la cohorte o la de
+     * defecto—, ya resuelta para todas.
+     */
+    Politicas politicasDe(Collection<Celula> celulas) {
+        Map<CohorteId, PoliticaMentoria> leidas = politicas.porCohortes(celulas.stream().map(Celula::cohorteId).distinct().toList());
+        return new Politicas(new HashMap<>(leidas));
+    }
+
+    /** Las políticas ya leídas de un grupo de cohortes; la que falta es la de defecto, como en {@link #zonaDe}. */
+    static final class Politicas {
+
+        private final Map<CohorteId, PoliticaMentoria> porCohorte;
+
+        private Politicas(Map<CohorteId, PoliticaMentoria> porCohorte) {
+            this.porCohorte = porCohorte;
+        }
+
+        PoliticaMentoria de(CohorteId cohorteId) {
+            return porCohorte.computeIfAbsent(cohorteId, PoliticaMentoria::porDefecto);
+        }
+
+        /** {@link VigenciaDeGrupos#enCurso} con la política ya leída. */
+        boolean enCurso(Celula celula, Instant instante) {
+            return celula.vigenteEn(hoyDe(celula, instante));
+        }
+
+        LocalDate hoyDe(Celula celula, Instant instante) {
+            return instante.atZone(zonaDe(celula.cohorteId())).toLocalDate();
+        }
+
+        ZoneId zonaDe(CohorteId cohorteId) {
+            return ZoneId.of(de(cohorteId).zonaHoraria());
+        }
     }
 }

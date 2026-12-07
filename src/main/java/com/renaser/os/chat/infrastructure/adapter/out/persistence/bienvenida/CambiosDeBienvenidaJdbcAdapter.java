@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,14 @@ class CambiosDeBienvenidaJdbcAdapter implements CambiosDeBienvenidaPort {
              LIMIT 1
             """;
 
+    /** Foco 6b (E-710): lo mismo que {@link #ULTIMO}, para varias formaciones en una lectura. */
+    private static final String ULTIMOS_DE_UNA_PIEZA = """
+            SELECT DISTINCT ON (formacion) formacion, pieza, texto, portada_ruta, cambiado_por, cambiado_en
+              FROM renaser.cambios_bienvenida
+             WHERE formacion IN (:formaciones) AND pieza = :pieza
+             ORDER BY formacion, id DESC
+            """;
+
     private final JdbcClient jdbcClient;
 
     CambiosDeBienvenidaJdbcAdapter(JdbcClient jdbcClient) {
@@ -78,6 +87,20 @@ class CambiosDeBienvenidaJdbcAdapter implements CambiosDeBienvenidaPort {
     public Optional<CambioDeBienvenida> ultimo(Formacion formacion, PiezaDeBienvenida pieza) {
         return jdbcClient.sql(ULTIMO).param("formacion", formacion.codigo()).param("pieza", pieza.name())
                 .query((rs, n) -> cambio(rs)).optional();
+    }
+
+    @Override
+    public Map<Formacion, CambioDeBienvenida> ultimosDe(Collection<Formacion> formaciones, PiezaDeBienvenida pieza) {
+        Map<Formacion, CambioDeBienvenida> ultimos = new EnumMap<>(Formacion.class);
+        if (formaciones.isEmpty()) {
+            return ultimos;
+        }
+        jdbcClient.sql(ULTIMOS_DE_UNA_PIEZA)
+                .param("formaciones", formaciones.stream().map(Formacion::codigo).distinct().toList())
+                .param("pieza", pieza.name())
+                .query((rs, n) -> cambio(rs)).list()
+                .forEach(c -> ultimos.put(c.formacion(), c));
+        return ultimos;
     }
 
     /** Rehidrata sin volver a validar: lo que la base ya aceptó se sigue leyendo aunque cambien las reglas. */

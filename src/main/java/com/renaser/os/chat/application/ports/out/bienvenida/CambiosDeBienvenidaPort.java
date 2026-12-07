@@ -4,6 +4,8 @@ import com.renaser.os.chat.domain.model.bienvenida.CambioDeBienvenida;
 import com.renaser.os.chat.domain.model.bienvenida.PiezaDeBienvenida;
 import com.renaser.os.shared.domain.Formacion;
 
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -21,4 +23,14 @@ public interface CambiosDeBienvenidaPort {
 
     /** El último cambio de esa pieza en {@code formacion}, si tuvo alguno. */
     Optional<CambioDeBienvenida> ultimo(Formacion formacion, PiezaDeBienvenida pieza);
+
+    /**
+     * Foco 6b (E-710): el último cambio de esa pieza en cada una de {@code formaciones}, en una lectura; las que nunca la cambiaron no están.
+     * El cuerpo por defecto pregunta de a una formación (los dobles de prueba); el adaptador real lo sobreescribe.
+     */
+    default Map<Formacion, CambioDeBienvenida> ultimosDe(Collection<Formacion> formaciones, PiezaDeBienvenida pieza) {
+        Map<Formacion, CambioDeBienvenida> ultimos = new EnumMap<>(Formacion.class);
+        formaciones.stream().distinct().forEach(formacion -> ultimo(formacion, pieza).ifPresent(c -> ultimos.put(formacion, c)));
+        return ultimos;
+    }
 }
