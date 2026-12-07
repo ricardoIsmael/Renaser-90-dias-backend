@@ -16410,6 +16410,16 @@ mejor aún, con un `codigo`.
 - **Antes → después:** 3 destinatarios 15 → **5**; 50 destinatarios 244 → **5** (un lote); 10.000, ~50.000 → ~100 (20 lotes).
 - **Cómo evitarlo:** `AvisosEnLoteIT` (la misma población —preferencia apagada y prendida, suspendidas, cuenta de prueba, ya avisada, sin tokens e inexistente— da las mismas filas y los mismos push por los dos caminos; 3 y 50 destinatarios cuestan las mismas sentencias; de a uno crece) y `NotificacionServiceTest` (un lote que falla se emite de a uno). Un oyente que avisa a una colección de personas llama a `emitirEnLote`, nunca a `emitir` dentro de un `for`.
 
+## E-708 · La lista de chats leía la imagen de cada formación de a una y releía la de la Escuela: 5 lecturas iguales de `cambios_bienvenida` por pedido (chat, issue #223, plan de escala foco 6b, 07/12, RESUELTO)
+
+- **Fecha:** 2026-12-07
+- **Dónde:** `chat/application/services/ConversacionService.imagenesDeLasFormaciones` llamaba a `ConsultarImagenDeLaFormacionUseCase.vigente` por cada formación de la lista, y `ImagenDeLaFormacionService.vigente` lee la imagen de la Escuela y después la propia (`CambiosDeBienvenidaPort.ultimo`).
+- **Síntoma:** no se ve en la app; en el contador por petición de las IT, `GET /api/v1/chat/conversations` repetía 5 veces `select … from renaser.cambios_bienvenida where formacion = ? and pieza = ? order by id desc limit ?` (la excepción de repetición de `topes-de-consultas.json`). `AdminVeTodosLosGruposIT` medía 35, 38 y 28 sentencias.
+- **Causa real:** la decisión «propia o heredada de la Escuela» se tomaba formación por formación y cada una volvía a leer la de la Escuela.
+- **Solución:** `ConsultarImagenDeLaFormacionUseCase.vigentes(Collection<Formacion>)` y `CambiosDeBienvenidaPort.ultimosDe(Collection<Formacion>, PiezaDeBienvenida)` (los dos con cuerpo `default` de a una para los dobles). El adaptador lee el último cambio de cada formación, Escuela incluida, con un `SELECT DISTINCT ON (formacion) … WHERE formacion IN (…) AND pieza = ? ORDER BY formacion, id DESC`, y el servicio decide cada formación con la misma regla de `vigente`. La lista lo llama una vez. Sin migración ni cambio de contrato.
+- **Antes → después:** la imagen de tres formaciones, 5 → **1** sentencia (una formación: 1 → 1). `AdminVeTodosLosGruposIT`: 35 → 31, 38 → 34, 28 → 24. Tope de `/chat/conversations` 46 → 41 (medido 41 → 37) y su excepción de repetición 6 → 4 (lo que más se repite ahora son 3, de la parte de grupos de A-4).
+- **Cómo evitarlo:** `ImagenDeLasFormacionesEnLoteIT` (contra Postgres: `ultimosDe` y `vigentes` dan lo mismo que de a una en cada estado de la bitácora, y cuestan 1 sentencia con una formación y con las tres; el camino de antes, 5) e `ImagenDeLaFormacionServiceTest` (lo mismo en memoria, con una sola lectura). Lo que una lista resuelve «por formación» o «por grupo» se pide una vez para todas, nunca dentro de un `forEach`.
+
 ## E-702 · La Caja pedía los hábitos de la fase uno una vez por fecha de inicio distinta de cada lote del padrón (backend, issue #204, plan de escala foco 1 paso 1, 03/12, RESUELTO)
 
 - **Fecha:** 2026-12-03
