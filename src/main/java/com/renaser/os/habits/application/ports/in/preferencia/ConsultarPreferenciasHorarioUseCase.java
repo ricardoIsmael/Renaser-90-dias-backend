@@ -23,6 +23,18 @@ public interface ConsultarPreferenciasHorarioUseCase {
     ResumenPreferenciasHorario consultar(UserId actorId, LocalDate fecha);
 
     /**
+     * Los horarios de {@link #consultar(UserId, LocalDate)} para CADA fecha entre {@code desde} y {@code hasta} (inclusive), sin la cuota (plan de
+     * escala, foco 2, issue #212): lo que piden Mi Radar y los huecos para armar una semana. La implementacion real lee cada capa del horario UNA
+     * vez para todo el rango y resuelve cada fecha con las mismas funciones que la lectura de un dia; el cuerpo por defecto pregunta fecha por
+     * fecha (para los dobles de prueba). Mismas excepciones que {@code consultar}.
+     */
+    default java.util.Map<LocalDate, List<HorarioDeHabito>> horariosEntre(UserId actorId, LocalDate desde, LocalDate hasta) {
+        java.util.Map<LocalDate, List<HorarioDeHabito>> porFecha = new java.util.LinkedHashMap<>();
+        desde.datesUntil(hasta.plusDays(1)).forEach(fecha -> porFecha.put(fecha, consultar(actorId, fecha).habitos()));
+        return porFecha;
+    }
+
+    /**
      * {@code cuota}: la misma que devuelve el PATCH, con los mismos literales de {@code periodo}
      * ("FREE"/"WEEK", D-36) — el cliente no tiene que reconciliar dos formas del mismo dato.
      */
