@@ -17,7 +17,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -42,9 +41,11 @@ class MensajeDeChatSoloParaTest {
                 "Formación Renaser", Contenido.TEXTO, "Hoy llevas 85 % de tus hábitos.",
                 List.of(new Destinatario(ANA, "Ana – Formación Renaser", 1), new Destinatario(ADMIN, "Ana – Formación Renaser", 1)))));
         listener.on(evento);
-        ArgumentCaptor<EmitirNotificacionCommand> comandos = ArgumentCaptor.forClass(EmitirNotificacionCommand.class);
-        verify(emitir, atLeastOnce()).emitir(comandos.capture());
-        return comandos.getAllValues().stream().map(EmitirNotificacionCommand::usuarioId).toList();
+        // Foco 6a (E-706): todos los avisos del mensaje van en un solo llamado.
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<EmitirNotificacionCommand>> comandos = ArgumentCaptor.forClass(List.class);
+        verify(emitir).emitirEnLote(comandos.capture());
+        return comandos.getValue().stream().map(EmitirNotificacionCommand::usuarioId).toList();
     }
 
     @Test

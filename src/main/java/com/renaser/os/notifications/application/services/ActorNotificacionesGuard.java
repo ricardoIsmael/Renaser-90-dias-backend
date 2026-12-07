@@ -7,6 +7,8 @@ import com.renaser.os.users.api.UserSummary;
 import com.renaser.os.users.api.UserSummaryFinder;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
@@ -56,6 +58,14 @@ class ActorNotificacionesGuard {
      */
     boolean esCuentaDePrueba(UserId destinatarioId) {
         return userSummaryFinder.findById(destinatarioId).map(UserSummary::esCuentaDePrueba).orElse(false);
+    }
+
+    /**
+     * Las cuentas de muchos destinatarios en una lectura (foco 6a, E-706): la misma fila que leen {@link #esCuentaDePrueba} y
+     * {@link #puedeRecibirEntregas}, por lote. Quien no existe no está en el mapa.
+     */
+    Map<UserId, UserSummary> cuentas(Collection<UserId> destinatarios) {
+        return destinatarios.isEmpty() ? Map.of() : userSummaryFinder.findByIds(destinatarios);
     }
 
     boolean puedeRecibirEntregas(UserId destinatarioId) {
