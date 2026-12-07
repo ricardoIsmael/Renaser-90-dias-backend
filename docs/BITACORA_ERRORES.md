@@ -16429,7 +16429,7 @@ mejor aún, con un `codigo`.
 - **Solución:** `dataSource.unwrap(HikariDataSource.class)`, que `DelegatingDataSource` resuelve hasta el pool real (como ya hacía `RecordatorioPersistenceAdapterLoteReescritoTest`).
 - **Cómo evitarlo:** desde D-371 el CI corre las IT con la medición prendida, así que un cast nuevo falla en el CI. Para llegar al pool, `unwrap`, nunca un cast.
 
-## E-710 · Los objetivos de una persona armaban el tablero de rocas dos veces para leer solo la semana: 32 sentencias, y una más por cada roca de hoy (rocks, issue #222, plan de escala foco 11, 07/12, RESUELTO)
+## E-712 · Los objetivos de una persona armaban el tablero de rocas dos veces para leer solo la semana: 32 sentencias, y una más por cada roca de hoy (rocks, issue #222, plan de escala foco 11, 07/12, RESUELTO)
 
 - **Fecha:** 2026-12-07
 - **Dónde:** `rocks/application/services/ObjetivosDelAprendizService.deLaSemana` (lo usan `GET /leadership/people/{personId}/objetivos` y `GET /mentor/groups/{groupId}/learners/{userId}/objetivos`).
