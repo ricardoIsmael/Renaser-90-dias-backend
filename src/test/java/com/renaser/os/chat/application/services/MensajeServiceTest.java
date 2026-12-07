@@ -49,6 +49,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -98,6 +99,8 @@ class MensajeServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Foco 10 (E-711): el alta usa guardarNuevo; su cuerpo por defecto delega en save, así que lo de abajo sigue valiendo.
+        lenient().doCallRealMethod().when(saveMensajePort).guardarNuevo(any());
         service = servicioCon(CLOCK);
         lenient().when(idGenerator.newId()).thenReturn(ID_GENERADO);
         lenient().when(userSummaryFinder.findById(activo)).thenReturn(

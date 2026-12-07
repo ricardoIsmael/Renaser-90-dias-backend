@@ -27,6 +27,6 @@ class MensajePersistenceMapper {
                 m.emisorId() != null ? m.emisorId().value() : null,
                 TipoMensajeJpa.valueOf(m.tipo().name()), m.texto(), m.mediaBucket(), m.mediaRuta(), m.mediaMime(),
                 m.mediaBytes(), m.mediaDuracionS(), m.oculto(), m.eliminadoEn(),
-                m.respuestaAId() != null ? m.respuestaAId().value() : null, m.creadoEn());
+                m.respuestaAId() != null ? m.respuestaAId().value() : null, m.creadoEn(), false);
     }
 }

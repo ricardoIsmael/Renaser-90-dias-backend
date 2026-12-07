@@ -328,7 +328,7 @@ class ConversacionServiceTest {
     }
 
     /**
-     * Spec 035: la comunidad general y los grupos llevan desde cuándo es la imagen de SU formación, una consulta por formación (no por conversación); el
+     * Spec 035: la comunidad general y los grupos llevan desde cuándo es la imagen de SU formación, una sola consulta para todas (E-710; no por conversación); el
      * soporte y los 1 a 1 no, y una formación sin imagen no trae nada.
      */
     // spec 035 FR-008
@@ -344,7 +344,8 @@ class ConversacionServiceTest {
         when(loadMensajePort.ultimosPorConversacion(any())).thenReturn(Map.of());
         when(contarNoLeidosPort.contarNoLeidos(eq(activo), any())).thenReturn(Map.of());
         when(pertenenciaVigentePort.perteneceAlGrupo(any(), eq(activo))).thenReturn(true);
-        when(imagenesDeFormacion.vigente(com.renaser.os.shared.domain.Formacion.DIPLOMADO)).thenReturn(Optional.of(
+        // Foco 6b (E-710): todas las formaciones de la lista en UNA llamada; la Escuela no tiene imagen y no vuelve.
+        when(imagenesDeFormacion.vigentes(any())).thenReturn(Map.of(com.renaser.os.shared.domain.Formacion.DIPLOMADO,
                 new com.renaser.os.chat.application.ports.in.bienvenida.ConsultarImagenDeLaFormacionUseCase.ImagenDeLaFormacionVigente(
                         "formaciones/imagenes/d", desde)));
 
@@ -354,8 +355,12 @@ class ConversacionServiceTest {
         assertThat(imagenes.get(global.id())).isEqualTo(desde);
         assertThat(imagenes.get(grupo.id())).isEqualTo(desde);
         assertThat(imagenes.get(escuela.id())).as("la Escuela no tiene imagen: usa la de la app").isNull();
-        verify(imagenesDeFormacion, times(1)).vigente(com.renaser.os.shared.domain.Formacion.DIPLOMADO);
-        verify(imagenesDeFormacion, times(1)).vigente(com.renaser.os.shared.domain.Formacion.ESCUELA);
+        org.mockito.ArgumentCaptor<java.util.Collection<com.renaser.os.shared.domain.Formacion>> pedidas =
+                org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(imagenesDeFormacion, times(1)).vigentes(pedidas.capture());
+        assertThat(pedidas.getValue()).as("una vez por formación, no por conversación")
+                .containsExactlyInAnyOrder(com.renaser.os.shared.domain.Formacion.DIPLOMADO, com.renaser.os.shared.domain.Formacion.ESCUELA);
+        verify(imagenesDeFormacion, never()).vigente(any());
     }
 
     /**

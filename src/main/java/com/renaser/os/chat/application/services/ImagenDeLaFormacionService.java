@@ -12,6 +12,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -45,6 +49,31 @@ public class ImagenDeLaFormacionService implements ConsultarImagenDeLaFormacionU
         CambioDeBienvenida delaEscuela = cambios.ultimo(Formacion.POR_DEFECTO, PiezaDeBienvenida.IMAGEN_DE_LA_FORMACION).orElse(null);
         CambioDeBienvenida propio = formacion == Formacion.POR_DEFECTO ? delaEscuela
                 : cambios.ultimo(formacion, PiezaDeBienvenida.IMAGEN_DE_LA_FORMACION).orElse(null);
+        return vigente(formacion, delaEscuela, propio);
+    }
+
+    /**
+     * Foco 6b (E-710): la lista de chats pedía {@link #vigente} por formación, y cada una volvía a leer la de la Escuela (5 lecturas con tres
+     * formaciones). Acá la de la Escuela y las propias salen de UNA lectura, y cada formación se decide con la misma regla de {@link #vigente}.
+     */
+    @Override
+    public Map<Formacion, ImagenDeLaFormacionVigente> vigentes(Collection<Formacion> formaciones) {
+        Map<Formacion, ImagenDeLaFormacionVigente> vigentes = new EnumMap<>(Formacion.class);
+        if (formaciones.isEmpty()) {
+            return vigentes;
+        }
+        EnumSet<Formacion> aLeer = EnumSet.copyOf(formaciones);
+        aLeer.add(Formacion.POR_DEFECTO);
+        Map<Formacion, CambioDeBienvenida> ultimos = cambios.ultimosDe(aLeer, PiezaDeBienvenida.IMAGEN_DE_LA_FORMACION);
+        CambioDeBienvenida delaEscuela = ultimos.get(Formacion.POR_DEFECTO);
+        for (Formacion formacion : EnumSet.copyOf(formaciones)) {
+            vigente(formacion, delaEscuela, ultimos.get(formacion)).ifPresent(imagen -> vigentes.put(formacion, imagen));
+        }
+        return vigentes;
+    }
+
+    private static Optional<ImagenDeLaFormacionVigente> vigente(Formacion formacion, CambioDeBienvenida delaEscuela,
+                                                                CambioDeBienvenida propio) {
         EstadoDePieza estado = estado(formacion, delaEscuela, propio);
         if (ImagenDeLaFormacion.SIN_IMAGEN.equals(estado.vigente())) {
             return Optional.empty();

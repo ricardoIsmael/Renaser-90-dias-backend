@@ -326,7 +326,7 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
         // registros (la red de seguridad de TracksDelDiaProyeccionService). La decision es la
         // misma de antes, habito por habito: solo cambia de donde sale el dato.
         Set<HabitoId> conRegistroEseDia = habitosConRegistro(participanteId, fecha);
-        List<RegistroHabito> generados = new ArrayList<>();
+        List<RegistroHabito> nuevos = new ArrayList<>();
         for (Habito habito : catalogo) {
             if (fueraDelPlanDeHoy.contains(habito.id())) {
                 continue;
@@ -349,14 +349,18 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
             RegistroHabito registro = RegistroHabito.generar(RegistroHabitoId.of(idGenerator.newId()), participanteId,
                     habito.id(), fecha, progreso.diaPrograma(), tipoDia,
                     habito.esOpcionalEnDia(progreso.diaPrograma()), ahora);
-            // Idempotente tambien con pedidos simultaneos (E-230): si otro pedido lo creo entre la
-            // consulta de arriba y este INSERT, no se revienta con la UNIQUE; simplemente ya existe.
-            if (saveRegistroPort.insertarSiNoExiste(registro)) {
-                generados.add(registro);
-            }
+            nuevos.add(registro);
             conRegistroEseDia.add(habito.id());
         }
-        return generados;
+        // Foco 7 (E-707): todos los del dia en UNA sentencia, no un INSERT por habito. Idempotente tambien con pedidos
+        // simultaneos (E-230): si otro pedido creo alguno entre la consulta de arriba y este INSERT, no se revienta con la
+        // UNIQUE; ese simplemente ya existe y no vuelve entre los generados (ni publica nada por el).
+        if (nuevos.isEmpty()) {
+            return nuevos;
+        }
+        Set<RegistroHabitoId> guardados = saveRegistroPort.insertarLosQueFalten(nuevos);
+        return nuevos.stream().filter(registro -> guardados.contains(registro.id()))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
