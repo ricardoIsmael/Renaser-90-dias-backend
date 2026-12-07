@@ -5,6 +5,8 @@ import com.renaser.os.rocks.api.RocasDelAprendizFinder;
 import com.renaser.os.rocks.api.RocasDelAprendizFinder.DiaDeLaSemana;
 import com.renaser.os.rocks.api.RocasDelAprendizFinder.ObjetivoDelMesDelEje;
 import com.renaser.os.rocks.api.RocasDelAprendizFinder.RocasDeLaSemana;
+import com.renaser.os.rocks.application.ports.in.dashboard.ConsultarDashboardRocasUseCase;
+import com.renaser.os.rocks.application.ports.in.dashboard.ConsultarDashboardRocasUseCase.SemanaDelTablero;
 import com.renaser.os.rocks.application.ports.out.participante.ConsultarProgresoParticipanteRocksPort;
 import com.renaser.os.rocks.application.ports.out.participante.ConsultarProgresoParticipanteRocksPort.ProgresoParticipanteRocks;
 import com.renaser.os.shared.domain.CortesDeFase;
@@ -26,10 +28,13 @@ import java.util.function.Function;
 class ObjetivosDelAprendizService implements ObjetivosDelAprendizFinder {
 
     private final RocasDelAprendizFinder rocas;
+    private final ConsultarDashboardRocasUseCase tableroDeRocas;
     private final ConsultarProgresoParticipanteRocksPort progresoPort;
 
-    ObjetivosDelAprendizService(RocasDelAprendizFinder rocas, ConsultarProgresoParticipanteRocksPort progresoPort) {
+    ObjetivosDelAprendizService(RocasDelAprendizFinder rocas, ConsultarDashboardRocasUseCase tableroDeRocas,
+                                ConsultarProgresoParticipanteRocksPort progresoPort) {
         this.rocas = rocas;
+        this.tableroDeRocas = tableroDeRocas;
         this.progresoPort = progresoPort;
     }
 
@@ -58,12 +63,19 @@ class ObjetivosDelAprendizService implements ObjetivosDelAprendizFinder {
                 : new ObjetivosDelMes(delMes.getFirst().numeroMes(), delMes.getFirst().diaDeCierre(), delMes);
     }
 
+    /**
+     * Plan de escala, foco 11: las rocas de la semana y su grilla salen de UNA lectura de la semana del tablero
+     * ({@link ConsultarDashboardRocasUseCase#semana}). Antes eran {@code deLaSemana} y {@code progresoDeLaSemana} del finder: dos
+     * tableros enteros (con el ritmo, las compuertas y las rocas de hoy, una consulta más por cada una), más las rocas de mañana, la
+     * zona y el balance por eje, que esta vista no muestra. Son los mismos datos ({@link RocasDelAprendizService#rocasDeLaSemana}, {@link RocasDelAprendizService#diasDeLaGrilla}).
+     */
     private ObjetivosDeLaSemana deLaSemana(UserId persona) {
-        RocasDeLaSemana semana = rocas.deLaSemana(persona);
+        SemanaDelTablero tablero = tableroDeRocas.semana(persona);
+        RocasDeLaSemana semana = RocasDelAprendizService.rocasDeLaSemana(tablero);
         if (semana.rocas().isEmpty()) {
             return null;
         }
-        List<DiaDeLaSemana> dias = rocas.progresoDeLaSemana(persona).dias();
+        List<DiaDeLaSemana> dias = RocasDelAprendizService.diasDeLaGrilla(tablero.grillaSemanal());
         return new ObjetivosDeLaSemana(semana.numeroSemana(), semana.inicio(), semana.fin(),
                 semana.rocas().stream().map(roca -> new ObjetivoDeLaSemana(roca.eje(), roca.titulo())).toList(),
                 suma(dias, DiaDeLaSemana::total), suma(dias, DiaDeLaSemana::completadas));

@@ -112,6 +112,31 @@ public class DashboardRocasService implements ConsultarDashboardRocasUseCase {
     }
 
     /**
+     * Foco 11: lo mismo que arma {@link #dashboard} para la semana —el mismo guard, la misma semana, las mismas rocas y la misma
+     * grilla, con los mismos ayudantes—, sin el ritmo, la Ley II, las compuertas ni las rocas de hoy.
+     */
+    @Override
+    public SemanaDelTablero semana(UserId actorId) {
+        ProgresoParticipanteRocks progreso = requireProgreso(actorId);
+        ZoneId zona = progreso.zona();
+        Instant ahora = clock.now();
+        LocalDate hoy = ahora.atZone(zona).toLocalDate();
+
+        Optional<SemanaPrograma> delParticipante = progreso.semanas(hoy);
+        if (delParticipante.isEmpty() || hoy.isBefore(delParticipante.get().primerDia())) {
+            DashboardRocas noIniciado = dashboardProgramaNoIniciado(actorId, progreso, hoy);
+            return new SemanaDelTablero(noIniciado.numeroSemana(), noIniciado.inicioSemana(), noIniciado.finSemana(),
+                    noIniciado.rocasMaestras(), noIniciado.rocasSemanales(), noIniciado.grillaSemanal());
+        }
+        ContextoSemana semana = resolverSemana(delParticipante.get(), hoy);
+        List<RocaMaestra> maestras = rocasMaestrasUseCase.misRocasMaestras(actorId);
+        List<RocaSemanalVista> semanalesVista = cargarRocasSemanalesVista(actorId, semana.numeroSemana(), zona, ahora);
+        List<DiaRocas> conteoSemana = conteoDiario(actorId, semana.inicio(), semana.fin());
+        return new SemanaDelTablero(semana.numeroSemana(), semana.inicio(), semana.fin(), maestras, semanalesVista,
+                construirGrilla(semana.inicio(), semana.fin(), hoy, conteoSemana));
+    }
+
+    /**
      * El programa todavía no arrancó para este participante (mismo guard que
      * {@code getDashboard} del repo viejo, {@code rocks/service.ts:841-873}):
      * se responde el mismo contrato con colecciones vacías en vez de un error,
