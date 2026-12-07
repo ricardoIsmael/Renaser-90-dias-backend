@@ -29,7 +29,7 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Plan de escala, foco 6b (E-708): la lista de chats ({@code GET /api/v1/chat/conversations}) pedía la imagen de cada formación de la lista, y
+ * Plan de escala, foco 6b (E-710): la lista de chats ({@code GET /api/v1/chat/conversations}) pedía la imagen de cada formación de la lista, y
  * cada una volvía a leer la de la Escuela: con la Escuela, el Diplomado y la Certificación eran 5 lecturas de {@code cambios_bienvenida}, la
  * misma sentencia repetida. Ahora es UNA, con una o con las tres formaciones. Contra Postgres real, porque el «último cambio de cada formación»
  * ({@code DISTINCT ON}) vive en el adaptador:

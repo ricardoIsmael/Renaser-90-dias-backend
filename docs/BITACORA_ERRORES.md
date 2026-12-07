@@ -16410,7 +16410,7 @@ mejor aún, con un `codigo`.
 - **Antes → después:** 3 destinatarios 15 → **5**; 50 destinatarios 244 → **5** (un lote); 10.000, ~50.000 → ~100 (20 lotes).
 - **Cómo evitarlo:** `AvisosEnLoteIT` (la misma población —preferencia apagada y prendida, suspendidas, cuenta de prueba, ya avisada, sin tokens e inexistente— da las mismas filas y los mismos push por los dos caminos; 3 y 50 destinatarios cuestan las mismas sentencias; de a uno crece) y `NotificacionServiceTest` (un lote que falla se emite de a uno). Un oyente que avisa a una colección de personas llama a `emitirEnLote`, nunca a `emitir` dentro de un `for`.
 
-## E-708 · La lista de chats leía la imagen de cada formación de a una y releía la de la Escuela: 5 lecturas iguales de `cambios_bienvenida` por pedido (chat, issue #223, plan de escala foco 6b, 07/12, RESUELTO)
+## E-710 · La lista de chats leía la imagen de cada formación de a una y releía la de la Escuela: 5 lecturas iguales de `cambios_bienvenida` por pedido (chat, issue #223, plan de escala foco 6b, 07/12, RESUELTO)
 
 - **Fecha:** 2026-12-07
 - **Dónde:** `chat/application/services/ConversacionService.imagenesDeLasFormaciones` llamaba a `ConsultarImagenDeLaFormacionUseCase.vigente` por cada formación de la lista, y `ImagenDeLaFormacionService.vigente` lee la imagen de la Escuela y después la propia (`CambiosDeBienvenidaPort.ultimo`).

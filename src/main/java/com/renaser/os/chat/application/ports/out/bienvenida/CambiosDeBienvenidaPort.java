@@ -25,7 +25,7 @@ public interface CambiosDeBienvenidaPort {
     Optional<CambioDeBienvenida> ultimo(Formacion formacion, PiezaDeBienvenida pieza);
 
     /**
-     * Foco 6b (E-708): el último cambio de esa pieza en cada una de {@code formaciones}, en una lectura; las que nunca la cambiaron no están.
+     * Foco 6b (E-710): el último cambio de esa pieza en cada una de {@code formaciones}, en una lectura; las que nunca la cambiaron no están.
      * El cuerpo por defecto pregunta de a una formación (los dobles de prueba); el adaptador real lo sobreescribe.
      */
     default Map<Formacion, CambioDeBienvenida> ultimosDe(Collection<Formacion> formaciones, PiezaDeBienvenida pieza) {

@@ -357,11 +357,11 @@ public class ConversacionService implements CrearConversacionDirectaUseCase, Lis
 
     /**
      * Spec 035: desde cuándo es la imagen de cada formación cuya comunidad general o cuyos grupos están en la lista, en UNA lectura indexada para
-     * todas (E-708; antes, una o dos por formación). Las que no tienen imagen no figuran: esos chats usan la de la app.
+     * todas (E-710; antes, una o dos por formación). Las que no tienen imagen no figuran: esos chats usan la de la app.
      */
     private Map<Formacion, Instant> imagenesDeLasFormaciones(List<Conversacion> conversaciones) {
         Map<Formacion, Instant> desde = new EnumMap<>(Formacion.class);
-        // Foco 6b (E-708): todas las formaciones de la lista en una lectura de la bitácora, no una o dos por formación.
+        // Foco 6b (E-710): todas las formaciones de la lista en una lectura de la bitácora, no una o dos por formación.
         imagenesDeFormacion.vigentes(conversaciones.stream().filter(ConversacionService::conImagenDeLaFormacion)
                         .map(Conversacion::formacion).distinct().toList())
                 .forEach((formacion, imagen) -> desde.put(formacion, imagen.desde()));

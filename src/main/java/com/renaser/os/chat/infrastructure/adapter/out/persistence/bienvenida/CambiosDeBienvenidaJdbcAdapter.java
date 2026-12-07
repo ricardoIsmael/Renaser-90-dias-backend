@@ -48,7 +48,7 @@ class CambiosDeBienvenidaJdbcAdapter implements CambiosDeBienvenidaPort {
              LIMIT 1
             """;
 
-    /** Foco 6b (E-708): lo mismo que {@link #ULTIMO}, para varias formaciones en una lectura. */
+    /** Foco 6b (E-710): lo mismo que {@link #ULTIMO}, para varias formaciones en una lectura. */
     private static final String ULTIMOS_DE_UNA_PIEZA = """
             SELECT DISTINCT ON (formacion) formacion, pieza, texto, portada_ruta, cambiado_por, cambiado_en
               FROM renaser.cambios_bienvenida

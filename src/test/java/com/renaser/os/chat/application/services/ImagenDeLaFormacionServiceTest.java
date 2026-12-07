@@ -111,7 +111,7 @@ class ImagenDeLaFormacionServiceTest {
     }
 
     /**
-     * Foco 6b (E-708): {@code vigentes} de todas las formaciones a la vez da lo mismo que {@code vigente} de cada una, en cada estado de la
+     * Foco 6b (E-710): {@code vigentes} de todas las formaciones a la vez da lo mismo que {@code vigente} de cada una, en cada estado de la
      * bitácora (sin imágenes, solo la Escuela, una propia, la Escuela cambia después, volver al original), y lee la bitácora UNA vez.
      */
     @Test

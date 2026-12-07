@@ -53,7 +53,7 @@ public class ImagenDeLaFormacionService implements ConsultarImagenDeLaFormacionU
     }
 
     /**
-     * Foco 6b (E-708): la lista de chats pedía {@link #vigente} por formación, y cada una volvía a leer la de la Escuela (5 lecturas con tres
+     * Foco 6b (E-710): la lista de chats pedía {@link #vigente} por formación, y cada una volvía a leer la de la Escuela (5 lecturas con tres
      * formaciones). Acá la de la Escuela y las propias salen de UNA lectura, y cada formación se decide con la misma regla de {@link #vigente}.
      */
     @Override
