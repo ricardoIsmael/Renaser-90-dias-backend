@@ -2,9 +2,11 @@ package com.renaser.os.calendar.infrastructure.adapter.out.persistence.celula;
 
 import com.renaser.os.calendar.application.ports.out.celula.ConsultarMiembrosCelulaPort;
 import com.renaser.os.calendar.application.ports.out.celula.ConsultarPertenenciaAGrupoPort;
+import com.renaser.os.calendar.application.ports.out.celula.GruposDeHoyPort;
 import com.renaser.os.calendar.application.ports.out.celula.MentorDelGrupoPort;
 import com.renaser.os.community.api.AcompanamientoFinder;
 import com.renaser.os.community.api.CelulaFinder;
+import com.renaser.os.community.api.GruposDeLaPersonaFinder;
 import com.renaser.os.shared.domain.Clock;
 import com.renaser.os.shared.domain.UserId;
 import com.renaser.os.users.api.ParticipacionProgramaFinder;
@@ -39,22 +41,25 @@ import java.util.UUID;
  */
 @Component
 class ConsultarMiembrosCelulaCalendarPersistenceAdapter implements ConsultarMiembrosCelulaPort,
-        ConsultarPertenenciaAGrupoPort, MentorDelGrupoPort {
+        ConsultarPertenenciaAGrupoPort, GruposDeHoyPort, MentorDelGrupoPort {
 
     private final ParticipacionProgramaFinder participacionFinder;
     private final CelulaFinder celulaFinder;
     private final AcompanamientoFinder acompanamientoFinder;
     private final UserSummaryFinder userSummaryFinder;
+    private final GruposDeLaPersonaFinder gruposDeLaPersona;
     private final Clock clock;
 
     ConsultarMiembrosCelulaCalendarPersistenceAdapter(ParticipacionProgramaFinder participacionFinder,
                                                        CelulaFinder celulaFinder,
                                                        AcompanamientoFinder acompanamientoFinder,
-                                                       UserSummaryFinder userSummaryFinder, Clock clock) {
+                                                       UserSummaryFinder userSummaryFinder,
+                                                       GruposDeLaPersonaFinder gruposDeLaPersona, Clock clock) {
         this.participacionFinder = participacionFinder;
         this.celulaFinder = celulaFinder;
         this.acompanamientoFinder = acompanamientoFinder;
         this.userSummaryFinder = userSummaryFinder;
+        this.gruposDeLaPersona = gruposDeLaPersona;
         this.clock = clock;
     }
 
@@ -79,6 +84,12 @@ class ConsultarMiembrosCelulaCalendarPersistenceAdapter implements ConsultarMiem
     @Override
     public boolean perteneceHoy(UUID celulaId, UserId usuarioId) {
         return acompanamientoFinder.esIntegranteVigente(celulaId, usuarioId, clock.now());
+    }
+
+    /** {@link #perteneceHoy} de todos los grupos a la vez, con la misma pregunta de {@code community} hecha desde el historial de la persona. */
+    @Override
+    public Set<UUID> gruposDe(UserId usuarioId) {
+        return gruposDeLaPersona.gruposDondeEsIntegranteVigente(usuarioId, clock.now());
     }
 
     /** Aprendices y quienes acompañan (mentor, guias). El SOPORTE (ADMIN/ALCHEMIST cubriendo un grupo sin

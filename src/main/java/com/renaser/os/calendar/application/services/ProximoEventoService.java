@@ -49,7 +49,9 @@ class ProximoEventoService implements ProximoEventoFinder {
     @Override
     public Optional<ProximoEvento> proximoEventoDe(UserId participanteId) {
         ProgresoParticipanteCalendar progreso = accesoEventoService.requireProgreso(participanteId);
-        VisorContexto visor = accesoEventoService.buildVisor(progreso);
+        // Plan de escala, foco 5: lo que no depende del evento se pregunta una vez para toda la lista (E-705).
+        ContextoDeAcceso contexto = accesoEventoService.contextoDeLista(participanteId);
+        VisorContexto visor = accesoEventoService.buildVisor(progreso, contexto);
 
         Instant ahora = clock.now();
         Instant hasta = ahora.plus(ListarEventosParaVisorUseCase.RANGO_MAXIMO_DIAS, ChronoUnit.DAYS);
@@ -61,7 +63,7 @@ class ProximoEventoService implements ProximoEventoFinder {
         // Spec 044: la audiencia elegida de todos en una lectura.
         var elegidas = accesoEventoService.precargar(candidatos);
         List<Evento> visibles = candidatos.stream()
-                .filter(e -> accesoEventoService.puedeAcceder(participanteId, progreso, visor, e, elegidas))
+                .filter(e -> accesoEventoService.puedeAcceder(participanteId, progreso, visor, e, elegidas, contexto))
                 .toList();
         if (visibles.isEmpty()) {
             return Optional.empty();

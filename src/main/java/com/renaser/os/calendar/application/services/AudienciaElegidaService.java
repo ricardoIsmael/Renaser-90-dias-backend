@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -309,6 +310,19 @@ class AudienciaElegidaService {
      * La formación ya la filtró quien llama (el alcance del visor).
      */
     boolean incluye(Evento evento, AudienciaElegida audiencia, UserId persona, RolUsuario rolPersona) {
+        return incluye(evento, audiencia, persona, rolPersona, grupo -> pertenencia.perteneceHoy(grupo, persona),
+                mentor -> padron.esAlumnoDe(persona, mentor));
+    }
+
+    /**
+     * Lo mismo con las dos preguntas sobre la persona ya resueltas por quien llama: la lista de eventos de un visor ({@code ContextoDeAcceso}) las
+     * responde una vez para todos los eventos (plan de escala, foco 5).
+     *
+     * @param enGrupo   si la persona pertenece hoy al grupo (la respuesta de {@code perteneceHoy})
+     * @param alumnoDe  si la persona es hoy alumna del mentor (la respuesta de {@code esAlumnoDe})
+     */
+    boolean incluye(Evento evento, AudienciaElegida audiencia, UserId persona, RolUsuario rolPersona, Predicate<UUID> enGrupo,
+                    Predicate<UserId> alumnoDe) {
         if (persona.equals(evento.creadoPor())) {
             return true;
         }
@@ -317,8 +331,8 @@ class AudienciaElegidaService {
         }
         for (ReglaDeAudiencia regla : audiencia.reglas()) {
             boolean dentro = switch (regla.tipo()) {
-                case GRUPO -> pertenencia.perteneceHoy(regla.grupoId(), persona);
-                case MIS_ALUMNOS -> padron.esAlumnoDe(persona, regla.mentorId());
+                case GRUPO -> enGrupo.test(regla.grupoId());
+                case MIS_ALUMNOS -> alumnoDe.test(regla.mentorId());
                 case MENTORES -> rolPersona == RolUsuario.MENTOR;
                 case PERSONAL -> rolPersona == RolUsuario.ADMIN || rolPersona == RolUsuario.ALCHEMIST;
                 case COLOR, PERSONA -> false;
@@ -328,6 +342,11 @@ class AudienciaElegidaService {
             }
         }
         return false;
+    }
+
+    /** Si la persona es hoy alumna del mentor (la pregunta de la regla «Mis alumnos»). */
+    boolean esAlumnoDe(UserId persona, UserId mentor) {
+        return padron.esAlumnoDe(persona, mentor);
     }
 
     // ─── Para quien lo creó ──────────────────────────────────────────────────────
