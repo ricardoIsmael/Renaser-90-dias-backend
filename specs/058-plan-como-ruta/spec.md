@@ -79,11 +79,11 @@ En el podio de la semana casi nadie suma puntos por objetivos. El E2E del 25/11 
 
 **Input**: el dueño entregó el mockup `docs/mockups/renaser-inicio.html` (en la app) y pidió: «ve aplicando el mismo diseño en Plan pero quitando la luna, para que se aplique automático cuando vaya a Yo y active el modo oscuro […] verifica que cumpla con las reglas de negocio y lo quiero igual». Alcance: «solo la parte del plan nada más» (la pestaña y las hojas que se abren desde ella).
 
-**Regla**: otra piel, mismo comportamiento. Ningún endpoint, tabla ni regla de negocio nueva. Vale para la ruta (`plan.ruta`); con la clave apagada, la pantalla de Plan sigue siendo la anterior (FR-002). Donde esta sección contradice FR-003, FR-011 o FR-017 en lo visual, manda esta.
+**Regla**: otra piel, mismo comportamiento. Ningún endpoint, tabla ni regla de negocio nueva. Vale para la ruta (`plan.ruta`); con la clave apagada, la pantalla de Plan sigue siendo la anterior (FR-002). Donde esta sección contradice FR-003, FR-011, FR-014 (la semana ya no tiene barra: solo la cifra «2/5», que sigue saltando) o FR-017 en lo visual, manda esta.
 
 - **FR-018**: la semana se ve como **lista** o como **camino**, con un botón que alterna; arranca en lista y la elección se recuerda por cuenta. Las dos vistas salen de los mismos niveles: mismos estados, mismo orden y mismos destinos.
 - **FR-019**: los candados y su motivo (Ley IV, semana sin armar, metas sin escribir) se ven en las dos vistas, aunque el mockup no los dibuje.
-- **FR-020**: una franja muestra la fase en curso, el día y la duración **de la formación de la persona**, y abre «Mi recorrido», con cada fase completada, en curso o por venir. Sin fases conocidas o antes del día 1 no se inventa ningún dato ni queda un hueco.
+- **FR-020**: una franja muestra la fase en curso, el día y la duración **de la formación de la persona**, y abre «Mi recorrido», con cada fase completada, en curso o por venir. El animal es el que configuró Administración, igual que en Yo; sin nada configurado, el dibujo del mockup. Sin fases conocidas o antes del día 1 no se inventa ningún dato ni queda un hueco.
 - **FR-021**: Plan no tiene botón de luz: sigue el modo elegido en Yo, al instante, en la pantalla **y en todas sus hojas**; los textos mantienen un contraste de 4,5 : 1 o más.
 - **FR-022**: los adornos y la noche de Navidad salen del 1 de diciembre al 6 de enero (fecha del teléfono, los dos días incluidos); el resto del año queda el mismo diseño sin adornos y con la paleta de la app.
 - **FR-023**: «Cierra tu día» y «Tus cierres de la semana» conservan sus reglas: los días pasados se consultan, los futuros no se tocan, y lo que hoy es opcional sigue siéndolo.
