@@ -1562,3 +1562,16 @@ hábito; **no cuenta nada** ni toca el teléfono.
 - **Por qué `PROPIO_DEL_HABITO` no es un bypass:** el DTO del endpoint genérico no puede producirlo y este camino trae su propia validación; el
   gesto genérico (que exige foto y número escrito) sigue cerrando la captura.
 
+## 31. Un dibujo, una clave: los íconos de «Nuevo hábito» (D-372) — 2026-12-21
+
+El rediseño de Entrenar cambió la galería de «Nuevo hábito» a 23 dibujos. Lo elegido se guarda en `habitos.icono_clave` (FK a `iconos_habito`), y
+cinco dibujos no tenían clave: la app guardaba la más parecida y el hábito se veía después con otro dibujo.
+
+- **`V203`** suma `WAKE_UP` (Despertar), `DEEP_REST` (Descanso profundo), `AUDIO_THERAPY` (Audioterapia), `RITUAL_SUNDAY` (Ritual de domingo) e
+  `HYDRATION` (Hidratación). Con las 20 de `V1`, el catálogo queda en 25 claves; la galería usa 23 (`SCREEN_LIMIT` y `LEARNING` quedan para hábitos ya
+  creados).
+- **Sin cambios de contrato ni de Java:** `POST` de un hábito propio ya recibía `iconoClave` y lo valida la FK.
+- **`WAKE_UP` no choca con la `clave_sistema` de Despertar (`V26`)**: son columnas distintas. Un hábito propio con ese ícono no gana la regla de
+  Despertar, que se elige por `clave_sistema`.
+- **Una clave que la app no conoce** pinta el ícono de la dimensión, así que una versión anterior de la app no se rompe.
+- **Prueba:** `IconosDelHabitoNuevoIT` crea un hábito con cada clave nueva contra Postgres y comprueba que las 23 de la galería estén activas.
