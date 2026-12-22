@@ -75,6 +75,23 @@ En el podio de la semana casi nadie suma puntos por objetivos. El E2E del 25/11 
 - **FR-016** («Tu 80/20» con el fénix): la hoja mantiene su mensaje de inicio y recomienda la acción diaria que genera ese 100 % con reglas fijas del cliente y los datos que ya llegan. Hoy: dona con el peso de cada color y «cumplidas/total» al centro, lista por orden de impacto y tarjeta del fénix («Lo que más te acerca ahora: <acción> a las <hora>»; devolución corta si todo está cumplido; «Reagéndala» —abre la hoja de agendar— si la verde de ayer no se cumplió). Semana: mapa de calor por día y eje (Todo, La verde, A medias, Nada; hoy resaltado) y una recomendación (eje en blanco, la verde que más se repite o el eje más atrás). Mes: cifra de hoy, meta del mes y una proyección lineal calculada en el cliente (inicio, actual, meta del mes, días transcurridos), o el avance de acciones si el objetivo no es numérico. Sin servidor nuevo: lo que el servidor no manda por día (los días ya pasados salvo las cinco acciones que más movieron y las cinco que se fueron) se muestra «sin dato», no se inventa.
 - **FR-017** («Planifica tus objetivos» con el mismo diseño): tarjetas limpias, cifras grandes («3 de 3 ejes con semana armada», «5 de 7 días con acciones») y una recomendación del fénix (semana por armar, días sin acciones o cierre). No cambia qué hace ni a dónde lleva cada fila.
 
+## Rediseño del 22/12/2026 (pedido del dueño)
+
+**Input**: el dueño entregó el mockup `docs/mockups/renaser-inicio.html` (en la app) y pidió: «ve aplicando el mismo diseño en Plan pero quitando la luna, para que se aplique automático cuando vaya a Yo y active el modo oscuro […] verifica que cumpla con las reglas de negocio y lo quiero igual». Alcance: «solo la parte del plan nada más» (la pestaña y las hojas que se abren desde ella).
+
+**Regla**: otra piel, mismo comportamiento. Ningún endpoint, tabla ni regla de negocio nueva. Vale para la ruta (`plan.ruta`); con la clave apagada, la pantalla de Plan sigue siendo la anterior (FR-002). Donde esta sección contradice FR-003, FR-011 o FR-017 en lo visual, manda esta.
+
+- **FR-018**: la semana se ve como **lista** o como **camino**, con un botón que alterna; arranca en lista y la elección se recuerda por cuenta. Las dos vistas salen de los mismos niveles: mismos estados, mismo orden y mismos destinos.
+- **FR-019**: los candados y su motivo (Ley IV, semana sin armar, metas sin escribir) se ven en las dos vistas, aunque el mockup no los dibuje.
+- **FR-020**: una franja muestra la fase en curso, el día y la duración **de la formación de la persona**, y abre «Mi recorrido», con cada fase completada, en curso o por venir. Sin fases conocidas o antes del día 1 no se inventa ningún dato ni queda un hueco.
+- **FR-021**: Plan no tiene botón de luz: sigue el modo elegido en Yo, al instante, en la pantalla **y en todas sus hojas**; los textos mantienen un contraste de 4,5 : 1 o más.
+- **FR-022**: los adornos y la noche de Navidad salen del 1 de diciembre al 6 de enero (fecha del teléfono, los dos días incluidos); el resto del año queda el mismo diseño sin adornos y con la paleta de la app.
+- **FR-023**: «Cierra tu día» y «Tus cierres de la semana» conservan sus reglas: los días pasados se consultan, los futuros no se tocan, y lo que hoy es opcional sigue siéndolo.
+- **FR-024**: «Tu 80/20» conserva Hoy, Semana y Mes, sus cálculos y la recomendación de FR-016; el color nunca es la única señal.
+- **FR-025**: las hojas de Plan (Planificar, Mi meta, Mi agenda, la semana, el cierre de semana, el mes y la evidencia) toman el diseño nuevo sin cambiar campos, validaciones, plazos ni mensajes del servidor. Solo se ofrecen los tipos de evidencia que el servidor ya acepta.
+- **FR-026**: el dibujo de cada acción sale de su título y, si ninguna palabra calza, de su eje. Es un adorno: nunca lleva información que no esté escrita.
+- **FR-027**: fuera de Plan nada cambia: Entrenar, Yo y las fichas de mentor y líder se ven como antes aunque compartan componentes.
+
 ## Lo que no cubre
 
 - Colores por eje, cifras arriba, puntos o premios nuevos al abrir el cofre (descartados por el dueño el 25/11 o fuera de esta versión).
@@ -85,4 +102,5 @@ En el podio de la semana casi nadie suma puntos por objetivos. El E2E del 25/11 
 
 - Jest de la lógica pura de la ruta (orden de niveles, estados, candados, primer nivel especial) con marcas `// spec 058 FR-NNN`.
 - Maestro: `.maestro/plan-ruta/` con la cuenta y los datos de `.maestro/plan-por-dia/datos.sh`, más los 20 flujos de `plan-por-dia` con `plan.ruta` apagada (Plan de hoy intacto).
+- Rediseño del 22/12: `.maestro/rediseno-plan/`, `rediseno-plan-hojas/` y `rediseno-plan-cierre/`, en claro y oscuro (el modo se cambia desde Yo), más los flujos de `plan-ruta`, `cierre-en-plan` y `analisis-80-20`.
 - El dueño hace el E2E final en su teléfono.
