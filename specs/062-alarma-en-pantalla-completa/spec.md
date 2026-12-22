@@ -30,8 +30,17 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 - **FR-014** Si falta el permiso de pantalla completa, al guardar o prender una alarma aparece la hoja «Que tu alarma aparezca en la pantalla» («Activar» y «Ahora no»), como mucho una vez al día. Si el permiso está concedido o la versión de Android no lo pide, no aparece nunca.
 - **FR-015** Sin el permiso, el aviso sale como antes de esta spec. La app no suma ningún interruptor.
 - **FR-016** Una alarma programada antes de esta versión, sin los datos nuevos, se comporta y abre como antes. Al abrir la app, las alarmas ya puestas reciben los datos.
-- **FR-017** iPhone no cambia. La app deja una interfaz para una implementación con AlarmKit (iOS 26), que no es parte de esta spec.
+- **FR-017** La app habla con el teléfono por una sola interfaz. En un iPhone anterior a iOS 26 todo sigue con notificación. La implementación de iOS 26 es FR-019 a FR-024.
 - **FR-018** El manifiesto declara `USE_FULL_SCREEN_INTENT` y no declara `SYSTEM_ALERT_WINDOW`.
+
+### iPhone (iOS 26 o más, AlarmKit)
+
+- **FR-019** El último aviso del día de cada hábito con alarma y de cada acción de objetivo con hora es una alarma de AlarmKit. Varios a la misma hora son una sola («Despertar y 2 más»). Se pospone 5 minutos; al apagar se abre la app en el registro (o en Entrenar si son varios). La pantalla y sus botones son de Apple: no hay deslizador, dial ni pantalla «Pospuesta» (FR-002 a FR-004, FR-009 y FR-010 son de Android).
+- **FR-020** Nada suena dos veces: el aviso que pasa a AlarmKit deja de estar como notificación, y solo después de que el sistema acepta la alarma. Los avisos anteriores y los de «Repetir» siguen como notificación.
+- **FR-021** La hoja «Que tu alarma aparezca en la pantalla» sale solo si iOS todavía no preguntó (`notDetermined`). Negado, no se insiste.
+- **FR-022** Sin permiso, o si la persona pidió no oír sonido, el aviso es una notificación como antes. Si el permiso se quita, las notificaciones vuelven.
+- **FR-023** La alarma se cancela o se rehace cuando se cumple, se pausa, cambia la hora o el tono, se apaga la alarma o se cierra sesión.
+- **FR-024** La app declara `NSAlarmKitUsageDescription` y no suma otro destino de Xcode: solo la alerta, sin cuenta regresiva. Suena el tono elegido; si el archivo no está, o en iOS 26.0, el del sistema.
 
 ## Casos de borde
 
@@ -40,7 +49,7 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 
 ## Lo que no cubre
 
-- iPhone (AlarmKit).
+- En iPhone, la pantalla propia y la cuenta regresiva (piden una extensión de widget).
 - Eventos, clases, el Código Renaser, el repaso del domingo, el recordatorio diario de acciones y los avisos del servidor.
 - Elegir cuántos minutos posponer.
 - Silenciar con los botones de volumen.
@@ -48,4 +57,4 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 
 ## Cómo se comprueba
 
-Jest en la app (marcas `// spec 062 FR-NNN`) y los flujos `.maestro/alarma-pantalla/`. FR-001, FR-004, FR-005, FR-009, FR-012 y FR-013 son de código nativo: se comprueban en el emulador y en un teléfono. FR-001 a FR-018 no están en `specs/trazabilidad.json`: se agrega cuando los flujos hayan corrido.
+Jest en la app (marcas `// spec 062 FR-NNN`) y los flujos `.maestro/alarma-pantalla/`. FR-001, FR-004, FR-005, FR-009, FR-012 y FR-013 son de código nativo: se comprueban en el emulador y en un teléfono. En iPhone, el Swift no lo compila Jest: se comprueba en un iPhone con iOS 26. FR-001 a FR-024 no están en `specs/trazabilidad.json`: se agrega cuando los flujos hayan corrido.
