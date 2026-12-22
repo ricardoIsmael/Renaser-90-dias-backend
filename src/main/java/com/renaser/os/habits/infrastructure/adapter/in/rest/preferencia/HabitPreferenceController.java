@@ -161,6 +161,25 @@ public class HabitPreferenceController {
     }
 
     /**
+     * El AVISO del hábito entero, sin tocar su hora (D-373): lo que prende y apaga «la alarma del hábito». {@code 204}; {@code 400} con un valor
+     * inválido; no consume cupo semanal, a diferencia del {@code PATCH}, que lleva la hora. Con {@code allWeekdays} los días que tenían un aviso propio
+     * siguen a este.
+     */
+    @RequiresPermission(Permission.USE_APP)
+    @PutMapping("/{habitId}/reminder")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void fijarAviso(@ActorAutenticado UserId actor, @PathVariable UUID habitId, HechoSinRed sinRed,
+            @RequestBody @Valid HabitReminderRequest request) {
+        if (sinRed != null) {
+            sinRedUseCase.fijarAviso(actor, HabitoId.of(habitId), request.reminderEnabled(), request.reminderMinutesList(),
+                    request.allWeekdays(), sinRed);
+            return;
+        }
+        editarUseCase.fijarRecordatorio(actor, HabitoId.of(habitId), request.reminderEnabled(), request.reminderMinutesList(),
+                request.allWeekdays());
+    }
+
+    /**
      * Como suena la alarma de ESE día de la semana, todas las semanas (spec 009, D-283). Mismas respuestas que
      * la general; hora, aviso y alarma son tres escrituras separadas y guardar una no borra las otras.
      */

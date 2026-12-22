@@ -500,6 +500,35 @@ public class PreferenciaHorarioService implements EditarPreferenciaHorarioUseCas
         savePreferenciaPort.save(preferencia);
     }
 
+    @Override
+    @Transactional
+    public void fijarRecordatorio(UserId actorId, HabitoId habitoId, boolean activo, List<Integer> antelaciones, boolean paraTodosLosDias) {
+        fijarRecordatorio(actorId, habitoId, activo, antelaciones, paraTodosLosDias, clock.now());
+    }
+
+    /**
+     * El aviso del hábito entero (D-373). Sin preferencia previa nace una fila SIN hora, como en {@link #fijarCombinacion}: la hora sigue siendo la del
+     * catálogo. El pedido se valida entero ANTES de tocar la base (un 400, no un guardado a medias).
+     */
+    @Override
+    @Transactional
+    public void fijarRecordatorio(UserId actorId, HabitoId habitoId, boolean activo, List<Integer> antelaciones, boolean paraTodosLosDias,
+                                  Instant ahora) {
+        requireEditable(actorId, requireHabito(habitoId));
+        RecordatorioDelDia pedido = activo ? RecordatorioDelDia.con(antelaciones) : RecordatorioDelDia.sinAviso();
+        PreferenciaHorario preferencia = loadPreferenciaPort.porParticipanteYHabito(actorId, habitoId)
+                .orElseGet(() -> PreferenciaHorario.crear(actorId, habitoId, null, null, ahora));
+        preferencia.actualizarRecordatorioConAntelaciones(pedido.activo(), pedido.antelaciones(), ahora);
+        savePreferenciaPort.save(preferencia);
+        if (paraTodosLosDias) {
+            savePreferenciaPort.soltarRecordatoriosDeLaSemana(actorId, habitoId, ahora);
+        }
+        // Un cambio de hora ya programado guarda el aviso que había al programarlo y esa noche lo volvería a escribir: se queda solo con la hora.
+        loadCambioPendientePort.porParticipanteYHabito(actorId, habitoId)
+                .filter(pendiente -> pendiente.recordatorioActivo() != null)
+                .ifPresent(pendiente -> saveCambioPendientePort.save(pendiente.sinRecordatorio()));
+    }
+
     /**
      * Como suena la alarma de UN dia de la semana (spec 009, D-283). Misma regla que el aviso de la 008: sin
      * cupo, el pedido ya viene validado por el dominio, y uno igual a la combinacion general se guarda como

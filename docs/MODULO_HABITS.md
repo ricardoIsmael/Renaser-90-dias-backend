@@ -1575,3 +1575,16 @@ cinco dibujos no tenían clave: la app guardaba la más parecida y el hábito se
   Despertar, que se elige por `clave_sistema`.
 - **Una clave que la app no conoce** pinta el ícono de la dimensión, así que una versión anterior de la app no se rompe.
 - **Prueba:** `IconosDelHabitoNuevoIT` crea un hábito con cada clave nueva contra Postgres y comprueba que las 23 de la galería estén activas.
+
+## 32. El aviso del hábito entero, sin la hora (D-373) — 2026-12-21
+
+En el rediseño de Entrenar cada hábito de la lista tiene un interruptor de alarma. Con el `PATCH` de siempre, la cuarta alarma de la semana respondía «ya reacomodaste
+3 hábitos» y prender una deshacía el cambio de hora que esperaba a mañana.
+
+- **`PUT /habit-preferences/{habitId}/reminder`** → `EditarPreferenciaHorarioUseCase.fijarRecordatorio`. Contrato en `specs/008-recordatorio-por-dia/contracts/habit-preferences-weekdays.md`.
+- **Sin cupo ni historial**, y no toca la hora. Sin preferencia previa nace una fila **sin hora** (como `fijarCombinacion`): la hora sigue siendo la del catálogo.
+- **`allWeekdays`** suelta los avisos propios de la semana (`SavePreferenciaHorarioPort.soltarRecordatoriosDeLaSemana`): conserva la hora, el apagado y la alarma de cada día y borra la fila que se queda sin nada
+  propio. Una lectura y, solo si había alguno, las escrituras. No toca las fechas de «solo esta semana» (spec 028): esas las eligió la persona para esa fecha.
+- **El cambio de hora pendiente (D-91)** se queda sin su aviso (`recordatorio_activo = NULL`, que en la promoción ya significa «no lo toques»). Un cambio de hora que se programe **después** vuelve a llevar el aviso del momento.
+- **Sin red (spec 048):** `PreferenciasSinRedUseCase.fijarAviso`, con la misma fila y la misma regla de choques que la alarma general.
+
