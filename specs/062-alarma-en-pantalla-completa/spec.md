@@ -15,7 +15,7 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 ## Requisitos
 
 - **FR-001** En Android, el aviso de un hábito con alarma y el de una acción de objetivo con hora muestran una pantalla completa que enciende el teléfono y se ve sobre la pantalla de bloqueo.
-- **FR-002** La pantalla trae fecha, hora grande, dial de 24 horas con el dibujo del hábito, nombre, «Posponer 5 minutos» y «Desliza para apagar», en claro u oscuro según el teléfono.
+- **FR-002** La pantalla trae fecha, hora grande, dial de 24 horas con el dibujo del hábito, nombre, «Posponer 5 minutos» y «Desliza para apagar», en claro u oscuro según lo elegido en Yo (si la app aún no lo guardó, según el teléfono). «Posponer 5 minutos» y «Desliza para apagar» se ven siempre completos: si falta alto (teléfono bajo, letra grande, pantalla dividida) se achica lo de arriba.
 - **FR-003** No existe ningún botón «Apagar». Se apaga solo deslizando. Con TalkBack, la perilla ofrece una acción de accesibilidad equivalente.
 - **FR-004** La perilla sigue al dedo 1 a 1 y al soltar vuelve o llega con un resorte que parte de la velocidad del dedo y se puede volver a agarrar. Apaga si pasa el 70 % del recorrido, o el 35 % con un envión. Con «reducir movimiento» no hay resorte.
 - **FR-005** Suena y vibra en bucle, con el volumen de alarma, hasta atenderla. Respeta «Cómo suena» (solo vibrar, voz, tono del hábito, con o sin vibración, tonos de temporada). Usa canales nuevos; los canales existentes no cambian.
