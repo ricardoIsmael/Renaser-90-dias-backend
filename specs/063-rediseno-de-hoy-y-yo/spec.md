@@ -14,20 +14,19 @@ Ajustes se sigue pudiendo hacer, en cada rol y en cada estado (sin programa, Dí
 ## Requisitos funcionales
 
 - **FR-001**: la barra de pestañas es una píldora flotante, igual en las cinco pestañas; nunca tapa contenido y se sigue escondiendo al desplazar.
-- **FR-002**: la pestaña abierta lleva su ícono sobre el dorado del botón principal y su nombre en negrita; la marca no depende solo del color.
+- **FR-002**: la pestaña abierta se distingue por color, por el nombre en negrita y por un punto dorado debajo, sin fondo detrás del ícono.
 - **FR-003**: Áureo dorado tiene seis gestos (reposo, saluda, escucha, piensa, habla, celebra), con gorro en la temporada de Navidad; con «reducir
   movimiento» es una foto fija y solo uno se mueve por pantalla.
 - **FR-004**: la Bienvenida aparece una vez al día, la primera vez que la persona abre la app en Hoy: fecha, hora, Áureo, la frase del día, «Hablar con
   SER» y «Desliza para empezar» (también se toca). No aparece al llegar desde un aviso, una alarma o un enlace, ni tapa el Código Renaser.
 - **FR-005**: la cabecera de Hoy muestra Áureo, la fecha, los hábitos registrados de hoy sobre el total y el acceso al chat de SER.
-- **FR-006**: la tira de la semana marca hoy y los días con todo cumplido según los datos reales; tocar un día lleva a ese día en Entrenar.
+- **FR-006**: la tira de la semana marca hoy y los días con todo cumplido según los datos reales; tocar un día lleva a Entrenar.
 - **FR-007**: «Siguiente acción» muestra la próxima acción de hoy sin cumplir (hora, duración, eje, meta) y permite empezarla; si no hay, lo dice según
   el caso (sin acciones, todas cumplidas, aún no empieza) y ofrece el paso que corresponde.
 - **FR-008**: «Mi día» reúne en mosaicos los hábitos, Mi Radar o el Código Renaser, la clase diaria y el próximo evento, cada uno con su destino de siempre;
   el que no aplica no deja hueco.
 - **FR-009**: la voz de SER funciona desde Hoy y desde la Bienvenida con sus fases, el mantenimiento y las propuestas; Áureo refleja la fase.
-- **FR-010**: siguen en Hoy la frase del día, el diagnóstico pendiente, el programa propio, el sobrenombre, la última evidencia del Muro, el semáforo del
-  staff, los avisos de error y sin señal.
+- **FR-010**: siguen en Hoy la frase del día, el diagnóstico pendiente, el programa propio, el sobrenombre, la última evidencia del Muro, los avisos de error y sin señal.
 - **FR-011**: al registrar un hábito o una acción desde Hoy, la Celebración muestra las cifras reales de hoy y vuelve a Hoy; nunca felicita por algo que
   no pasó.
 - **FR-012**: Yo muestra foto o iniciales con aro, nombre, formación y rol, Coherencia, Puntos de liga y Racha, la fase con su animal, «Día N de M» (M es el
