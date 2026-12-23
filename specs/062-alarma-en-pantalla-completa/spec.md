@@ -42,6 +42,11 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 - **FR-023** La alarma se cancela o se rehace cuando se cumple, se pausa, cambia la hora o el tono, se apaga la alarma o se cierra sesión.
 - **FR-024** La app declara `NSAlarmKitUsageDescription` y no suma otro destino de Xcode: solo la alerta, sin cuenta regresiva. Suena el tono elegido; si el archivo no está, o en iOS 26.0, el del sistema.
 
+### Tono de fábrica (decisión del dueño, 23/12/2026)
+
+- **FR-025** Quien nunca eligió un tono escucha «Nuevo día» en hábitos, eventos y acciones; las alarmas ya puestas pasan a él al abrir la app.
+- **FR-026** Amanecer, Marimba, Campanas y Kalimba ya no se ofrecen. A quien eligió uno le sigue sonando y lo sigue viendo marcado.
+
 ## Casos de borde
 
 - Teléfono desbloqueado y en uso: Android muestra un aviso flotante en vez de la pantalla; al tocarlo se abre la pantalla.
