@@ -91,6 +91,13 @@ En el podio de la semana casi nadie suma puntos por objetivos. El E2E del 25/11 
 - **FR-025**: las hojas de Plan (Planificar, Mi meta, Mi agenda, la semana, el cierre de semana, el mes y la evidencia) toman el diseño nuevo sin cambiar campos, validaciones, plazos ni mensajes del servidor. Solo se ofrecen los tipos de evidencia que el servidor ya acepta.
 - **FR-026**: el dibujo de cada acción sale de su título y, si ninguna palabra calza, de su eje. Es un adorno: nunca lleva información que no esté escrita.
 - **FR-027**: fuera de Plan nada cambia: Entrenar, Yo y las fichas de mentor y líder se ven como antes aunque compartan componentes.
+- **FR-028**: al terminar el programa, la persona ve una sola vez la celebración: la escena de Áureo por las cuatro fases y, encima, su nombre, sus
+  días, su mejor racha y sus puntos reales, con el plazo de su formación. Si no llegó al 100 % de su meta, la escena es más tranquila y dice cuánto
+  avanzó, sin reproche. Se puede volver a ver desde «Mi recorrido». El dato es el que ya manda el servidor (`traineeProfile`).
+- **FR-029**: al guardar el cierre de una semana sale la escena corta, con las acciones cumplidas y la nota. Volver a editarlo no la repite. La
+  celebración grande no sale en ningún otro momento de Plan.
+- **FR-030**: con «reducir movimiento», sin el reproductor o si el video falla, se ve la imagen final con el mismo texto y los mismos botones.
+- **FR-031**: la escena lleva música original, que no corta lo que la persona ya escucha, y un botón para silenciarla que se recuerda.
 
 ## Lo que no cubre
 
