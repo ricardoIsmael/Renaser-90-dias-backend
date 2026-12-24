@@ -32,6 +32,9 @@ public interface PreferenciasSinRedUseCase {
 
     void fijarAlarma(UserId actor, HabitoId habito, CombinacionDeAlarma combinacion, HechoSinRed sinRed);
 
+    /** El aviso del hábito entero ({@link EditarPreferenciaHorarioUseCase#fijarRecordatorio}). */
+    void fijarAviso(UserId actor, HabitoId habito, boolean activo, List<Integer> antelaciones, boolean paraTodosLosDias, HechoSinRed sinRed);
+
     void fijarAlarmaDelDia(UserId actor, HabitoId habito, DayOfWeek dia, CombinacionDeAlarma combinacion, HechoSinRed sinRed);
 
     void apagarDiaDeLaSemana(UserId actor, HabitoId habito, DayOfWeek dia, HechoSinRed sinRed);

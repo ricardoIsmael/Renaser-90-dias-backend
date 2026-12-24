@@ -57,6 +57,12 @@ public interface SavePreferenciaHorarioPort {
                                         RecordatorioDelDia recordatorio, java.time.Instant ahora);
 
     /**
+     * Los días de la semana de ese hábito que tenían un aviso propio lo sueltan y vuelven a heredar el general (D-373), conservando su hora, su
+     * apagado y su alarma; una fila que se queda sin nada propio se borra. Idempotente.
+     */
+    void soltarRecordatoriosDeLaSemana(UserId participanteId, HabitoId habitoId, java.time.Instant ahora);
+
+    /**
      * Pone como suena la alarma de ese dia de la semana CONSERVANDO su hora y su aviso (spec 009, D-283).
      * {@code null} o un ajuste vacio la devuelve a heredar la general; si la fila queda encendida sin hora,
      * aviso ni alarma propios, se borra. Idempotente. Una fila de solo alarma cuenta para

@@ -60,6 +60,14 @@ public final class CambioHorarioPendiente {
                 minutosRecordatorio, fechaEfectiva, creadoEn);
     }
 
+    /**
+     * El mismo cambio de hora, sin su aviso: al promoverlo no se toca el recordatorio ({@code null} = «no lo toques»). Es lo que queda cuando la
+     * persona cambia el aviso DESPUÉS de programar la hora (D-373): si el pendiente conservara el de antes, esa noche volvería a escribirlo encima.
+     */
+    public CambioHorarioPendiente sinRecordatorio() {
+        return new CambioHorarioPendiente(participanteId, habitoId, horaDisparo, horaLimite, null, null, fechaEfectiva, creadoEn);
+    }
+
     public boolean rigeEn(LocalDate fecha) {
         return !fecha.isBefore(fechaEfectiva);
     }

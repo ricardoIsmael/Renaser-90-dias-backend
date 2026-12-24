@@ -143,7 +143,10 @@ class HabitosSinRedControllerTest {
                 .content("{\"reminderEnabled\":true,\"reminderMinutesList\":[15]}")).andExpect(status().isNoContent());
         mvc.perform(conCabeceras(put("/api/v1/habit-preferences/" + habito + "/alarm"))
                 .content("{\"sound\":true,\"vibration\":true,\"voice\":false,\"repeat\":true}")).andExpect(status().isNoContent());
+        mvc.perform(conCabeceras(put("/api/v1/habit-preferences/" + habito + "/reminder"))
+                .content("{\"reminderEnabled\":true,\"reminderMinutesList\":[0],\"allWeekdays\":true}")).andExpect(status().isNoContent());
 
+        verify(sinRed).fijarAviso(eq(actor), eq(HabitoId.of(habito)), eq(true), eq(List.of(0)), eq(true), any());
         verify(sinRed).quitarDiaDeLaSemana(eq(actor), eq(HabitoId.of(habito)), eq(DayOfWeek.TUESDAY), any());
         verify(sinRed).apagarDiaDeLaSemana(eq(actor), eq(HabitoId.of(habito)), eq(DayOfWeek.TUESDAY), any());
         verify(sinRed).fijarAvisoDelDia(eq(actor), eq(HabitoId.of(habito)), eq(DayOfWeek.TUESDAY), eq(true), eq(List.of(15)), any());
