@@ -1,6 +1,7 @@
 package com.renaser.os.notifications.application.services;
 
 import com.renaser.os.notifications.application.ports.in.whatsapp.VerAvisoDeSaldoDeWhatsAppUseCase;
+import com.renaser.os.notifications.application.ports.out.whatsapp.EnvioDeWhatsAppPort;
 import com.renaser.os.notifications.application.ports.out.whatsapp.FallasDeSaldoDeWhatsAppPort;
 import com.renaser.os.notifications.domain.model.whatsapp.AvisoDeSaldoDeWhatsApp;
 import com.renaser.os.shared.domain.Clock;
@@ -24,11 +25,13 @@ public class AvisoDeSaldoDeWhatsAppService implements VerAvisoDeSaldoDeWhatsAppU
     private final UserSummaryFinder usuarios;
     private final FallasDeSaldoDeWhatsAppPort fallas;
     private final Clock clock;
+    private final EnvioDeWhatsAppPort envio;
 
-    AvisoDeSaldoDeWhatsAppService(UserSummaryFinder usuarios, FallasDeSaldoDeWhatsAppPort fallas, Clock clock) {
+    AvisoDeSaldoDeWhatsAppService(UserSummaryFinder usuarios, FallasDeSaldoDeWhatsAppPort fallas, Clock clock, EnvioDeWhatsAppPort envio) {
         this.usuarios = usuarios;
         this.fallas = fallas;
         this.clock = clock;
+        this.envio = envio;
     }
 
     @Override
@@ -36,6 +39,9 @@ public class AvisoDeSaldoDeWhatsAppService implements VerAvisoDeSaldoDeWhatsAppU
         UserSummary quien = usuarios.findById(actor).orElseThrow(() -> new NoSuchElementException("Usuario no encontrado: " + actor));
         if (!quien.status().allowsAccess() || !QUIEN_LO_VE.contains(quien.role())) {
             throw new NotAuthorizedException("Solo Administración y Alquimista ven el aviso de saldo de WhatsApp");
+        }
+        if (!envio.puedeQuedarseSinSaldo()) {
+            return AvisoDeSaldoDeWhatsApp.NINGUNO;
         }
         Instant desde = clock.now().minus(AvisoDeSaldoDeWhatsApp.VENTANA);
         return AvisoDeSaldoDeWhatsApp.evaluar(fallas.fallasPorSaldoDesde(desde, AvisoDeSaldoDeWhatsApp.PATRON_DEL_MOTIVO), fallas.ultimoQueSalioDesde(desde));

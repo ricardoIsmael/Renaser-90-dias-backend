@@ -15,6 +15,7 @@ final class EnvioDeWhatsAppFalso implements EnvioDeWhatsAppPort {
     }
 
     boolean configurado = true;
+    boolean conBilletera = true;
     Supplier<ResultadoDelEnvio> respuesta = () -> ResultadoDelEnvio.aceptado("ycloud-1", "wamid.1");
     final List<Llamada> llamadas = new ArrayList<>();
     final List<String[]> textos = new ArrayList<>();
@@ -22,6 +23,11 @@ final class EnvioDeWhatsAppFalso implements EnvioDeWhatsAppPort {
     @Override
     public boolean configurado() {
         return configurado;
+    }
+
+    @Override
+    public boolean puedeQuedarseSinSaldo() {
+        return conBilletera;
     }
 
     @Override

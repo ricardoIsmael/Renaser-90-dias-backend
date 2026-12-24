@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * El envio por WhatsApp, detras de un puerto (spec 041, FR-018): el primer adaptador habla con YCloud; si
- * un dia se cambia a la API de Meta directa, el resto del sistema no se entera. Las pruebas usan un adaptador falso y nunca llaman a Meta ni a YCloud.
+ * El envio por WhatsApp, detras de un puerto (spec 041, FR-018): hay un adaptador para YCloud y otro para AWS End User Messaging Social (spec 064), elegido por
+ * {@code renaser.whatsapp.proveedor}; el resto del sistema no se entera. Las pruebas usan un adaptador falso y nunca llaman a Meta ni al proveedor.
  *
  * <p><b>Sin la configuracion del proveedor este canal no hace nada</b> ({@link #configurado()} es falso) y el chat sigue funcionando (FR-028).
  */
@@ -15,6 +15,11 @@ public interface EnvioDeWhatsAppPort {
 
     /** Si hay clave, numero de emision y plantilla: sin eso no se llama a nadie. */
     boolean configurado();
+
+    /** Si el proveedor cobra de una billetera que se puede quedar sin saldo: solo entonces tiene sentido el aviso de saldo (spec 054). */
+    default boolean puedeQuedarseSinSaldo() {
+        return true;
+    }
 
     /**
      * Manda la plantilla del recordatorio. <b>Nunca lanza</b>: un corte, un tiempo agotado o un 5xx son {@code NO_SE_SUPO} (pudo salir), y el resto de las

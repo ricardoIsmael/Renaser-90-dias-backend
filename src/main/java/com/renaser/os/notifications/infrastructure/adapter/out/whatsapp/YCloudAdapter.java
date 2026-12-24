@@ -9,6 +9,7 @@ import com.renaser.os.notifications.domain.model.whatsapp.ResultadoDelEnvio;
 import com.renaser.os.notifications.infrastructure.config.WhatsAppProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -18,7 +19,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +35,7 @@ import java.util.UUID;
  * <p>Sin la configuracion ({@link WhatsAppProperties#listoParaEnviar()}) no sale a la red: {@link #configurado()} es falso y quien llama no lo invoca.
  */
 @Component
+@ConditionalOnProperty(prefix = "renaser.whatsapp", name = "proveedor", havingValue = "ycloud", matchIfMissing = true)
 class YCloudAdapter implements EnvioDeWhatsAppPort {
 
     private static final Logger log = LoggerFactory.getLogger(YCloudAdapter.class);
@@ -96,21 +97,13 @@ class YCloudAdapter implements EnvioDeWhatsAppPort {
         }
     }
 
-    /**
-     * La plantilla de AUTENTICACION de Meta (spec 043, FR-004): el codigo va en el unico hueco del cuerpo y otra vez en el boton «Copiar código», que
-     * Meta exige como un boton {@code url} con el codigo de parametro. Sin {@code externalId}: un codigo no tiene fila de entrega que seguir.
-     */
+    /** La plantilla de AUTENTICACION ({@link PlantillasDeWhatsApp#delCodigo}). Sin {@code externalId}: un codigo no tiene fila de entrega que seguir. */
     Map<String, Object> cuerpoDelCodigo(String destino, String codigo) {
-        List<Map<String, Object>> componentes = List.of(
-                Map.of("type", "body", "parameters", List.of(Map.of("type", "text", "text", codigo))),
-                Map.of("type", "button", "sub_type", "url", "index", "0",
-                        "parameters", List.of(Map.of("type", "text", "text", codigo))));
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("from", propiedades.numeroEmisor());
         cuerpo.put("to", destino);
         cuerpo.put("type", "template");
-        cuerpo.put("template", Map.of("name", propiedades.plantillaCodigo(), "language", Map.of("code", propiedades.idioma()),
-                "components", componentes));
+        cuerpo.put("template", PlantillasDeWhatsApp.delCodigo(propiedades.plantillaCodigo(), propiedades.idioma(), codigo));
         return cuerpo;
     }
 
@@ -149,19 +142,12 @@ class YCloudAdapter implements EnvioDeWhatsAppPort {
 
     /** La plantilla con sus huecos en el cuerpo y la carga del boton «No recibir más» (un componente {@code button} de respuesta rapida). */
     Map<String, Object> cuerpoDeLaPlantilla(String destino, UUID externalId, List<String> huecos, String cargaDelBoton) {
-        List<Map<String, Object>> parametros = new ArrayList<>();
-        huecos.forEach(hueco -> parametros.add(Map.of("type", "text", "text", hueco)));
-        List<Map<String, Object>> componentes = new ArrayList<>();
-        componentes.add(Map.of("type", "body", "parameters", parametros));
-        componentes.add(Map.of("type", "button", "sub_type", "quick_reply", "index", 0,
-                "parameters", List.of(Map.of("type", "payload", "payload", cargaDelBoton))));
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("from", propiedades.numeroEmisor());
         cuerpo.put("to", destino);
         cuerpo.put("type", "template");
         cuerpo.put("externalId", externalId.toString());
-        cuerpo.put("template", Map.of("name", propiedades.plantilla(), "language", Map.of("code", propiedades.idioma()),
-                "components", componentes));
+        cuerpo.put("template", PlantillasDeWhatsApp.delRecordatorio(propiedades.plantilla(), propiedades.idioma(), huecos, cargaDelBoton));
         return cuerpo;
     }
 

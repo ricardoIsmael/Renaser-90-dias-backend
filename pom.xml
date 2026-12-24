@@ -294,6 +294,21 @@
 		</dependency>
 
 		<!--
+			WhatsApp por AWS End User Messaging Social (spec 064): el segundo proveedor, detras del mismo puerto. Version fijada por el BOM del SDK; se usa solo el
+			cliente sincrono, por eso sin netty, igual que `s3`.
+		-->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>socialmessaging</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<!--
 			AWS Systems Manager Parameter Store como origen de configuracion en produccion
 			(decision del dueno). Trae el ConfigDataLocationResolver que hace funcionar
 			`spring.config.import: aws-parameterstore:/renaser/prod/` — el mismo mecanismo que ya
