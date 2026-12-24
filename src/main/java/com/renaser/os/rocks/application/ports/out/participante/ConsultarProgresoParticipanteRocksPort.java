@@ -83,7 +83,9 @@ public interface ConsultarProgresoParticipanteRocksPort {
          * 1, sin rango).
          */
         public Optional<SemanaPrograma> semanas(LocalDate hoy) {
-            return primerDiaEfectivo(hoy).map(primerDia -> SemanaPrograma.desde(primerDia, duracionDias));
+            // Desde el último día las semanas continúan: quien termina su programa sigue usando Plan (D-377).
+            return primerDiaEfectivo(hoy)
+                    .map(primerDia -> SemanaPrograma.desde(primerDia, duracionDias).siguiendoDespuesDelFinal(hoy));
         }
 
         /**

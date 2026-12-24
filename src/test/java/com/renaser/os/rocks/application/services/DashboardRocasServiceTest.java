@@ -323,15 +323,12 @@ class DashboardRocasServiceTest {
     }
 
     /**
-     * Graduado hace diez dias, sin ajuste: empezo el domingo 2026-05-17 y su dia 90 fue el viernes 14 de
-     * agosto. {@code users.api} ya da el dia acotado a 90; con la fecha real del dia 90 (la trae el
-     * adaptador) ve su semana 13 de verdad, del lunes 3 al viernes 14. Con el ancla de D-192
-     * ({@code hoy − 89}) veia una "semana 13" que se corria un dia por dia; produccion, la 16 y la grilla
-     * vacia.
+     * Graduado hace diez dias: empezo el domingo 2026-05-17 y su dia 90 fue el viernes 14 de agosto. Desde D-377 sigue usando Plan:
+     * ve la semana real de hoy (lunes 24 a domingo 30), que es la 16 contando las que siguieron a la 13.
      */
     @Test
-    @DisplayName("D-203: un graduado ve su ultima semana real, no una que se corre con el reloj")
-    void unGraduadoVeSuUltimaSemana() {
+    @DisplayName("spec 065 FR-010: quien ya termino ve la semana real de hoy, con su rango y su grilla")
+    void unGraduadoVeLaSemanaDeHoy() {
         LocalDate hoy = CLOCK.now().atZone(ZoneOffset.UTC).toLocalDate();
         LocalDate inicio = hoy.minusDays(99);
         when(progresoPort.deParticipante(actorId)).thenReturn(Optional.of(new ProgresoParticipanteRocks(90,
@@ -340,11 +337,11 @@ class DashboardRocasServiceTest {
 
         DashboardRocas dashboard = service.dashboard(actorId);
 
-        assertThat(dashboard.numeroSemana()).isEqualTo(13);
-        assertThat(dashboard.inicioSemana()).isEqualTo(LocalDate.of(2026, 8, 3));
-        assertThat(dashboard.finSemana()).isEqualTo(LocalDate.of(2026, 8, 14));
-        assertThat(dashboard.grillaSemanal()).hasSize(12);
-        assertThat(dashboard.puedeCrearPlanDiario()).isFalse();
+        assertThat(dashboard.numeroSemana()).isEqualTo(16);
+        assertThat(dashboard.inicioSemana()).isEqualTo(hoy);
+        assertThat(dashboard.finSemana()).isEqualTo(hoy.plusDays(6));
+        assertThat(dashboard.grillaSemanal()).hasSize(7);
+        assertThat(dashboard.rocasMaestras()).hasSize(3);
     }
 
     /**

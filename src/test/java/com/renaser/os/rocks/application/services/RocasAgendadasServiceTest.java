@@ -84,13 +84,13 @@ class RocasAgendadasServiceTest {
     }
 
     @Test
-    @DisplayName("pasado el dia 90 el rango no queda al reves: solo hoy")
+    @DisplayName("spec 065 FR-011: pasado el dia 90 se agenda hasta el domingo de la semana real")
     void pasadoElDia90() {
         RocasAgendadas agendadas = agendadasCon(new ProgresoParticipanteRocks(90, INICIO.minusDays(100), LIMA,
                 RolParticipante.TRAINEE, false, true, LocalDate.of(2026, 9, 20)), "2026-09-23T15:00:00Z");
 
         assertThat(agendadas.desde()).isEqualTo(LocalDate.of(2026, 9, 23));
-        assertThat(agendadas.hasta()).isEqualTo(LocalDate.of(2026, 9, 23));
+        assertThat(agendadas.hasta()).isEqualTo(LocalDate.of(2026, 9, 27));
     }
 
     @Test

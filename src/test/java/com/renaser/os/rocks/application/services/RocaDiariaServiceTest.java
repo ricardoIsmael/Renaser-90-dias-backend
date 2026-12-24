@@ -359,20 +359,36 @@ class RocaDiariaServiceTest {
     }
 
     /**
-     * El lunes entra solo si todavia es un dia del programa. Dia 1 el martes 2026-07-07: el dia 90 es el
-     * domingo 2026-10-04 y el lunes 5 ya no es del programa. Lo rechaza la ventana, antes de buscar un
-     * objetivo semanal.
+     * Dia 1 el martes 2026-07-07: el dia 90 es el domingo 2026-10-04. Desde D-377 ese domingo a la noche se arma el lunes como cualquier
+     * domingo, colgado del objetivo de la semana 14 (la primera despues del programa).
      */
     @Test
-    @DisplayName("E-340: el domingo del dia 90 no abre el lunes: ya no es un dia del programa")
-    void elDomingoDelDiaNoventaNoAbreElLunes() {
+    @DisplayName("spec 065 FR-012: el domingo del dia 90 abre el lunes, con el objetivo de la semana 14")
+    void elDomingoDelDiaNoventaAbreElLunes() {
         LocalDate diaNoventa = LocalDate.of(2026, 10, 4);
         enLima(LocalDate.of(2026, 7, 7), diaNoventa);
+        conObjetivoEnLasSemanas(14);
 
-        assertThatThrownBy(() -> conReloj(FixedClock.at(Instant.parse("2026-10-05T03:00:00Z")))
-                .crear(planPara(diaNoventa.plusDays(1))))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("INVALID_DATE");
-        verify(loadRocaSemanalPort, never()).deMaestraYSemana(any(), anyInt());
+        List<RocaDiaria> creadas = conReloj(FixedClock.at(Instant.parse("2026-10-05T03:00:00Z")))
+                .crear(planPara(diaNoventa.plusDays(1)));
+
+        assertThat(creadas).singleElement().satisfies(roca -> assertThat(roca.fecha()).isEqualTo(diaNoventa.plusDays(1)));
+    }
+
+    /** Dia 120 (dia 1 el martes 2026-07-07): el martes 2026-11-03 en Lima, semana 18; las mismas reglas de fechas que en curso. */
+    @Test
+    @DisplayName("spec 065 FR-011: en el dia 120 se agenda manana y el resto de la semana, y nada mas alla")
+    void enElDiaCientoVeinteSeAgenda() {
+        LocalDate dia1 = LocalDate.of(2026, 7, 7);
+        LocalDate dia120 = dia1.plusDays(119); // martes 2026-11-03
+        enLima(dia1, dia120);
+        conObjetivoEnLasSemanas(18);
+        RocaDiariaService elMartesALaNoche = conReloj(FixedClock.at(Instant.parse("2026-11-04T03:00:00Z")));
+
+        assertThatCode(() -> elMartesALaNoche.crear(planPara(dia120.plusDays(1)))).doesNotThrowAnyException();
+        assertThatCode(() -> elMartesALaNoche.crear(planPara(dia120.plusDays(5)))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> elMartesALaNoche.crear(planPara(dia120))).hasMessageStartingWith("INVALID_DATE");
+        assertThatThrownBy(() -> elMartesALaNoche.crear(planPara(dia120.plusDays(6)))).hasMessageStartingWith("INVALID_DATE");
     }
 
     @Test
