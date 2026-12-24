@@ -57,14 +57,14 @@ public class PreferenciaNotificacionService implements GestionarPreferenciasUseC
         return consultar(command.actorId());
     }
 
-    /** Completa con el default HABILITADA los tipos sin fila propia — mismo criterio que
+    /** Completa con el default de cada tipo (habilitada, salvo {@code HABITOS_TRAS_TERMINAR}) los tipos sin fila propia — mismo criterio que
      * {@code profile/service.ts:getNotificationPreferences} del repo viejo. */
     private List<PreferenciaNotificacion> conTodosLosTipos(UserId actorId,
                                                              Map<TipoNotificacion, PreferenciaNotificacion> guardadas) {
         List<PreferenciaNotificacion> resultado = new ArrayList<>(TipoNotificacion.values().length);
         for (TipoNotificacion tipo : TipoNotificacion.values()) {
             resultado.add(guardadas.getOrDefault(tipo,
-                    PreferenciaNotificacion.de(actorId, tipo, PreferenciaNotificacion.DEFAULT_HABILITADA, clock)));
+                    PreferenciaNotificacion.de(actorId, tipo, tipo.habilitadaPorDefecto(), clock)));
         }
         return resultado;
     }

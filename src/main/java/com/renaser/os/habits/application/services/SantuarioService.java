@@ -131,7 +131,9 @@ public class SantuarioService implements IniciarSesionBloqueoUseCase, CompletarS
 
         int puntos = 0;
         MotivoPuntos motivo = MotivoPuntos.HABIT_COMPLETED;
-        if (ventana != null) {
+        if (registro.esOpcional() && requireProgreso(registro.participanteId()).programaTerminado()) {
+            puntos = ResultadoOtorgamiento.PUNTOS_COMPLETOS; // Spec 065: terminado el programa la hora no descuenta.
+        } else if (ventana != null) {
             ResultadoOtorgamiento resultado = ResultadoOtorgamiento.calcular(ventana.limite(), ahora,
                     Duration.ofHours(habito.horasExtraEvidencia() != null ? habito.horasExtraEvidencia()
                             : VentanaEntrega.EXTENSION_DEFAULT_HORAS));

@@ -58,7 +58,7 @@ public interface ConsultarProgresoParticipanteHabitsPort {
      */
     record ProgresoParticipanteHabits(int diaPrograma, String timezone, RolParticipante rol, boolean suspendido,
                                        boolean programaActivado, LocalDate fechaInicio, Formacion formacion,
-                                       int duracionDias) {
+                                       int duracionDias, boolean programaTerminado) {
 
         /**
          * Spec 023: {@code formacion} es aquella en la que la persona HACE su programa (la de su participacion: el aprendiz, la suya; el
@@ -67,6 +67,13 @@ public interface ConsultarProgresoParticipanteHabitsPort {
         public ProgresoParticipanteHabits {
             formacion = formacion == null ? Formacion.POR_DEFECTO : formacion;
             duracionDias = duracionDias <= 0 ? DuracionDelPrograma.POR_DEFECTO : duracionDias;
+        }
+
+        /** Firma sin {@code programaTerminado}: alguien que sigue en su programa. */
+        public ProgresoParticipanteHabits(int diaPrograma, String timezone, RolParticipante rol, boolean suspendido,
+                                          boolean programaActivado, LocalDate fechaInicio, Formacion formacion,
+                                          int duracionDias) {
+            this(diaPrograma, timezone, rol, suspendido, programaActivado, fechaInicio, formacion, duracionDias, false);
         }
 
         /** Firma de antes de las formaciones (D-254): una persona sin dato es de la Escuela y su programa dura 90 dias. */

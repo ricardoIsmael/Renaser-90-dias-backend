@@ -195,7 +195,7 @@ public class TracksDelDiaProyeccionService implements ConsultarTracksDelDiaConCa
         // La zona del PARTICIPANTE, no la del servidor (regla 02, bug E-91): con el padron en
         // America/Lima, calcular la ventana de entrega en UTC corre el plazo cinco horas y con el
         // los puntos en juego. Llega del mismo progreso que autorizo la lectura (V-5).
-        MomentoDelParticipante momento = new MomentoDelParticipante(dia.zona(), clock.now());
+        MomentoDelParticipante momento = new MomentoDelParticipante(dia.zona(), clock.now(), dia.programaTerminado());
         // D-226: solo consulta si el dia tiene un habito medible (hoy, los km).
         var mediciones = medicionesDelDia.de(participanteId, registros, habitosPorId, fecha);
         // D-254: la racha de todos los habitos del dia, de lote y por paginas — nunca una consulta por habito.
@@ -253,7 +253,9 @@ public class TracksDelDiaProyeccionService implements ConsultarTracksDelDiaConCa
         if (registro.estado().esTerminal()) {
             return null;
         }
-        VentanaEntrega ventana = horario.sinHorario() ? null
+        // Spec 065: terminado el programa no hay hora de cierre: todo su día vale completo y sin plazo.
+        boolean sinCierre = momento.programaTerminado() && registro.esOpcional();
+        VentanaEntrega ventana = horario.sinHorario() || sinCierre ? null
                 : VentanaEntrega.calcular(registro.fechaEjecucion(), horario.horaDisparo(), horario.horaLimite(),
                         momento.zona(), catalogo.habito() != null ? catalogo.habito().horasExtraEvidencia() : null);
         return PuntosEnJuego.de(ventana, momento.ahora());
@@ -303,6 +305,6 @@ public class TracksDelDiaProyeccionService implements ConsultarTracksDelDiaConCa
     }
 
     /** Contra que instante y en que zona se mide la ventana de entrega de este participante. */
-    private record MomentoDelParticipante(ZoneId zona, Instant ahora) {
+    private record MomentoDelParticipante(ZoneId zona, Instant ahora, boolean programaTerminado) {
     }
 }

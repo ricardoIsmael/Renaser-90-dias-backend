@@ -76,6 +76,9 @@ class PreferenciaNotificacionServiceTest {
                 .orElseThrow().habilitada()).isFalse();
         assertThat(resultado.stream().filter(p -> p.tipo() == TipoNotificacion.ANUNCIO_SISTEMA).findFirst()
                 .orElseThrow().habilitada()).isTrue(); // sin fila -> default
+        // spec 065 FR-024: la unica que sin fila esta apagada.
+        assertThat(resultado.stream().filter(p -> p.tipo() == TipoNotificacion.HABITOS_TRAS_TERMINAR).findFirst()
+                .orElseThrow().habilitada()).isFalse();
     }
 
     @Test

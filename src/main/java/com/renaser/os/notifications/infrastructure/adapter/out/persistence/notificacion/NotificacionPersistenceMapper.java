@@ -44,6 +44,7 @@ class NotificacionPersistenceMapper {
             case ANALISIS_80_20 -> TipoNotificacionJpa.ANALISIS_80_20;
             case RECORDATORIO_EVENTO_WHATSAPP -> TipoNotificacionJpa.RECORDATORIO_EVENTO_WHATSAPP;
             case ROJO_DEL_DIA -> TipoNotificacionJpa.ROJO_DEL_DIA;
+            case HABITOS_TRAS_TERMINAR -> TipoNotificacionJpa.HABITOS_TRAS_TERMINAR;
         };
     }
 
@@ -72,6 +73,7 @@ class NotificacionPersistenceMapper {
             case ANALISIS_80_20 -> TipoNotificacion.ANALISIS_80_20;
             case RECORDATORIO_EVENTO_WHATSAPP -> TipoNotificacion.RECORDATORIO_EVENTO_WHATSAPP;
             case ROJO_DEL_DIA -> TipoNotificacion.ROJO_DEL_DIA;
+            case HABITOS_TRAS_TERMINAR -> TipoNotificacion.HABITOS_TRAS_TERMINAR;
         };
     }
 }

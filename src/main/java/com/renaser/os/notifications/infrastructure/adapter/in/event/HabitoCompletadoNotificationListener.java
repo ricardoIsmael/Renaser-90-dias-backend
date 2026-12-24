@@ -1,5 +1,6 @@
 package com.renaser.os.notifications.infrastructure.adapter.in.event;
 
+import com.renaser.os.notifications.application.services.AvisosDeHabitosTrasTerminar;
 import com.renaser.os.habits.api.HabitoCompletadoEvent;
 import com.renaser.os.notifications.application.ports.in.notificacion.EmitirNotificacionUseCase;
 import com.renaser.os.notifications.application.ports.in.notificacion.EmitirNotificacionUseCase.EmitirNotificacionCommand;
@@ -35,12 +36,19 @@ class HabitoCompletadoNotificationListener {
 
     private final EmitirNotificacionUseCase emitirNotificacionUseCase;
 
-    HabitoCompletadoNotificationListener(EmitirNotificacionUseCase emitirNotificacionUseCase) {
+    private final AvisosDeHabitosTrasTerminar trasTerminar;
+
+    HabitoCompletadoNotificationListener(EmitirNotificacionUseCase emitirNotificacionUseCase,
+                                         AvisosDeHabitosTrasTerminar trasTerminar) {
+        this.trasTerminar = trasTerminar;
         this.emitirNotificacionUseCase = emitirNotificacionUseCase;
     }
 
     @ApplicationModuleListener
     void on(HabitoCompletadoEvent event) {
+        if (trasTerminar.apagadosPara(event.participanteId())) {
+            return; // Spec 065: terminado el programa, los logros automáticos de hábitos tampoco salen.
+        }
         // C-7: registroId es la clave de deduplicacion si el outbox reentrega este evento.
         emitirNotificacionUseCase.emitir(new EmitirNotificacionCommand(event.participanteId(),
                 TipoNotificacion.LOGRO_DESBLOQUEADO, "Habito completado",
