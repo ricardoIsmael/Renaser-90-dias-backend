@@ -49,7 +49,7 @@ Los permisos de Android que la app no usa se bloquean y los manifiestos de priva
 
 **Permisos de Android (rama `060-config-nativa`, prueba `src/__tests__/permisosDeAndroid.test.ts`)**
 
-- **FR-010**: Se bloquean `SYSTEM_ALERT_WINDOW` y `WRITE_EXTERNAL_STORAGE`.
+- **FR-010**: Se bloquean `SYSTEM_ALERT_WINDOW` y `WRITE_EXTERNAL_STORAGE`. Desde el 2026-12-24 `SYSTEM_ALERT_WINDOW` se permite solo para abrir la pantalla de la alarma (spec 062 FR-027); la app no dibuja ventanas sobre otras apps.
 - **FR-011**: No hay permisos `READ_MEDIA_*`.
 - **FR-012**: Siguen pedidos el audio, el primer plano, la alarma exacta y Health Connect, este solo con `READ_STEPS` y `READ_DISTANCE`.
 - **FR-013**: No se bloquean la cámara, el GPS, la actividad ni las notificaciones.
