@@ -48,7 +48,7 @@ import java.util.TreeSet;
  * cron dedicado — auto-sanador, sin importar cuando el aprendiz abre la app.
  *
  * <p><b>Constantes (verificadas contra el repo viejo, no inventadas):</b>
- * {@code UNLOCK_HOUR=7}, {@code DEADLINE_HOUR=12}, {@code AUDIO_UNLOCK_START_DAY=7}
+ * {@code UNLOCK_HOUR=7}, {@code DEADLINE_HOUR=12} (hoy el final del dia, D-375), {@code AUDIO_UNLOCK_START_DAY=7}
  * (audio N se desbloquea en diaPrograma N+7). Una entrega tardia deja el track PENDIENTE
  * (nunca lanza) — recien el proximo chequeo lazy con {@code daysSince>=1} lo pasa a
  * PERDIDO, con exactamente un dia de bloqueo despues (repo viejo: "the 1-day lockout").
@@ -73,8 +73,11 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
 
     /** Hora local desde la que se evalua el avance del dia (spirit-audio/service.ts:55). */
     static final LocalTime HORA_DESBLOQUEO = LocalTime.of(7, 0);
-    /** Hora limite de entrega, mismo dia del desbloqueo (spirit-audio/service.ts:56). */
-    static final LocalTime HORA_LIMITE = LocalTime.of(12, 0);
+    /**
+     * Hora limite de entrega, mismo dia del desbloqueo. Decision del dueño (D-375, 2026-12-24): la Pastilla esta disponible TODO el dia. Antes vencia al
+     * mediodia y quien la abria en la tarde recibia un audio ya vencido. No es la medianoche a proposito: {@link #diaCalendarioDe} saca el dia de esta hora.
+     */
+    static final LocalTime HORA_LIMITE = LocalTime.of(23, 59, 59);
     /** audioDay = diaPrograma - AUDIO_UNLOCK_START_DAY; diaPrograma 8 -> audio 1 (confirmado con cliente 2026-08-10). */
     static final int AUDIO_UNLOCK_START_DAY = 7;
 
@@ -280,7 +283,7 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
         }
     }
 
-    /** El "dia" calendario al que pertenece un track es el de su plazo de entrega (mediodia). */
+    /** El "dia" calendario al que pertenece un track es el de su plazo de entrega. */
     private static LocalDate diaCalendarioDe(RegistroEspiritu registro, ZoneId zona) {
         return registro.fechaLimite().atZone(zona).toLocalDate();
     }

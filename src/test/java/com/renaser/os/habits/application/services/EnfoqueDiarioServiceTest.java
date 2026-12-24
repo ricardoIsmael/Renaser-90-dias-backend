@@ -115,7 +115,7 @@ class EnfoqueDiarioServiceTest {
         assertThat(espiritu.estado()).isEqualTo(EstadoEspirituDeHoy.PENDIENTE);
         assertThat(espiritu.audio().dia()).isEqualTo(5);
         assertThat(espiritu.horaDesbloqueo()).isEqualTo(LocalTime.of(7, 0));
-        assertThat(espiritu.horaLimite()).isEqualTo(LocalTime.of(12, 0));
+        assertThat(espiritu.horaLimite()).isEqualTo(LocalTime.of(23, 59, 59));
         assertThat(espiritu.puntosPastillaRenacer()).isEqualTo(6);
     }
 
