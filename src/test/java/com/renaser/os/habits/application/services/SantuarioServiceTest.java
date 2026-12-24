@@ -18,6 +18,8 @@ import com.renaser.os.habits.domain.model.habito.Habito;
 import com.renaser.os.habits.domain.model.habito.HabitoId;
 import com.renaser.os.habits.domain.model.habito.TipoDia;
 import com.renaser.os.habits.domain.model.habito.TipoHabito;
+import com.renaser.os.habits.domain.model.horario.HorarioHabito;
+import com.renaser.os.habits.domain.model.horario.HorarioHabitoId;
 import com.renaser.os.habits.domain.model.registro.EstadoRegistro;
 import com.renaser.os.habits.domain.model.registro.RegistroHabito;
 import com.renaser.os.habits.domain.model.registro.RegistroHabitoId;
@@ -35,6 +37,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -160,5 +163,36 @@ class SantuarioServiceTest {
         // Falla contra el codigo viejo: ahi esta linea restaba 10 puntos (MotivoPuntos.SANCTUARY_BREAK,
         // -SesionBloqueo.PENALIZACION_ROTURA_PUNTOS). Romper el Santuario ya no cuesta puntos.
         verify(ajustarPuntosPort, never()).ajustar(any(), any(), anyInt(), any());
+    }
+
+    // spec 065 FR-026
+    @Test
+    void pasadaLaHoraSoloSeCompletaTerminadoElPrograma() {
+        assertThatThrownBy(() -> puntosAlCompletarDiezHorasDespuesDelLimite(false))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ya cerro");
+        assertThat(puntosAlCompletarDiezHorasDespuesDelLimite(true)).isEqualTo(10);
+    }
+
+    private int puntosAlCompletarDiezHorasDespuesDelLimite(boolean programaTerminado) {
+        UserId dueno = UserId.of(UUID.randomUUID());
+        Habito habito = habitoBloqueo();
+        RegistroHabito registro = RegistroHabito.generar(RegistroHabitoId.of(UUID.randomUUID()), dueno, habito.id(),
+                LocalDate.of(2026, 8, 24), 90, TipoDia.DISCIPLINA, true, CLOCK.now());
+        registro.iniciar(CLOCK.now());
+        when(loadRegistroPort.byIdParaEscritura(registro.id())).thenReturn(Optional.of(registro));
+        when(loadHabitoPort.byId(habito.id())).thenReturn(Optional.of(habito));
+        when(loadSesionPort.porRegistro(registro.id())).thenReturn(
+                Optional.of(SesionBloqueo.iniciar(registro.id(), CLOCK.now().minusSeconds(43_200))));
+        when(loadHorarioPort.porHabito(habito.id())).thenReturn(List.of(HorarioHabito.crear(
+                HorarioHabitoId.of(UUID.randomUUID()), habito.id(), 1, null, TipoDia.TODOS, LocalTime.of(9, 0),
+                LocalTime.of(10, 0), CLOCK.now())));
+        when(loadPreferenciaPort.porParticipanteHabitoYFecha(dueno, habito.id(), registro.fechaEjecucion()))
+                .thenReturn(Optional.empty());
+        when(progresoPort.deParticipante(dueno)).thenReturn(Optional.of(new ProgresoParticipanteHabits(90, "UTC",
+                RolParticipante.TRAINEE, false, true, LocalDate.of(2026, 5, 1), null, 90, programaTerminado)));
+
+        service.completar(new CompletarSesionBloqueoCommand(dueno, registro.id()));
+
+        return registro.puntosOtorgados();
     }
 }

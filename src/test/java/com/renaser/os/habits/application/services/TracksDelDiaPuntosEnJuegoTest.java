@@ -169,4 +169,25 @@ class TracksDelDiaPuntosEnJuegoTest {
         assertThat(enJuego.siCompletaAhora()).isEqualTo(10);
         assertThat(enJuego.plazo()).isNull();
     }
+
+    // spec 065 FR-026
+    @Test
+    @DisplayName("terminado el programa, lo opcional pasada su hora sigue en juego completo y sin plazo")
+    void terminadoElProgramaLaHoraNoCuenta() {
+        catalogoConHorario(LocalTime.of(8, 0), LocalTime.of(9, 0));
+
+        assertThat(enJuegoDeLoOpcional(false).siCompletaAhora()).isLessThan(10);
+
+        PuntosEnJuego trasTerminar = enJuegoDeLoOpcional(true);
+        assertThat(trasTerminar.siCompletaAhora()).isEqualTo(10);
+        assertThat(trasTerminar.plazo()).isNull();
+    }
+
+    private PuntosEnJuego enJuegoDeLoOpcional(boolean programaTerminado) {
+        RegistroHabito opcional = RegistroHabito.rehydrate(REGISTRO, PARTICIPANTE, HABITO, DIA_EN_LIMA, 90, TipoDia.TODOS, true,
+                EstadoRegistro.PENDIENTE, 0, null, null, null, null, MADRUGADA_UTC, MADRUGADA_UTC);
+        when(consultarTracksUseCase.consultarHoy(PARTICIPANTE, PARTICIPANTE)).thenReturn(
+                new RegistrosDelDia(List.of(opcional), DIA_EN_LIMA, ZoneId.of("America/Lima"), null, programaTerminado));
+        return servicio().consultarHoyDe(PARTICIPANTE).getFirst().puntosEnJuego();
+    }
 }
