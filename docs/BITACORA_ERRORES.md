@@ -16489,3 +16489,16 @@ mejor aún, con un `codigo`.
 - **Solución:** `EvaluacionDeMentorFinder.evaluacionesDe(mentores, mes)` (cuerpo `default` de a uno). `SeguimientoService.evaluacionesDelMes` arma las mismas ventanas por alumno (`ventanasDelMes`, el mismo código que la evaluación propia) sobre `AcompanamientoFinder.historialDeMentores` (nuevo: historiales con `LoadAsignacionesPort.porUsuarios`, grupos con `porIds`, políticas y asignaciones de esos grupos, cuatro consultas fijas), lee las obligaciones de todos los alumnos en UNA consulta (del primer día de alguno al último de alguno) y las entregas en otra, y le pasa a cada mentor las suyas con el mismo filtro que la consulta de uno (sus alumnos, entre su primer y su último día, en el mismo orden). No calcula el mes anterior ni «Qué sigue». El mentor que falla queda fuera del mapa y `IndicadoresDeMentores` lo pide de a uno, que decide si queda «no disponible» (RL-21), como antes. `ArmadoDeQueSigue` (la evaluación propia) lee los aprendices de sus grupos con `aprendicesVigentesDe`. Sin migración, contrato sin cambios.
 - **Antes → después:** `por-resolver` 55 → **27**, `mentors` 39 → **24**, `mentors/{id}` 28 → **25**, `report/documento` 39 → **30**, documentos del mentor 83 → **80** y de la persona 74 → **72** (con E-708); las evaluaciones de 2 o de 6 mentores, las mismas sentencias. La evaluación propia (`/mentor/me/evaluation`) sigue en 8.
 - **Cómo evitarlo:** `EvaluacionesDeMentoresEnLoteIT` compara, mentor por mentor y con el reloj fijo, la evaluación en lote contra la evaluación propia de antes (sin cambios) con igualdad exacta —nota, conteos, estado, zona y corte— en el mes en curso, los dos anteriores y el siguiente: mentor con dos grupos y un aprendiz en los dos, relevo a mitad de mes, aprendices que entran y salen, grupo terminado, Diplomado en Tokio, aprendiz suspendido, días opcionales, entregas a tiempo, tarde, verificadas y faltantes, y un mentor sin grupos. También compara `historialDeMentores` con las lecturas de a una y fija la invariancia de las evaluaciones y del padrón (2 contra 6 mentores). Una vista que muestra la nota de varios mentores llama a `evaluacionesDe`, nunca a `evaluacionDe` dentro de un `for`.
+
+## E-713 · La Pastilla no cargaba en la tarde: el audio nacía vencido y el día siguiente quedaba vacío (2026-12-24)
+
+**Síntoma.** «No me cargan las pastillas». La hoja decía «Aparece a partir del día 8» a personas que ya la habían tenido.
+
+**Causa.** El plazo era siempre el mediodía del día en que se abría, aunque se abriera a las 20:00; al día siguiente la regla del bloqueo no entregaba otro. Quien entraba en
+la tarde nunca llegaba a tiempo y tenía audio día por medio. Aparte, el primer audio era «día del programa − 7»: con un catálogo de 45, quien la abría pasado el día 52 no
+recibía ninguno. La app tenía un solo texto para todos los casos sin audio.
+
+**Arreglo.** D-375 y D-376 (V204) y el motivo real en la app (issue #358 del frontend).
+
+**Para que no vuelva.** `EspirituServiceTest`: abierta de noche vence al terminar el día, perder uno no deja sin audio, empieza por el 1 en los días 16, 53 y 90, y vuelve a
+empezar al terminar el catálogo.

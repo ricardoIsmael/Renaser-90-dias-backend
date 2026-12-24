@@ -11,12 +11,12 @@ class RegistroEspirituPersistenceMapper {
 
     RegistroEspiritu toDomain(RegistroEspirituJpaEntity e) {
         return RegistroEspiritu.rehydrate(RegistroEspirituId.of(e.getId()), UserId.of(e.getParticipanteId()),
-                e.getDia().intValue(), e.getDesbloqueadoEn(), e.getFechaLimite(), e.getEntregadoEn(),
+                e.getDia().intValue(), e.getVuelta().intValue(), e.getDesbloqueadoEn(), e.getFechaLimite(), e.getEntregadoEn(),
                 e.getResumenTexto(), toDomainEstado(e.getEstado()), e.getCreadoEn(), e.getActualizadoEn());
     }
 
     RegistroEspirituJpaEntity toEntity(RegistroEspiritu r) {
-        return new RegistroEspirituJpaEntity(r.id().value(), r.participanteId().value(), (short) r.dia(),
+        return new RegistroEspirituJpaEntity(r.id().value(), r.participanteId().value(), (short) r.dia(), (short) r.vuelta(),
                 r.desbloqueadoEn(), r.fechaLimite(), r.entregadoEn(), r.resumenTexto(), toJpaEstado(r.estado()),
                 r.creadoEn(), r.actualizadoEn());
     }

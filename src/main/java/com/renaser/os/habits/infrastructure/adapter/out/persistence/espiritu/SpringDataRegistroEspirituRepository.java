@@ -8,9 +8,9 @@ import java.util.UUID;
 
 interface SpringDataRegistroEspirituRepository extends JpaRepository<RegistroEspirituJpaEntity, UUID> {
 
-    Optional<RegistroEspirituJpaEntity> findByParticipanteIdAndDia(UUID participanteId, short dia);
+    Optional<RegistroEspirituJpaEntity> findFirstByParticipanteIdAndDiaOrderByVueltaDesc(UUID participanteId, short dia);
 
-    Optional<RegistroEspirituJpaEntity> findFirstByParticipanteIdOrderByDiaDesc(UUID participanteId);
+    Optional<RegistroEspirituJpaEntity> findFirstByParticipanteIdOrderByVueltaDescDiaDesc(UUID participanteId);
 
     List<RegistroEspirituJpaEntity> findByParticipanteId(UUID participanteId);
 }
