@@ -8,6 +8,8 @@ public enum CausaDeFalla {
     NINGUNA("", false),
     /** El proveedor no acepto la clave (401 o 403). */
     CLAVE("YCloud no aceptó la clave de la API.", true),
+    /** AWS no dejo enviar (spec 064): al rol del servidor le falta el permiso o no hay credenciales. */
+    PERMISO("AWS no dejó enviar el WhatsApp: falta el permiso del servidor.", true),
     /** La plantilla no existe, no esta aprobada o no coincide con los huecos. */
     PLANTILLA("La plantilla de WhatsApp no está aprobada o no existe.", true),
     /** No hay saldo en la billetera del proveedor. */

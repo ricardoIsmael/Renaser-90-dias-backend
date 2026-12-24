@@ -78,7 +78,18 @@ public enum TipoNotificacion {
      * zona, una vez por aprendiz y semana, con los botones «Escribirle» y «Ver ficha». Tipo propio y no {@code ACOMPANAMIENTO_ALUMNO} para que se
      * pueda apagar por separado («Aprendices en rojo» en Yo → Notificaciones).
      */
-    ROJO_DEL_DIA;
+    ROJO_DEL_DIA,
+
+    /**
+     * V206 (spec 065, D-378): quien terminó su programa quiere seguir recibiendo los avisos automáticos de sus hábitos.
+     * <b>Solo es una preferencia</b>: nunca se emite una notificación de este tipo. Es la única que sin fila está APAGADA.
+     */
+    HABITOS_TRAS_TERMINAR;
+
+    /** Lo que vale la preferencia de quien no la tocó. */
+    public boolean habilitadaPorDefecto() {
+        return this != HABITOS_TRAS_TERMINAR;
+    }
 
     /**
      * Si este aviso sale aunque Soporte TI haya apagado la funcionalidad {@code notificaciones} (spec 002). Solo el de

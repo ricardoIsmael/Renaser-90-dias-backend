@@ -567,6 +567,25 @@ class PreferenciaHorarioPersistenceAdapter implements LoadPreferenciaHorarioPort
         semanalRepository.saveAndFlush(fila);
     }
 
+    /** Una lectura de los siete días y, solo si alguno tenía aviso propio, las escrituras: lo normal es que no haya ninguno. */
+    @Override
+    public void soltarRecordatoriosDeLaSemana(UserId participanteId, HabitoId habitoId, java.time.Instant ahora) {
+        var conAvisoPropio = semanalRepository.findByParticipanteIdAndHabitoId(participanteId.value(), habitoId.value()).stream()
+                .filter(fila -> fila.getRecordatorioActivo() != null).toList();
+        if (conAvisoPropio.isEmpty()) {
+            return;
+        }
+        var porDejaAlgo = conAvisoPropio.stream().collect(java.util.stream.Collectors.partitioningBy(
+                fila -> HorarioSemanal.dejaAlgoPropio(fila.isActivo(), fila.getHoraDisparo(), null, alarmaDe(fila))));
+        porDejaAlgo.get(true).forEach(fila -> {
+            ponerAviso(fila, null);
+            fila.setActualizadoEn(ahora);
+        });
+        semanalRepository.saveAll(porDejaAlgo.get(true));
+        semanalRepository.deleteAll(porDejaAlgo.get(false));
+        semanalRepository.flush();
+    }
+
     @Override
     public void fijarAlarmaParaDiaSemana(UserId participanteId, HabitoId habitoId, DayOfWeek diaSemana,
                                          AjusteDeAlarma alarma) {

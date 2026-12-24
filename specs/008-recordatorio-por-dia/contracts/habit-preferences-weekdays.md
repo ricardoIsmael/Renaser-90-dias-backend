@@ -47,3 +47,18 @@ Cada ítem suma `weekdays` con las 7 entradas en el mismo formato de arriba (sin
 |---|---|---|
 | APK anterior | nuevo | Ignora los campos nuevos. Guardar la hora no borra el aviso. El teléfono sigue con la alarma diaria general (como hoy) |
 | APK nuevo | anterior | No llegan `customReminder` ni `weekdays`: la app no ofrece aviso por día y usa el esquema diario (como hoy) |
+
+## `PUT /{habitId}/reminder` (agregado 2026-12-21, D-373)
+
+El aviso del hábito **entero**, sin su hora. No consume cupo semanal. `204` sin cuerpo.
+
+```json
+{ "reminderEnabled": true, "reminderMinutesList": [10, 0], "allWeekdays": true }
+```
+
+- `reminderEnabled` y `allWeekdays` son obligatorios: omitir uno responde `400`.
+- `reminderEnabled: false`: sin aviso. La lista se ignora y puede faltar. `true`: lleva entre 1 y N antelaciones, con el mismo rango que el aviso de un día (`400` si no).
+- `allWeekdays: true`: los días de la semana con un aviso propio lo sueltan y siguen a este. `false`: conservan el suyo.
+- La hora, el apagado de cada día y «cómo suena» no cambian. Un cambio de hora ya programado conserva su hora y su fecha.
+- `403` si la cuenta está suspendida o el hábito es de otra persona; `404` si no existe o es de otra formación.
+

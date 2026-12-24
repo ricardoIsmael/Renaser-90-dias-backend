@@ -23,12 +23,12 @@ class RegistroEspirituPersistenceAdapter implements LoadRegistroEspirituPort, Sa
 
     @Override
     public Optional<RegistroEspiritu> porParticipanteYDia(UserId participanteId, int dia) {
-        return repository.findByParticipanteIdAndDia(participanteId.value(), (short) dia).map(mapper::toDomain);
+        return repository.findFirstByParticipanteIdAndDiaOrderByVueltaDesc(participanteId.value(), (short) dia).map(mapper::toDomain);
     }
 
     @Override
     public Optional<RegistroEspiritu> ultimoDe(UserId participanteId) {
-        return repository.findFirstByParticipanteIdOrderByDiaDesc(participanteId.value()).map(mapper::toDomain);
+        return repository.findFirstByParticipanteIdOrderByVueltaDescDiaDesc(participanteId.value()).map(mapper::toDomain);
     }
 
     @Override

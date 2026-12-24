@@ -126,12 +126,16 @@ public class SantuarioService implements IniciarSesionBloqueoUseCase, CompletarS
 
         Instant ahora = clock.now();
         VentanaBloqueo ventana = resolverVentana(registro, habito);
-        sesion.completar(ahora, ventana != null ? ventana.limite() : null);
+        // Spec 065: terminado el programa lo opcional no tiene hora de cierre, ni para terminar la sesión ni para sus puntos.
+        boolean sinCierre = registro.esOpcional() && requireProgreso(registro.participanteId()).programaTerminado();
+        sesion.completar(ahora, ventana == null || sinCierre ? null : ventana.limite());
         SesionBloqueo guardada = saveSesionPort.save(sesion);
 
         int puntos = 0;
         MotivoPuntos motivo = MotivoPuntos.HABIT_COMPLETED;
-        if (ventana != null) {
+        if (sinCierre) {
+            puntos = ResultadoOtorgamiento.PUNTOS_COMPLETOS;
+        } else if (ventana != null) {
             ResultadoOtorgamiento resultado = ResultadoOtorgamiento.calcular(ventana.limite(), ahora,
                     Duration.ofHours(habito.horasExtraEvidencia() != null ? habito.horasExtraEvidencia()
                             : VentanaEntrega.EXTENSION_DEFAULT_HORAS));

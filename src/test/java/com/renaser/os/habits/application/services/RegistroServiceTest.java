@@ -633,6 +633,45 @@ class RegistroServiceTest {
         assertThat(generados.get(0).habitoId()).isEqualTo(habito.id());
     }
 
+    // spec 065 FR-021
+    @Test
+    @DisplayName("generar: terminado el programa, el habito se genera igual y como opcional")
+    void terminadoElProgramaTodoSeGeneraOpcional() {
+        assertThat(generadoEnElDia90(false).esOpcional()).isFalse();
+        assertThat(generadoEnElDia90(true).esOpcional()).isTrue();
+    }
+
+    private RegistroHabito generadoEnElDia90(boolean terminado) {
+        UserId participante = participante();
+        Habito habito = habitoCheckbox();
+        conUnHabitoDelCatalogo(participante, habito, 90, HorarioHabito.crear(HorarioHabitoId.of(UUID.randomUUID()),
+                habito.id(), 1, null, TipoDia.TODOS, LocalTime.of(23, 0), null, CLOCK.now()));
+        when(progresoPort.deParticipante(participante)).thenReturn(Optional.of(new ProgresoParticipanteHabits(90, "UTC",
+                RolParticipante.TRAINEE, false, true, null, null, 90, terminado)));
+        return service.generar(participante, LocalDate.of(2026, 8, 24)).getFirst();
+    }
+
+    // spec 065 FR-026
+    @Test
+    @DisplayName("completar: terminado el programa, pasada la hora de cierre el habito paga completo")
+    void terminadoElProgramaLaHoraNoDescuenta() {
+        UserId participante = participante();
+        Habito habito = habitoCheckbox();
+        when(progresoPort.deParticipante(participante)).thenReturn(Optional.of(new ProgresoParticipanteHabits(90,
+                "America/Lima", RolParticipante.TRAINEE, false, true, LocalDate.of(2026, 5, 1), null, 90, true)));
+        LocalDate hoy = CLOCK.now().atZone(java.time.ZoneId.of("America/Lima")).toLocalDate();
+        RegistroHabito registro = RegistroHabito.generar(RegistroHabitoId.of(UUID.randomUUID()), participante,
+                habito.id(), hoy, 90, TipoDia.delDia(hoy), true, CLOCK.now());
+        when(loadRegistroPort.byIdParaEscritura(registro.id())).thenReturn(Optional.of(registro));
+        when(loadHorarioPort.porHabito(habito.id())).thenReturn(List.of(horarioDeSeisAOcho(habito.id())));
+        when(loadHabitoPort.byId(habito.id())).thenReturn(Optional.of(habito));
+        when(saveRegistroPort.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        RegistroHabito completado = service.completar(new CompletarRegistroCommand(participante, registro.id(), null, null));
+
+        assertThat(completado.puntosOtorgados()).isEqualTo(10);
+    }
+
     /**
      * D-196 (antes: caracterizacion {@code caracterizacionRetrocederApagaUnHabitoActivadoDespuesDelDiaDestino},
      * que fijaba que el habito dejaba de generarse). {@code dia_desbloqueo} es un numero ABSOLUTO y

@@ -28,6 +28,8 @@ public class RegistroEspirituJpaEntity {
 
     private Short dia;
 
+    private Short vuelta;
+
     private Instant desbloqueadoEn;
 
     private Instant fechaLimite;

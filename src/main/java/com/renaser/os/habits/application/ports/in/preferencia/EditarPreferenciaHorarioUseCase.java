@@ -42,6 +42,20 @@ public interface EditarPreferenciaHorarioUseCase {
     void fijarCombinacion(UserId actorId, HabitoId habitoId, CombinacionDeAlarma combinacion, java.time.Instant ahora);
 
     /**
+     * El aviso del hábito entero, sin tocar su hora (D-373): con cuánta antelación avisa, o que no avise. NO consume el cupo semanal ni deja rastro
+     * en el historial: prender o callar una alarma no reacomoda ningún horario, igual que {@link #fijarCombinacion} y que el aviso de un día
+     * (spec 008). Vale en el acto. Si hay un cambio de hora programado, ese cambio deja de traer su propio aviso: al aplicarse no puede deshacer este.
+     *
+     * @param paraTodosLosDias {@code true}: los días de la semana con un aviso propio lo sueltan y siguen a este (prender o apagar «la alarma del
+     *                         hábito»); {@code false}: esos días conservan el suyo.
+     */
+    void fijarRecordatorio(UserId actorId, HabitoId habitoId, boolean activo, List<Integer> antelaciones, boolean paraTodosLosDias);
+
+    /** Lo mismo con el instante ya decidido (spec 048). */
+    void fijarRecordatorio(UserId actorId, HabitoId habitoId, boolean activo, List<Integer> antelaciones, boolean paraTodosLosDias,
+                           java.time.Instant ahora);
+
+    /**
      * {@code antelacionesRecordatorio} (D-217, 2026-09-28): TODAS las antelaciones elegidas, o
      * {@code null} si quien llama solo conoce el número suelto ({@code minutosRecordatorio}), como el APK
      * de producción. Con el conjunto, {@code minutosRecordatorio} se ignora: manda la más temprana.

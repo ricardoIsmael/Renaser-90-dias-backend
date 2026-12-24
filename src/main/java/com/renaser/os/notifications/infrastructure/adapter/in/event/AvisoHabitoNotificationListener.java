@@ -1,5 +1,6 @@
 package com.renaser.os.notifications.infrastructure.adapter.in.event;
 
+import com.renaser.os.notifications.application.services.AvisosDeHabitosTrasTerminar;
 import com.renaser.os.habits.api.AvisoHabitoDebidoEvent;
 import com.renaser.os.notifications.application.ports.in.notificacion.EmitirNotificacionUseCase;
 import com.renaser.os.notifications.application.ports.in.notificacion.EmitirNotificacionUseCase.EmitirNotificacionCommand;
@@ -70,8 +71,11 @@ class AvisoHabitoNotificationListener {
 
     private final EmitirNotificacionUseCase emitirNotificacionUseCase;
     private final Clock clock;
+    private final AvisosDeHabitosTrasTerminar trasTerminar;
 
-    AvisoHabitoNotificationListener(EmitirNotificacionUseCase emitirNotificacionUseCase, Clock clock) {
+    AvisoHabitoNotificationListener(EmitirNotificacionUseCase emitirNotificacionUseCase, Clock clock,
+                                    AvisosDeHabitosTrasTerminar trasTerminar) {
+        this.trasTerminar = trasTerminar;
         this.emitirNotificacionUseCase = emitirNotificacionUseCase;
         this.clock = clock;
     }
@@ -82,6 +86,9 @@ class AvisoHabitoNotificationListener {
         if (aviso.yaNoSirve(clock.now())) {
             log.info("[notifications.AvisoHabitoNotificationListener] aviso {} del registro {} descartado: "
                     + "su momento ya paso", event.tipoAviso(), event.registroId());
+            return;
+        }
+        if (trasTerminar.apagadosPara(event.participanteId())) {
             return;
         }
         emitirNotificacionUseCase.emitir(new EmitirNotificacionCommand(event.participanteId(),

@@ -48,10 +48,10 @@ import java.util.TreeSet;
  * cron dedicado — auto-sanador, sin importar cuando el aprendiz abre la app.
  *
  * <p><b>Constantes (verificadas contra el repo viejo, no inventadas):</b>
- * {@code UNLOCK_HOUR=7}, {@code DEADLINE_HOUR=12}, {@code AUDIO_UNLOCK_START_DAY=7}
- * (audio N se desbloquea en diaPrograma N+7). Una entrega tardia deja el track PENDIENTE
+ * {@code UNLOCK_HOUR=7}, {@code DEADLINE_HOUR=12} (hoy el final del dia, D-375), {@code AUDIO_UNLOCK_START_DAY=7}
+ * (el primero sale el dia 8 del programa). Una entrega tardia deja el track PENDIENTE
  * (nunca lanza) — recien el proximo chequeo lazy con {@code daysSince>=1} lo pasa a
- * PERDIDO, con exactamente un dia de bloqueo despues (repo viejo: "the 1-day lockout").
+ * PERDIDO y abre el siguiente (el dia de bloqueo del repo viejo se quito: D-376).
  *
  * <p><b>Espejo hacia el habito "Pastilla Renacer" (resuelto; era la pregunta abierta
  * §10.1/§10.4 de docs/MODULO_HABITS.md):</b> una entrega completa ademas el habito de
@@ -73,9 +73,12 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
 
     /** Hora local desde la que se evalua el avance del dia (spirit-audio/service.ts:55). */
     static final LocalTime HORA_DESBLOQUEO = LocalTime.of(7, 0);
-    /** Hora limite de entrega, mismo dia del desbloqueo (spirit-audio/service.ts:56). */
-    static final LocalTime HORA_LIMITE = LocalTime.of(12, 0);
-    /** audioDay = diaPrograma - AUDIO_UNLOCK_START_DAY; diaPrograma 8 -> audio 1 (confirmado con cliente 2026-08-10). */
+    /**
+     * Hora limite de entrega, mismo dia del desbloqueo. Decision del dueño (D-375, 2026-12-24): la Pastilla esta disponible TODO el dia. Antes vencia al
+     * mediodia y quien la abria en la tarde recibia un audio ya vencido. No es la medianoche a proposito: {@link #diaCalendarioDe} saca el dia de esta hora.
+     */
+    static final LocalTime HORA_LIMITE = LocalTime.of(23, 59, 59);
+    /** El primer audio sale pasado este dia del programa: el 8 (confirmado con cliente 2026-08-10). */
     static final int AUDIO_UNLOCK_START_DAY = 7;
 
     /** Mismo TTL que la Audioterapia Semanal y que la portada de curso — sin motivo para diferir. */
@@ -200,7 +203,7 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
         Optional<RegistroEspiritu> ultimo = loadPort.ultimoDe(participanteId);
         if (ultimo.isEmpty()) {
             if (deRevision) {
-                crearSiHayAudio(participanteId, 1, zona, ahora); // sin esperar al dia 8 del programa
+                crearSiHayAudio(participanteId, 1, 1, zona, ahora); // sin esperar al dia 8 del programa
                 return;
             }
             desbloquearPrimerAudio(participanteId, diaPrograma, zona, ahora);
@@ -210,11 +213,11 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
     }
 
     private void desbloquearPrimerAudio(UserId participanteId, int diaPrograma, ZoneId zona, Instant ahora) {
-        int diaAudio = diaPrograma - AUDIO_UNLOCK_START_DAY;
-        if (diaAudio < 1) {
+        if (diaPrograma <= AUDIO_UNLOCK_START_DAY) {
             return;
         }
-        crearSiHayAudio(participanteId, diaAudio, zona, ahora);
+        // Siempre por el primero (D-376): con «dia del programa - 7», quien la abria tarde se saltaba los de antes y, pasado el dia 52, no recibia ninguno.
+        crearSiHayAudio(participanteId, 1, 1, zona, ahora);
     }
 
     private void avanzarDesde(UserId participanteId, RegistroEspiritu ultimo, ZoneId zona, Instant ahora,
@@ -227,17 +230,18 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
             return; // el ultimo track ya es de hoy: nada que avanzar
         }
 
-        EstadoRegistroEspiritu estado = ultimo.estado();
-        if (estado == EstadoRegistroEspiritu.PENDIENTE) {
+        if (ultimo.estado() == EstadoRegistroEspiritu.PENDIENTE) {
             ultimo.marcarPerdido(ahora);
             savePort.save(ultimo);
-            estado = EstadoRegistroEspiritu.PERDIDO;
         }
-        // Exactamente un ciclo de bloqueo: el dia siguiente a un PERDIDO queda bloqueado (la cuenta de revision no lo cumple).
-        if (!deRevision && estado == EstadoRegistroEspiritu.PERDIDO && diasDesde == 1) {
+        // D-376: perder uno ya no deja sin audio al dia siguiente.
+        int siguiente = ultimo.dia() + 1;
+        if (!deRevision && audioCatalogPort.porDia(siguiente).isEmpty()) {
+            // Se acabo el catalogo: vuelve a empezar, para que nadie se quede con el habito y sin audio.
+            crearSiHayAudio(participanteId, 1, ultimo.vuelta() + 1, zona, ahora);
             return;
         }
-        crearSiHayAudio(participanteId, ultimo.dia() + 1, zona, ahora);
+        crearSiHayAudio(participanteId, siguiente, ultimo.vuelta(), zona, ahora);
     }
 
     /**
@@ -246,7 +250,7 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
      * nueva — un clasico check-then-act. Dos lecturas casi simultaneas del mismo participante
      * (la app movil reintenta, o el usuario refresca dos veces) pueden ver el mismo "ultimo"
      * registro y las dos decidir que hay que desbloquear el MISMO dia: las dos intentan el
-     * INSERT y la segunda pierde contra el {@code UNIQUE(participante_id, dia)} — sin este
+     * INSERT y la segunda pierde contra el {@code UNIQUE(participante_id, vuelta, dia)} — sin este
      * arreglo, {@code GlobalExceptionHandler} traduce eso a un 409 para una simple lectura.
      *
      * <p>El INSERT corre en su propia transaccion ({@link #transaccionPropia}, REQUIRES_NEW)
@@ -265,13 +269,13 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
      * terminan viendo la MISMA fila (la del hilo que gano), sea cual sea el orden real de
      * llegada.
      */
-    private void crearSiHayAudio(UserId participanteId, int diaAudio, ZoneId zona, Instant ahora) {
+    private void crearSiHayAudio(UserId participanteId, int diaAudio, int vuelta, ZoneId zona, Instant ahora) {
         if (audioCatalogPort.porDia(diaAudio).isEmpty()) {
             return; // catalogo no tiene ese dia todavia: el aprendiz queda al dia, esperando contenido
         }
         Instant fechaLimite = ahora.atZone(zona).toLocalDate().atTime(HORA_LIMITE).atZone(zona).toInstant();
         RegistroEspiritu nuevo = RegistroEspiritu.desbloquear(RegistroEspirituId.of(idGenerator.newId()),
-                participanteId, diaAudio, ahora, fechaLimite, ahora);
+                participanteId, diaAudio, vuelta, ahora, fechaLimite, ahora);
         try {
             transaccionPropia.executeWithoutResult(status -> savePort.save(nuevo));
         } catch (DataIntegrityViolationException yaDesbloqueadoPorOtraLectura) {
@@ -280,7 +284,7 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
         }
     }
 
-    /** El "dia" calendario al que pertenece un track es el de su plazo de entrega (mediodia). */
+    /** El "dia" calendario al que pertenece un track es el de su plazo de entrega. */
     private static LocalDate diaCalendarioDe(RegistroEspiritu registro, ZoneId zona) {
         return registro.fechaLimite().atZone(zona).toLocalDate();
     }
@@ -290,8 +294,11 @@ public class EspirituService implements ConsultarEstadoEspirituUseCase, Entregar
     private EstadoEspiritu construirVista(UserId participanteId, boolean deRevision) {
         List<RegistroEspiritu> tracks = loadPort.todosDe(participanteId);
         Map<Integer, RegistroEspiritu> tracksPorDia = new LinkedHashMap<>();
+        int vueltaActual = tracks.stream().mapToInt(RegistroEspiritu::vuelta).max().orElse(1);
         for (RegistroEspiritu track : tracks) {
-            tracksPorDia.put(track.dia(), track);
+            if (track.vuelta() == vueltaActual) { // los de un recorrido anterior ya no son «el dia de hoy»
+                tracksPorDia.put(track.dia(), track);
+            }
         }
         Map<Integer, AudioEspiritu> catalogoPorDia = new LinkedHashMap<>();
         for (AudioEspiritu audio : audioCatalogPort.todos()) {

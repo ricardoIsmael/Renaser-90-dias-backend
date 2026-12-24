@@ -141,11 +141,13 @@ class PlanificarHabitosSinRedServiceTest {
     void filasDeLaAlarmaGeneralYDeUnaFecha() { // spec 048 FR-019
         LocalDate fecha = LocalDate.of(2026, 11, 12);
         preferenciasSinRed.fijarAlarma(persona, habito, CombinacionDeAlarma.COMO_HOY, otroEnvio());
+        preferenciasSinRed.fijarAviso(persona, habito, false, null, true, otroEnvio()); // D-373
         preferenciasSinRed.cambiarEstadoDelDia(persona, habito, fecha, false, otroEnvio());
 
         verify(preferencias).fijarCombinacion(persona, habito, CombinacionDeAlarma.COMO_HOY, HECHO);
+        verify(preferencias).fijarRecordatorio(persona, habito, false, null, true, HECHO);
         verify(estadoDelDia).cambiarEstadoEnFecha(persona, habito, fecha, false, HECHO);
-        verify(ultima).deLaPreferencia(persona, habito);
+        verify(ultima, times(2)).deLaPreferencia(persona, habito);
         verify(ultima).delasFechas(persona, habito, fecha, fecha);
     }
 

@@ -43,7 +43,11 @@ public interface ConsultarTracksDelDiaUseCase {
      * no se conoce.
      */
     record RegistrosDelDia(List<RegistroHabito> registros, LocalDate fecha, ZoneId zona,
-                           LocalDate inicioDelPrograma) {
+                           LocalDate inicioDelPrograma, boolean programaTerminado) {
+
+        public RegistrosDelDia(List<RegistroHabito> registros, LocalDate fecha, ZoneId zona, LocalDate inicioDelPrograma) {
+            this(registros, fecha, zona, inicioDelPrograma, false);
+        }
 
         /** Sin inicio de programa conocido: la racha usa la ventana de 90 dias de la racha general. */
         public RegistrosDelDia(List<RegistroHabito> registros, LocalDate fecha, ZoneId zona) {

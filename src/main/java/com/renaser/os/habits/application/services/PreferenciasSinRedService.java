@@ -127,6 +127,15 @@ class PreferenciasSinRedService implements PreferenciasSinRedUseCase {
 
     @Override
     @Transactional(noRollbackFor = NoAplicadoSinRedException.class)
+    public void fijarAviso(UserId actor, HabitoId habito, boolean activo, List<Integer> antelaciones, boolean paraTodosLosDias,
+                           HechoSinRed sinRed) {
+        tocar(new Toque(actor, habito, "preferencia:" + habito.value(), false), sinRed,
+                () -> ultima.deLaPreferencia(actor, habito),
+                referencia -> preferencias.fijarRecordatorio(actor, habito, activo, antelaciones, paraTodosLosDias, referencia));
+    }
+
+    @Override
+    @Transactional(noRollbackFor = NoAplicadoSinRedException.class)
     public void fijarAlarmaDelDia(UserId actor, HabitoId habito, DayOfWeek dia, CombinacionDeAlarma combinacion, HechoSinRed sinRed) {
         tocar(new Toque(actor, habito, "preferencia:" + habito.value() + ":" + dia, false), sinRed,
                 () -> ultima.delDiaDeLaSemana(actor, habito, dia),

@@ -89,7 +89,9 @@ class ArmadoDeLaSemana implements SemanaDeSeguimientoFinder {
                           LocalDate hasta, Instant ahora) {
         ZoneId zona = participacion.zona();
         List<ObligacionHabito> obligaciones =
-                obligacionesFinder.porParticipantesEntre(List.of(alumnoId), desde, hasta);
+                obligacionesFinder.porParticipantesEntre(List.of(alumnoId), desde, hasta).stream()
+                        .filter(o -> !noHechoDespuesDelPrograma(o, participacion.terminoEl()))
+                        .toList();
         Map<UUID, EntregaDeEvidencia> entregas =
                 entregasFinder.porRegistros(obligaciones.stream().map(ObligacionHabito::registroId).toList());
         Map<LocalDate, PublicacionDelAutor> postsDelDia = primeraPublicacionPorDia(alumnoId, obligaciones, zona);
@@ -103,6 +105,15 @@ class ArmadoDeLaSemana implements SemanaDeSeguimientoFinder {
                 participacion.inscrito() ? participacion.diaPrograma() : null, zona.getId(),
                 armarDias(desde, hasta, obligaciones, entregas, postsDelDia),
                 resumir(obligaciones, entregas, postsDelDia), cobertura, ahora);
+    }
+
+    /**
+     * Spec 065 (D-378): lo opcional que quedó sin hacer DESPUÉS de terminar el programa no se le muestra a quien acompaña (ni en
+     * rojo ni en los totales). Solo después: un opcional de un ciclo de intoxicación dentro del programa se sigue viendo igual.
+     */
+    private static boolean noHechoDespuesDelPrograma(ObligacionHabito obligacion, LocalDate terminoEl) {
+        return terminoEl != null && obligacion.fecha().isAfter(terminoEl) && obligacion.opcional()
+                && obligacion.estado().vencidoSinCumplir();
     }
 
     private List<DiaDelAlumno> armarDias(LocalDate desde, LocalDate hasta, List<ObligacionHabito> obligaciones,

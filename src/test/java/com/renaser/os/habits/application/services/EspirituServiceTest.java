@@ -149,6 +149,30 @@ class EspirituServiceTest {
     }
 
     @Test
+    @DisplayName("La Pastilla abierta de noche vence al terminar ese dia, no al mediodia que ya paso (D-375)")
+    void abiertaDeNocheVenceAlTerminarElDia() {
+        UserId actor = trainee();
+        Instant nocheEnLima = Instant.parse("2026-12-24T01:53:00Z"); // 23/12, 20:53 en Lima
+        EspirituService deNoche = new EspirituService(loadPort, savePort, audioCatalogPort, progresoPort, almacenamientoPort,
+                completarPastillaRenacer, new CuentasDeRevisionDeTiendas("", usuarios, FixedClock.at(nocheEnLima)), FixedClock.at(nocheEnLima), idGenerator,
+                transactionManager);
+        when(progresoPort.deParticipante(actor)).thenReturn(
+                Optional.of(new ProgresoParticipanteHabits(8, "America/Lima", RolParticipante.TRAINEE, false, false)));
+        when(loadPort.ultimoDe(actor)).thenReturn(Optional.empty());
+        when(audioCatalogPort.porDia(1)).thenReturn(
+                Optional.of(new AudioEspiritu(1, "Dia 1", "drive-1", "audio/mpeg", 1000, RUTA_AUDIO)));
+        when(loadPort.todosDe(actor)).thenReturn(List.of());
+        when(audioCatalogPort.todos()).thenReturn(List.of());
+
+        deNoche.consultar(actor);
+
+        var guardado = ArgumentCaptor.forClass(RegistroEspiritu.class);
+        verify(savePort).save(guardado.capture());
+        assertThat(guardado.getValue().fechaLimite()).isEqualTo(Instant.parse("2026-12-24T04:59:59Z"));
+        assertThat(guardado.getValue().entregar("mi resumen", nocheEnLima.plusSeconds(3600))).isTrue();
+    }
+
+    @Test
     void noDesbloqueaNadaSiElDiaDeProgramaNoAlcanzaTodavia() {
         UserId actor = trainee();
         // diaPrograma 5 -> audioDay -2, todavia no arranca Espiritu
@@ -414,8 +438,8 @@ class EspirituServiceTest {
     }
 
     @Test
-    @DisplayName("Una cuenta normal con un audio PERDIDO ayer sigue bloqueada ese dia (comportamiento de siempre)")
-    void unaCuentaNormalSigueBloqueadaTrasUnPerdido() {
+    @DisplayName("Perder el audio de ayer no deja sin audio hoy: sale el siguiente (D-376)")
+    void perderElDeAyerNoDejaSinAudioHoy() {
         catalogoConDias(4);
         UserId actor = trainee();
         programaEnElDia(actor, 12);
@@ -428,7 +452,61 @@ class EspirituServiceTest {
 
         service.consultar(actor);
 
-        verify(savePort, never()).save(any());
+        assertThat(elDesbloqueado().dia()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Quien abre la Pastilla por primera vez tarde empieza por el audio 1, aunque ya este en el dia 90 (D-376)")
+    void quienEmpiezaTardeArrancaEnElPrimero() {
+        catalogoConDias(1, 2, 45);
+        for (int diaDelPrograma : new int[]{16, 53, 90}) {
+            org.mockito.Mockito.clearInvocations(savePort);
+            UserId actor = trainee();
+            programaEnElDia(actor, diaDelPrograma);
+            when(loadPort.ultimoDe(actor)).thenReturn(Optional.empty());
+
+            service.consultar(actor);
+
+            assertThat(elDesbloqueado().dia()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    @DisplayName("Al terminar el catalogo vuelve a empezar en otra vuelta, sin pisar la anterior (D-376)")
+    void alTerminarElCatalogoVuelveAEmpezar() {
+        catalogoConDias(1, 45);
+        UserId actor = trainee();
+        programaEnElDia(actor, 90);
+        Instant ayer = Instant.parse("2026-08-23T09:00:00Z");
+        RegistroEspiritu ultimo = RegistroEspiritu.rehydrate(RegistroEspirituId.of(UUID.randomUUID()), actor, 45, ayer, ayer, ayer, "resumen",
+                com.renaser.os.habits.domain.model.espiritu.EstadoRegistroEspiritu.ENTREGADO, ayer, ayer);
+        when(loadPort.ultimoDe(actor)).thenReturn(Optional.of(ultimo));
+
+        service.consultar(actor);
+
+        assertThat(elDesbloqueado().dia()).isEqualTo(1);
+        assertThat(elDesbloqueado().vuelta()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("En la segunda vuelta la vista muestra solo esa: el dia en curso es el 1, no el 45 (D-376)")
+    void laVistaMuestraSoloLaVueltaActual() {
+        UserId actor = trainee();
+        programaEnElDia(actor, 90);
+        RegistroEspiritu anterior = RegistroEspiritu.desbloquear(RegistroEspirituId.of(UUID.randomUUID()), actor, 45, 1, CLOCK.now(), CLOCK.now(), CLOCK.now());
+        RegistroEspiritu deHoy = RegistroEspiritu.desbloquear(RegistroEspirituId.of(UUID.randomUUID()), actor, 1, 2, CLOCK.now(),
+                CLOCK.now().plusSeconds(3600), CLOCK.now());
+        when(loadPort.ultimoDe(actor)).thenReturn(Optional.of(deHoy));
+        when(loadPort.todosDe(actor)).thenReturn(List.of(anterior, deHoy));
+        when(audioCatalogPort.todos()).thenReturn(List.of());
+
+        assertThat(service.consultar(actor).diaActual()).isEqualTo(1);
+    }
+
+    private RegistroEspiritu elDesbloqueado() {
+        var guardado = ArgumentCaptor.forClass(RegistroEspiritu.class);
+        verify(savePort, org.mockito.Mockito.atLeastOnce()).save(guardado.capture());
+        return guardado.getAllValues().getLast();
     }
 
     @Test

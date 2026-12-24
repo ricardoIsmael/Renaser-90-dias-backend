@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.1.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.renaser</groupId>
@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<!-- Spring Boot 4.1.3 trae Tomcat 11.0.27, con la CVE-2026-118028 (critica, corregida en la 11.0.29). Quitar esta linea cuando Boot traiga la 11.0.29 o mas. -->
+		<tomcat.version>11.0.29</tomcat.version>
 		<spring-ai.version>2.0.2</spring-ai.version>
 		<spring-modulith.version>2.1.2</spring-modulith.version>
 		<!-- SDK de AWS v2 para el adaptador real de S3 (AlmacenamientoPort). El artefacto
@@ -285,6 +287,21 @@
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>s3</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<!--
+			WhatsApp por AWS End User Messaging Social (spec 064): el segundo proveedor, detras del mismo puerto. Version fijada por el BOM del SDK; se usa solo el
+			cliente sincrono, por eso sin netty, igual que `s3`.
+		-->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>socialmessaging</artifactId>
 			<exclusions>
 				<exclusion>
 					<groupId>software.amazon.awssdk</groupId>

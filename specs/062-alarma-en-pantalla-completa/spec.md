@@ -31,7 +31,7 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 - **FR-015** Sin el permiso, el aviso sale como antes de esta spec. La app no suma ningún interruptor.
 - **FR-016** Una alarma programada antes de esta versión, sin los datos nuevos, se comporta y abre como antes. Al abrir la app, las alarmas ya puestas reciben los datos.
 - **FR-017** La app habla con el teléfono por una sola interfaz. En un iPhone anterior a iOS 26 todo sigue con notificación. La implementación de iOS 26 es FR-019 a FR-024.
-- **FR-018** El manifiesto declara `USE_FULL_SCREEN_INTENT` y no declara `SYSTEM_ALERT_WINDOW`.
+- **FR-018** El manifiesto declara `USE_FULL_SCREEN_INTENT` y, desde el 2026-12-24, `SYSTEM_ALERT_WINDOW`, solo para abrir la pantalla de la alarma (FR-027). La app no dibuja ninguna ventana sobre otras apps.
 
 ### iPhone (iOS 26 o más, AlarmKit)
 
@@ -46,6 +46,12 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 
 - **FR-025** Quien nunca eligió un tono escucha «Nuevo día» en hábitos, eventos y acciones; las alarmas ya puestas pasan a él al abrir la app.
 - **FR-026** Amanecer, Marimba, Campanas y Kalimba ya no se ofrecen. A quien eligió uno le sigue sonando y lo sigue viendo marcado.
+
+### Se abre sola con el teléfono en uso (pedido del dueño, 2026-12-24)
+
+- **FR-027** En Android, apenas suena, la pantalla de la alarma se abre sola y encima de lo que la persona esté haciendo: con el teléfono bloqueado, dentro de Renaser y, con el permiso «Mostrar sobre otras apps», en cualquier otra app. Sin ese permiso, en otra app sale como aviso flotante, y al entrar a Renaser se abre la pantalla de la alarma que siga sonando. El permiso se pide en la puerta de FR-029.
+- **FR-028** Si suena otra alarma con la pantalla abierta, pasa a esa. Al apagar una, se atiende la que siga sonando antes de abrir la app.
+- **FR-029** En Android, cada vez que se abre la app (o se vuelve tras media hora fuera), si falta un permiso de las alarmas sale la pantalla «Activa tus alarmas»: notificaciones, alarmas y recordatorios, notificaciones en pantalla completa y mostrar sobre otras apps. Aparece con sesión y registro terminados. «Ahora no» vale solo esa vez. Con todos dados, la app sigue sola y programa lo que faltaba. No se pide lo que el teléfono no permite (Android Go) o cuyo ajuste no existe. Reemplaza en Android a la hoja de FR-014. En iPhone no aplica.
 
 ## Casos de borde
 

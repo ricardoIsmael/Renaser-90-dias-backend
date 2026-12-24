@@ -5,7 +5,7 @@ import com.renaser.os.shared.domain.HechoSinRed;
 
 /**
  * Spec 048 (issue #186, FR-008, FR-010, FR-015): el resumen de la Pastilla Renacer que la persona entregó SIN RED, con la hora real en
- * que lo hizo. Las mismas reglas de {@link EntregarResumenEspirituUseCase} (plazo del mediodía, tardía, día que ya cerró) corridas con
+ * que lo hizo. Las mismas reglas de {@link EntregarResumenEspirituUseCase} (plazo del día, tardía, día que ya cerró) corridas con
  * esa hora y no con la de llegada: la entrega de las 11:00 que llega a las 13:00 cuenta a tiempo. Un mismo {@code idCliente} se
  * registra una sola vez y un reintento devuelve lo mismo (FR-008). Sin cabeceras el pedido no pasa por aquí.
  *

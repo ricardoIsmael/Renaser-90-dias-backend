@@ -47,7 +47,7 @@ class AvisoDeSaldoDeWhatsAppServiceTest {
             return Optional.empty();
         }
     };
-    private final AvisoDeSaldoDeWhatsAppService servicio = new AvisoDeSaldoDeWhatsAppService(usuarios, puerto, new Clock() {
+    private final Clock reloj = new Clock() {
         @Override
         public Instant now() {
             return AHORA;
@@ -57,7 +57,8 @@ class AvisoDeSaldoDeWhatsAppServiceTest {
         public LocalDate today() {
             return LocalDate.of(2026, 11, 16);
         }
-    });
+    };
+    private final AvisoDeSaldoDeWhatsAppService servicio = new AvisoDeSaldoDeWhatsAppService(usuarios, puerto, reloj, new EnvioDeWhatsAppFalso());
 
     private UserId actor(UserRole rol, UserStatus estado) {
         UserId id = UserId.of(UUID.randomUUID());
@@ -93,5 +94,17 @@ class AvisoDeSaldoDeWhatsAppServiceTest {
         UserId quien = actor(UserRole.ADMIN, UserStatus.SUSPENDED);
 
         assertThatThrownBy(() -> servicio.ver(quien)).isInstanceOf(NotAuthorizedException.class);
+    }
+
+    // spec 064 FR-007
+    @Test
+    @DisplayName("con un proveedor sin billetera (AWS) no hay aviso de saldo, ni siquiera por fallas viejas de YCloud")
+    void sinBilleteraNoHayAviso() {
+        fallas = List.of(AHORA.minusSeconds(3600));
+        var envio = new EnvioDeWhatsAppFalso();
+        envio.conBilletera = false;
+        var sinBilletera = new AvisoDeSaldoDeWhatsAppService(usuarios, puerto, reloj, envio);
+
+        assertThat(sinBilletera.ver(actor(UserRole.ADMIN, UserStatus.ACTIVE))).isEqualTo(AvisoDeSaldoDeWhatsApp.NINGUNO);
     }
 }

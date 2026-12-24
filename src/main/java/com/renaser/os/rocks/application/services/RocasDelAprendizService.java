@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import com.renaser.os.rocks.application.ports.out.participante.ConsultarProgresoParticipanteRocksPort.ProgresoParticipanteRocks;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -95,8 +96,16 @@ class RocasDelAprendizService implements RocasDelAprendizFinder {
     @Override
     public int ultimaSemanaDelPrograma(UserId aprendizId) {
         return progresoPort.deParticipante(aprendizId)
-                .map(progreso -> SemanaPrograma.ultimaSemanaDe(progreso.duracionDias()))
+                .map(progreso -> ultimaSemanaAbierta(progreso, clock.now().atZone(progreso.zona()).toLocalDate()))
                 .orElseThrow(() -> new java.util.NoSuchElementException("Participante no encontrado: " + aprendizId));
+    }
+
+    /** La última de su programa; desde el último día, la que sigue a la de hoy (D-377). */
+    private static int ultimaSemanaAbierta(ProgresoParticipanteRocks progreso, LocalDate hoy) {
+        return progreso.semanas(hoy)
+                .filter(SemanaPrograma::sigueDespuesDelFinal)
+                .map(semanas -> Math.min(semanas.numeroSemanaParaFecha(hoy) + 1, SemanaPrograma.MAXIMA_SEMANA))
+                .orElseGet(() -> SemanaPrograma.ultimaSemanaDe(progreso.duracionDias()));
     }
 
     @Override

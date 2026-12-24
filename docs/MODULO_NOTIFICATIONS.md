@@ -561,3 +561,9 @@ Además del aviso del teléfono (§10.1, que no cambia), el recordatorio de un e
 - `PurgaEntregasDeWhatsAppScheduler`: 12 meses. La tabla no guarda texto, número ni respuestas.
 
 Quien filtra a quién (rol, audiencia `VOY`/`TODOS`, cuenta activa y no de prueba) es `DestinatarioDelMensajeDeEvento`, el mismo para los dos canales; la preferencia manda en cada uno (`RECORDATORIO_EVENTO` para el chat, `RECORDATORIO_EVENTO_WHATSAPP` para WhatsApp).
+
+## 13. WhatsApp por AWS (spec 064, D-374, 2026-12-24)
+
+`EnvioDeWhatsAppPort` tiene dos adaptadores y `renaser.whatsapp.proveedor` activa uno: `YCloudAdapter` (`ycloud`, por defecto) o `AwsSocialAdapter` (`aws`, `SendWhatsAppMessage` de AWS End User Messaging Social). La plantilla la arman los dos con `PlantillasDeWhatsApp`. Con `aws`: credenciales del rol de la instancia, cliente sin reintentos, sin aviso de saldo (`puedeQuedarseSinSaldo()` es falso) y causa `PERMISO` si al rol le falta el permiso.
+
+**Límite:** los estados de entrega y las respuestas de AWS llegan por SNS y **no se atienden**: las entregas quedan en «aceptado» y el botón «No recibir más» no apaga la preferencia. El webhook de §12 es solo de YCloud. Pasos para activarlo: `docs/WHATSAPP_POR_AWS.md`.

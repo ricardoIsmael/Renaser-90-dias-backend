@@ -34,5 +34,6 @@ public enum TipoNotificacionJpa {
     /** V166 (spec 041): solo existe como preferencia de la persona; nunca se emite una notificacion de este tipo. */
     RECORDATORIO_EVENTO_WHATSAPP,
     /** V200 (spec 057): un aprendiz del grupo del mentor cayó a rojo hoy. */
-    ROJO_DEL_DIA
+    ROJO_DEL_DIA,
+    HABITOS_TRAS_TERMINAR
 }

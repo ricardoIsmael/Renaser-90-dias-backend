@@ -153,7 +153,7 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
     public RegistrosDelDia consultarEnSuZona(UserId actorId, UserId participanteId, LocalDate fecha) {
         ProgresoParticipanteHabits progreso = requireSelf(actorId, participanteId);
         return new RegistrosDelDia(loadRegistroPort.porParticipanteYFecha(participanteId, fecha), fecha,
-                ZoneId.of(progreso.timezone()), progreso.fechaInicio());
+                ZoneId.of(progreso.timezone()), progreso.fechaInicio(), progreso.programaTerminado());
     }
 
     @Override
@@ -163,7 +163,7 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
         ZoneId zona = ZoneId.of(progreso.timezone());
         LocalDate hoyEnSuZona = clock.now().atZone(zona).toLocalDate();
         return new RegistrosDelDia(loadRegistroPort.porParticipanteYFecha(participanteId, hoyEnSuZona), hoyEnSuZona,
-                zona, progreso.fechaInicio());
+                zona, progreso.fechaInicio(), progreso.programaTerminado());
     }
 
     @Override
@@ -174,7 +174,7 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
         LocalDate hoyEnSuZona = clock.now().atZone(zona).toLocalDate();
         DiasCerradosDeLaSemana.de(hoyEnSuZona, progreso.fechaInicio()).exigirQueIncluya(fecha);
         return new RegistrosDelDia(loadRegistroPort.porParticipanteYFecha(participanteId, fecha), fecha, zona,
-                progreso.fechaInicio());
+                progreso.fechaInicio(), progreso.programaTerminado());
     }
 
     @Override
@@ -348,7 +348,8 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
             // que se guarda en el registro: el snapshot no se contradice a si mismo.
             RegistroHabito registro = RegistroHabito.generar(RegistroHabitoId.of(idGenerator.newId()), participanteId,
                     habito.id(), fecha, progreso.diaPrograma(), tipoDia,
-                    habito.esOpcionalEnDia(progreso.diaPrograma()), ahora);
+                    // Spec 065 (D-378): terminado el programa, todo se genera opcional: no cumplirlo no cuenta en su contra.
+                    progreso.programaTerminado() || habito.esOpcionalEnDia(progreso.diaPrograma()), ahora);
             nuevos.add(registro);
             conRegistroEseDia.add(habito.id());
         }
@@ -441,7 +442,7 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
         RegistroHabito registro = requireRegistro(command.registroId());
         ProgresoParticipanteHabits progreso = requireSelf(command.actorId(), registro.participanteId());
         requireDeUnDiaQueNoTermino(registro, ZoneId.of(progreso.timezone()));
-        return completarConHora(command, registro, clock.now(), true, false);
+        return completarConHora(command, registro, clock.now(), true, false, progreso.programaTerminado());
     }
 
     /**
@@ -459,12 +460,12 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
     @Transactional
     RegistroHabito completarConHoraReal(CompletarRegistroCommand command, Instant hechoEn, boolean enRegla) {
         RegistroHabito registro = requireRegistro(command.registroId());
-        requireSelf(command.actorId(), registro.participanteId());
-        return completarConHora(command, registro, enRegla ? hechoEn : clock.now(), enRegla, true);
+        boolean terminado = requireSelf(command.actorId(), registro.participanteId()).programaTerminado();
+        return completarConHora(command, registro, enRegla ? hechoEn : clock.now(), enRegla, true, terminado);
     }
 
     private RegistroHabito completarConHora(CompletarRegistroCommand command, RegistroHabito registro, Instant ahora,
-                                            boolean conPuntos, boolean hechoSinRed) {
+                                            boolean conPuntos, boolean hechoSinRed, boolean programaTerminado) {
         Habito habito = requireHabito(registro.habitoId());
         // Spec 002: kilómetros y gimnasio tienen su propio interruptor, además del de los hábitos (la ruta).
         FuncionalidadesDeHabitos.exigirParaCompletar(interruptores, habito, command.actorId());
@@ -503,7 +504,8 @@ public class RegistroService implements ConsultarTracksDelDiaUseCase, GenerarTra
         if (!conPuntos) {
             puntos = 0;
             motivo = MotivoPuntos.LATE_HABIT;
-        } else if (ventana != null) {
+        } else if (ventana != null && !(programaTerminado && registro.esOpcional())) {
+            // Spec 065: terminado el programa la hora de cierre no descuenta: todo su día paga completo (rama de arriba).
             ResultadoOtorgamiento resultado = ResultadoOtorgamiento.calcular(ventana.instanteAncla(), ahora,
                     ventana.extension());
             puntos = resultado.puntos();

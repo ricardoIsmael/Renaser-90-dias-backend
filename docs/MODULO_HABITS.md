@@ -1562,3 +1562,29 @@ hábito; **no cuenta nada** ni toca el teléfono.
 - **Por qué `PROPIO_DEL_HABITO` no es un bypass:** el DTO del endpoint genérico no puede producirlo y este camino trae su propia validación; el
   gesto genérico (que exige foto y número escrito) sigue cerrando la captura.
 
+## 31. Un dibujo, una clave: los íconos de «Nuevo hábito» (D-372) — 2026-12-21
+
+El rediseño de Entrenar cambió la galería de «Nuevo hábito» a 23 dibujos. Lo elegido se guarda en `habitos.icono_clave` (FK a `iconos_habito`), y
+cinco dibujos no tenían clave: la app guardaba la más parecida y el hábito se veía después con otro dibujo.
+
+- **`V203`** suma `WAKE_UP` (Despertar), `DEEP_REST` (Descanso profundo), `AUDIO_THERAPY` (Audioterapia), `RITUAL_SUNDAY` (Ritual de domingo) e
+  `HYDRATION` (Hidratación). Con las 20 de `V1`, el catálogo queda en 25 claves; la galería usa 23 (`SCREEN_LIMIT` y `LEARNING` quedan para hábitos ya
+  creados).
+- **Sin cambios de contrato ni de Java:** `POST` de un hábito propio ya recibía `iconoClave` y lo valida la FK.
+- **`WAKE_UP` no choca con la `clave_sistema` de Despertar (`V26`)**: son columnas distintas. Un hábito propio con ese ícono no gana la regla de
+  Despertar, que se elige por `clave_sistema`.
+- **Una clave que la app no conoce** pinta el ícono de la dimensión, así que una versión anterior de la app no se rompe.
+- **Prueba:** `IconosDelHabitoNuevoIT` crea un hábito con cada clave nueva contra Postgres y comprueba que las 23 de la galería estén activas.
+
+## 32. El aviso del hábito entero, sin la hora (D-373) — 2026-12-21
+
+En el rediseño de Entrenar cada hábito de la lista tiene un interruptor de alarma. Con el `PATCH` de siempre, la cuarta alarma de la semana respondía «ya reacomodaste
+3 hábitos» y prender una deshacía el cambio de hora que esperaba a mañana.
+
+- **`PUT /habit-preferences/{habitId}/reminder`** → `EditarPreferenciaHorarioUseCase.fijarRecordatorio`. Contrato en `specs/008-recordatorio-por-dia/contracts/habit-preferences-weekdays.md`.
+- **Sin cupo ni historial**, y no toca la hora. Sin preferencia previa nace una fila **sin hora** (como `fijarCombinacion`): la hora sigue siendo la del catálogo.
+- **`allWeekdays`** suelta los avisos propios de la semana (`SavePreferenciaHorarioPort.soltarRecordatoriosDeLaSemana`): conserva la hora, el apagado y la alarma de cada día y borra la fila que se queda sin nada
+  propio. Una lectura y, solo si había alguno, las escrituras. No toca las fechas de «solo esta semana» (spec 028): esas las eligió la persona para esa fecha.
+- **El cambio de hora pendiente (D-91)** se queda sin su aviso (`recordatorio_activo = NULL`, que en la promoción ya significa «no lo toques»). Un cambio de hora que se programe **después** vuelve a llevar el aviso del momento.
+- **Sin red (spec 048):** `PreferenciasSinRedUseCase.fijarAviso`, con la misma fila y la misma regla de choques que la alarma general.
+
