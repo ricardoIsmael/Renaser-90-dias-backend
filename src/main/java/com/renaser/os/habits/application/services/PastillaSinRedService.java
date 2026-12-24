@@ -41,7 +41,7 @@ import java.util.NoSuchElementException;
  * fase 3, las reglas de {@link EspirituService#entregar} corren con la hora real ({@link RevisionDeLaHora#referencia()}):
  *
  * <ul>
- *   <li><b>El plazo</b> (mediodía del día del audio) se mide contra la hora real: a tiempo queda ENTREGADO con
+ *   <li><b>El plazo</b> (el final del día del audio, D-375) se mide contra la hora real: a tiempo queda ENTREGADO con
  *       {@code entregado_en} = esa hora, aunque la lectura perezosa ya la hubiera pasado a PERDIDO porque la entrega todavía no
  *       había llegado ({@link RegistroEspiritu#entregarSinRed}); tardía, el texto queda guardado y el estado no cambia;</li>
  *   <li><b>El día</b>: si la hora real no cae en el día de ese audio, el día ya cerró y no se aplica ({@code FUERA_DE_SU_DIA}, D29): el

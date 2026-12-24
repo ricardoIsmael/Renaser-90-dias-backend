@@ -149,6 +149,30 @@ class EspirituServiceTest {
     }
 
     @Test
+    @DisplayName("La Pastilla abierta de noche vence al terminar ese dia, no al mediodia que ya paso (D-375)")
+    void abiertaDeNocheVenceAlTerminarElDia() {
+        UserId actor = trainee();
+        Instant nocheEnLima = Instant.parse("2026-12-24T01:53:00Z"); // 23/12, 20:53 en Lima
+        EspirituService deNoche = new EspirituService(loadPort, savePort, audioCatalogPort, progresoPort, almacenamientoPort,
+                completarPastillaRenacer, new CuentasDeRevisionDeTiendas("", usuarios, FixedClock.at(nocheEnLima)), FixedClock.at(nocheEnLima), idGenerator,
+                transactionManager);
+        when(progresoPort.deParticipante(actor)).thenReturn(
+                Optional.of(new ProgresoParticipanteHabits(8, "America/Lima", RolParticipante.TRAINEE, false, false)));
+        when(loadPort.ultimoDe(actor)).thenReturn(Optional.empty());
+        when(audioCatalogPort.porDia(1)).thenReturn(
+                Optional.of(new AudioEspiritu(1, "Dia 1", "drive-1", "audio/mpeg", 1000, RUTA_AUDIO)));
+        when(loadPort.todosDe(actor)).thenReturn(List.of());
+        when(audioCatalogPort.todos()).thenReturn(List.of());
+
+        deNoche.consultar(actor);
+
+        var guardado = ArgumentCaptor.forClass(RegistroEspiritu.class);
+        verify(savePort).save(guardado.capture());
+        assertThat(guardado.getValue().fechaLimite()).isEqualTo(Instant.parse("2026-12-24T04:59:59Z"));
+        assertThat(guardado.getValue().entregar("mi resumen", nocheEnLima.plusSeconds(3600))).isTrue();
+    }
+
+    @Test
     void noDesbloqueaNadaSiElDiaDeProgramaNoAlcanzaTodavia() {
         UserId actor = trainee();
         // diaPrograma 5 -> audioDay -2, todavia no arranca Espiritu
