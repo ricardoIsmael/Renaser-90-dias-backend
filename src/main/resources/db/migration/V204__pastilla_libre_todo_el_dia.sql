@@ -6,6 +6,8 @@
 --
 -- Solo cambia lo que tenía el límite de fábrica (12:00). No toca registros ni puntos ya dados.
 
+SET search_path TO renaser, public;
+
 UPDATE horarios_habito
    SET hora_limite = '23:50', actualizado_en = now()
  WHERE hora_limite = '12:00'
