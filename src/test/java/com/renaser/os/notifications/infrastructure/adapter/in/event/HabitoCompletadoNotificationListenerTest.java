@@ -5,6 +5,7 @@ import com.renaser.os.notifications.application.ports.in.notificacion.EmitirNoti
 import com.renaser.os.notifications.application.ports.in.notificacion.EmitirNotificacionUseCase.EmitirNotificacionCommand;
 import com.renaser.os.notifications.domain.model.notificacion.EntregaPush;
 import com.renaser.os.notifications.domain.model.notificacion.TipoNotificacion;
+import com.renaser.os.notifications.application.services.AvisosDeHabitosTrasTerminar;
 import com.renaser.os.shared.domain.UserId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,9 +29,24 @@ class HabitoCompletadoNotificationListenerTest {
     @Mock
     private EmitirNotificacionUseCase emitirNotificacionUseCase;
 
+    @Mock
+    private AvisosDeHabitosTrasTerminar trasTerminar;
+
+    // spec 065 FR-023
+    @Test
+    void conElProgramaTerminadoYLosAvisosApagadosNoHayLogro() {
+        UserId participante = UserId.of(UUID.randomUUID());
+        org.mockito.Mockito.when(trasTerminar.apagadosPara(participante)).thenReturn(true);
+
+        new HabitoCompletadoNotificationListener(emitirNotificacionUseCase, trasTerminar)
+                .on(new HabitoCompletadoEvent(UUID.randomUUID(), participante, UUID.randomUUID(), 10, Instant.now()));
+
+        org.mockito.Mockito.verifyNoInteractions(emitirNotificacionUseCase);
+    }
+
     @Test
     void traduceElEventoAUnaNotificacionDeLogroConLosPuntosOtorgados() {
-        var listener = new HabitoCompletadoNotificationListener(emitirNotificacionUseCase);
+        var listener = new HabitoCompletadoNotificationListener(emitirNotificacionUseCase, trasTerminar);
         UserId participante = UserId.of(UUID.randomUUID());
         UUID registroId = UUID.randomUUID();
         var event = new HabitoCompletadoEvent(registroId, participante, UUID.randomUUID(), 10, Instant.now());

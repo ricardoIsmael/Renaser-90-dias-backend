@@ -546,4 +546,27 @@ class ConsultarResumenParticipacionPersistenceAdapterTest {
         assertThat(adapter.contarAprendices(imposible, false)).isZero();
         assertThat(adapter.listarAprendices(0, 20, imposible, false)).isEmpty();
     }
+
+    // spec 065 FR-020
+    @Test
+    void elProgramaTerminaDespuesDelUltimoDiaYNoElMismoDia() {
+        java.time.LocalDate hoy = java.time.LocalDate.now(ZoneId.of("America/Lima"));
+        assertThat(terminoEl(hoy.minusDays(89), 0)).as("hoy es su dia 90").isNull();
+        assertThat(terminoEl(hoy.minusDays(90), 0)).isEqualTo(hoy.minusDays(1));
+        assertThat(terminoEl(hoy.minusDays(90), 1)).as("el ajuste de dias corre el final").isNull();
+    }
+
+    private java.time.LocalDate terminoEl(java.time.LocalDate inicio, int ajuste) {
+        UserId id = crearUsuario("APRENDIZ", "ACTIVO");
+        entityManager.createNativeQuery("""
+                        INSERT INTO renaser.participantes_programa
+                            (usuario_id, dia_programa, timezone, fecha_inicio, dias_ajuste_programa, programa_activado_en)
+                        VALUES (:id, 90, 'America/Lima', :inicio, :ajuste, now())
+                        """)
+                .setParameter("id", id.value())
+                .setParameter("inicio", inicio)
+                .setParameter("ajuste", ajuste)
+                .executeUpdate();
+        return adapter.resumenDe(id).orElseThrow().terminoEl();
+    }
 }

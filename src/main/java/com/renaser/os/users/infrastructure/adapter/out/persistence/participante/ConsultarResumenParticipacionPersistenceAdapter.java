@@ -464,7 +464,17 @@ class ConsultarResumenParticipacionPersistenceAdapter implements ConsultarResume
         boolean activado = inscrito && fila[8] != null;
         return new ParticipacionPrograma(usuarioId, inscrito, diaPrograma, fechaInicio, zona,
                 FasePrograma.paraDiaPrograma(diaPrograma, duracion), celulaId, mentorId, rol, suspendido, activado,
-                Formacion.desde(String.valueOf(fila[10])), duracion);
+                Formacion.desde(String.valueOf(fila[10])), duracion,
+                activado ? terminoEl(fechaInicio, zona, (Number) fila[9], duracion) : null);
+    }
+
+    /** Spec 065: el último día del programa (inicio + duración + ajuste − 1) si ya quedó atrás en la zona de la persona. */
+    private LocalDate terminoEl(LocalDate fechaInicio, ZoneId zona, Number diasAjuste, int duracion) {
+        if (fechaInicio == null) {
+            return null;
+        }
+        LocalDate ultimo = fechaInicio.plusDays(duracion + diasAjuste.longValue() - 1);
+        return clock.now().atZone(zona).toLocalDate().isAfter(ultimo) ? ultimo : null;
     }
 
     /**

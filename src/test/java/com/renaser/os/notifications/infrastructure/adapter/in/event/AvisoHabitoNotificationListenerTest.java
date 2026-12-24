@@ -39,6 +39,21 @@ class AvisoHabitoNotificationListenerTest {
     @Mock
     private EmitirNotificacionUseCase emitirNotificacionUseCase;
 
+    @Mock
+    private com.renaser.os.notifications.application.services.AvisosDeHabitosTrasTerminar trasTerminar;
+
+    // spec 065 FR-023
+    @Test
+    void conElProgramaTerminadoYLosAvisosApagadosNoSeEmiteNada() {
+        AvisoHabitoDebidoEvent evento = aviso("INICIO", true, 10);
+        org.mockito.Mockito.when(trasTerminar.apagadosPara(evento.participanteId())).thenReturn(true);
+
+        new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(A_LAS_21_EN_LIMA.minusSeconds(60)),
+                trasTerminar).on(evento);
+
+        org.mockito.Mockito.verifyNoInteractions(emitirNotificacionUseCase);
+    }
+
     private static final UUID HABITO = UUID.fromString("0f000000-0000-4000-8000-000000000001");
     /** 20:50 del 5 en Lima: el barrido que emitio el aviso. */
     private static final Instant EMITIDO = Instant.parse("2026-09-06T01:50:00Z");
@@ -46,7 +61,7 @@ class AvisoHabitoNotificationListenerTest {
     private static final Instant A_LAS_21_EN_LIMA = Instant.parse("2026-09-06T02:00:00Z");
 
     private AvisoHabitoNotificationListener listener() {
-        return new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(EMITIDO));
+        return new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(EMITIDO), trasTerminar);
     }
 
     private static AvisoHabitoDebidoEvent aviso(String tipo, Boolean activo, Integer minutos) {
@@ -131,7 +146,7 @@ class AvisoHabitoNotificationListenerTest {
         // Un segundo antes de las 21:00 el aviso sale, y sale con caducidad a las 21:00: el proveedor no lo
         // entrega ni un instante despues de la hora que el aviso dice.
         new AvisoHabitoNotificationListener(emitirNotificacionUseCase,
-                FixedClock.at(A_LAS_21_EN_LIMA.minusSeconds(1))).on(aviso("INICIO", true, 10));
+                FixedClock.at(A_LAS_21_EN_LIMA.minusSeconds(1)), trasTerminar).on(aviso("INICIO", true, 10));
 
         assertThat(venceEnEmitido()).isEqualTo(A_LAS_21_EN_LIMA);
     }
@@ -287,7 +302,7 @@ class AvisoHabitoNotificationListenerTest {
     @Test
     @DisplayName("FR-015: con el momento ya pasado no se emite nada (ni bandeja ni push)")
     void avisoVencidoNoSeEmite() {
-        new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(A_LAS_21_EN_LIMA))
+        new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(A_LAS_21_EN_LIMA), trasTerminar)
                 .on(aviso("INICIO", true, 10));
 
         verifyNoInteractions(emitirNotificacionUseCase);
@@ -297,7 +312,7 @@ class AvisoHabitoNotificationListenerTest {
     @DisplayName("FR-015: un reintento tardio del outbox, media hora despues, tampoco se emite")
     void reintentoTardioNoSeEmite() {
         new AvisoHabitoNotificationListener(emitirNotificacionUseCase,
-                FixedClock.at(A_LAS_21_EN_LIMA.plusSeconds(1800))).on(aviso("POR_VENCER", true, 10));
+                FixedClock.at(A_LAS_21_EN_LIMA.plusSeconds(1800)), trasTerminar).on(aviso("POR_VENCER", true, 10));
 
         verifyNoInteractions(emitirNotificacionUseCase);
     }
@@ -313,7 +328,7 @@ class AvisoHabitoNotificationListenerTest {
     @Test
     @DisplayName("evento anterior a la spec 007 reentregado despues de su hora: no se emite")
     void eventoViejoVencido() {
-        new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(A_LAS_21_EN_LIMA))
+        new AvisoHabitoNotificationListener(emitirNotificacionUseCase, FixedClock.at(A_LAS_21_EN_LIMA), trasTerminar)
                 .on(avisoViejo("INICIO"));
 
         verifyNoInteractions(emitirNotificacionUseCase);

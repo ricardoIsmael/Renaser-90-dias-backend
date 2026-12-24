@@ -22,6 +22,16 @@ resumen queda para después, por decisión suya.
 - **FR-015** Quien está en su programa no ve ningún cambio.
 - **FR-016** Vale para cualquier duración (30, 90, 365). La base admite hasta la semana 53: pasada esa, la semana se estira con el mismo objetivo.
 
+## Hábitos y avisos (D-378)
+
+- **FR-020** Un programa está terminado desde el día siguiente a su último día, en la zona de la persona. La persona sigue en su último día.
+- **FR-021** A quien terminó, sus hábitos se le generan cada día como opcionales.
+- **FR-022** Lo opcional no hecho después del último día no se le muestra como vencido a su mentor ni al líder, ni baja porcentajes.
+- **FR-023** A quien terminó no le salen los avisos automáticos de sus hábitos, incluido el de «Hábito completado».
+- **FR-024** Puede volver a prenderlos; vienen apagados, también para quienes ya habían terminado.
+- **FR-025** El interruptor solo lo ve quien terminó.
+- **FR-026** Quien terminó registra durante todo su día y gana los puntos completos, sin importar la hora de cierre.
+
 ## Lo que no cubre todavía
 
 La pantalla de cierre con el resumen del programa. Nadie vuelve a empezar su programa: quien terminó se queda en su último día, con todo desbloqueado

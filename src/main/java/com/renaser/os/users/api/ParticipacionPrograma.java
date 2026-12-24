@@ -45,6 +45,7 @@ import java.util.UUID;
  * @param suspendido     `usuarios.estado = 'SUSPENDIDO'` — idem
  * @param formacion      `participantes_programa.formacion` (spec 022): la formación en la que hace su programa; la Escuela si no está inscrito
  * @param duracionDias   `participantes_programa.duracion_dias`: SU duración en días (90 o 365); 90 si no está inscrito
+ * @param terminoEl      el último día de su programa SOLO si ya pasó en su zona (spec 065); {@code null} si sigue en él
  * @param activado       `participantes_programa.programa_activado_en IS NOT NULL`. Es distinto
  *                       de {@code inscrito}: una cuenta aprobada tiene fila pero el reloj no
  *                       arranca hasta que firma los Terminos, y el cron nocturno la saltea.
@@ -64,7 +65,24 @@ public record ParticipacionPrograma(
         boolean suspendido,
         boolean activado,
         Formacion formacion,
-        int duracionDias) {
+        int duracionDias,
+        LocalDate terminoEl) {
+
+    /** Firma sin {@code terminoEl}: un programa que todavía no terminó. */
+    public ParticipacionPrograma(UserId participanteId, boolean inscrito, int diaPrograma, LocalDate fechaInicio, ZoneId zona,
+                                 FasePrograma fase, UUID celulaId, UserId mentorId, UserRole rol, boolean suspendido,
+                                 boolean activado, Formacion formacion, int duracionDias) {
+        this(participanteId, inscrito, diaPrograma, fechaInicio, zona, fase, celulaId, mentorId, rol, suspendido, activado,
+                formacion, duracionDias, null);
+    }
+
+    /**
+     * Ya pasó el último día de su programa, en SU zona (spec 065). El propio último día todavía es parte del programa, aunque
+     * {@code programa_completado} se marque ese mismo día.
+     */
+    public boolean programaTerminado() {
+        return terminoEl != null;
+    }
 
     /**
      * Firma de antes de las formaciones (11 campos): una persona sin dato es de la Escuela y su programa dura 90 días (spec 022, FR-018). Se
