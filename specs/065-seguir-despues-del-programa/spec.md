@@ -12,6 +12,17 @@ resumen queda para después, por decisión suya.
 - **FR-005** Al terminar el catálogo la Pastilla vuelve a empezar. Lo respondido antes se conserva.
 - **FR-006** Si no hay audio, la app dice el motivo real.
 
+## Plan (D-377)
+
+- **FR-010** Desde el último día, Plan muestra la semana real del calendario, con su número y su rango, sin rangos al revés.
+- **FR-011** La persona agenda acciones para hoy, mañana y lo que queda de la semana, con las mismas reglas de hora, cupos y puntos que antes.
+- **FR-012** Arma su semana actual y, el domingo, la siguiente. El último día ya puede agendar para el día siguiente.
+- **FR-013** Sus objetivos, su avance y su historia siguen iguales; en el plan del mes, las semanas del programa quedan como pasadas.
+- **FR-014** El camino de Plan no queda vacío y muestra la semana que viene.
+- **FR-015** Quien está en su programa no ve ningún cambio.
+- **FR-016** Vale para cualquier duración (30, 90, 365). La base admite hasta la semana 53: pasada esa, la semana se estira con el mismo objetivo.
+
 ## Lo que no cubre todavía
 
-La pantalla de cierre con el resumen del programa.
+La pantalla de cierre con el resumen del programa. Nadie vuelve a empezar su programa: quien terminó se queda en su último día, con todo desbloqueado
+(decisión del dueño, 2026-12-24). Un segundo programa se verá aparte.
