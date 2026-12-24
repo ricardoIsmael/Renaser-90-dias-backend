@@ -24,6 +24,8 @@ public final class RegistroEspiritu {
     private final RegistroEspirituId id;
     private final UserId participanteId;
     private final int dia;
+    /** Que recorrido del catalogo es (D-376): al terminarlo, la Pastilla vuelve a empezar y lo respondido antes no se pisa. */
+    private final int vuelta;
     private final Instant desbloqueadoEn;
     private final Instant fechaLimite;
     private Instant entregadoEn;
@@ -40,12 +42,17 @@ public final class RegistroEspiritu {
      */
     public static RegistroEspiritu desbloquear(RegistroEspirituId id, UserId participanteId, int dia,
                                                 Instant desbloqueadoEn, Instant fechaLimite, Instant ahora) {
+        return desbloquear(id, participanteId, dia, 1, desbloqueadoEn, fechaLimite, ahora);
+    }
+
+    public static RegistroEspiritu desbloquear(RegistroEspirituId id, UserId participanteId, int dia, int vuelta,
+                                                Instant desbloqueadoEn, Instant fechaLimite, Instant ahora) {
         Objects.requireNonNull(id, "id es obligatorio");
         Objects.requireNonNull(participanteId, "participanteId es obligatorio");
         if (dia < 1 || dia > 90) {
             throw new IllegalArgumentException("Día fuera de rango 1..90: " + dia);
         }
-        return new RegistroEspiritu(id, participanteId, dia, desbloqueadoEn, fechaLimite,
+        return new RegistroEspiritu(id, participanteId, dia, vuelta, desbloqueadoEn, fechaLimite,
                 null, null, EstadoRegistroEspiritu.PENDIENTE, ahora, ahora);
     }
 
@@ -54,8 +61,17 @@ public final class RegistroEspiritu {
                                               Instant desbloqueadoEn, Instant fechaLimite, Instant entregadoEn,
                                               String resumenTexto, EstadoRegistroEspiritu estado, Instant creadoEn,
                                               Instant actualizadoEn) {
-        return new RegistroEspiritu(id, participanteId, dia, desbloqueadoEn, fechaLimite, entregadoEn, resumenTexto,
-                estado, creadoEn, actualizadoEn);
+        return rehydrate(id, participanteId, dia, 1, desbloqueadoEn, fechaLimite, entregadoEn, resumenTexto, estado,
+                creadoEn, actualizadoEn);
+    }
+
+    /** Solo para el adaptador de persistencia. */
+    public static RegistroEspiritu rehydrate(RegistroEspirituId id, UserId participanteId, int dia, int vuelta,
+                                              Instant desbloqueadoEn, Instant fechaLimite, Instant entregadoEn,
+                                              String resumenTexto, EstadoRegistroEspiritu estado, Instant creadoEn,
+                                              Instant actualizadoEn) {
+        return new RegistroEspiritu(id, participanteId, dia, vuelta, desbloqueadoEn, fechaLimite, entregadoEn,
+                resumenTexto, estado, creadoEn, actualizadoEn);
     }
 
     /**
