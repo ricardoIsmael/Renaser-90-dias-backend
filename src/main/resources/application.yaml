@@ -329,6 +329,13 @@ renaser:
   # Spec 041 (D-322): YCloud (WhatsApp Business). Ninguna clave va en el repositorio: llegan por variable de entorno cargada desde SSM. Sin api-key, numero-emisor y
   # plantilla el canal de WhatsApp no hace nada y el chat sigue funcionando; sin webhook-secreto el webhook no procesa nada.
   whatsapp:
+    # Spec 064 (D-374): quien manda los WhatsApp, `ycloud` o `aws`. Con `aws` se ignoran api-key, webhook-secreto y numero-emisor.
+    proveedor: ${WHATSAPP_PROVEEDOR:ycloud}
+    aws:
+      # El id del numero en AWS (phone-number-id-…). Sin claves: las credenciales son las del rol de la instancia.
+      numero-id: ${WHATSAPP_AWS_NUMERO_ID:}
+      meta-api-version: ${WHATSAPP_AWS_META_API_VERSION:v23.0}
+      region: ${AWS_REGION:us-east-1}
     api-key: ${WHATSAPP_API_KEY:}
     webhook-secreto: ${WHATSAPP_WEBHOOK_SECRETO:}
     numero-emisor: ${WHATSAPP_NUMERO_EMISOR:}
