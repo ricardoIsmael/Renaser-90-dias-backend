@@ -59,7 +59,7 @@ public record FechasPlanificables(LocalDate desde, LocalDate hasta) {
     private static LocalDate hastaCuando(LocalDate hoy, SemanaPrograma semanas) {
         LocalDate finDeLaSemana = semanas.limites(semanas.numeroSemanaParaFecha(hoy)).fin();
         LocalDate manana = hoy.plusDays(1);
-        boolean mananaEmpiezaOtraSemana = manana.isAfter(finDeLaSemana) && !manana.isAfter(semanas.finDelPrograma());
+        boolean mananaEmpiezaOtraSemana = manana.isAfter(finDeLaSemana) && semanas.admiteDia(manana);
         return mananaEmpiezaOtraSemana ? manana : finDeLaSemana;
     }
 

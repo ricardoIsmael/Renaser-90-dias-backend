@@ -250,9 +250,9 @@ public class DashboardRocasService implements ConsultarDashboardRocasUseCase {
         boolean ventanaDiariaAbierta = VentanaPlanificacionDiaria.abierta(ahora, zona);
         LocalDate manana = ahora.atZone(zona).toLocalDate().plusDays(1);
         int semanaManana = semanas.numeroSemanaParaFecha(manana);
-        /* Pasado el dia 90 la semana se acota a la 13 (D-192, D-203) y "manana" tendria objetivo semanal,
-           pero ya no es un dia del programa: FechasPlanificables lo rechazaria al guardar. */
-        boolean tieneSemanalParaManana = !manana.isAfter(semanas.finDelPrograma())
+        /* La misma regla que FechasPlanificables: si el plan de "manana" se rechazaria al guardar, no se ofrece.
+           Desde el ultimo dia las semanas continuan (D-377), asi que "manana" tiene la suya. */
+        boolean tieneSemanalParaManana = semanas.admiteDia(manana)
                 && !rocasSemanalesUseCase.misRocasSemanales(actorId, semanaManana).isEmpty();
         boolean puedeCrearPlanDiario = rocasDesbloqueadas && ventanaDiariaAbierta && tieneSemanalParaManana;
         boolean planificacionSemanalTardia = !VentanaPlanificacionSemanal.abierta(ahora, zona);

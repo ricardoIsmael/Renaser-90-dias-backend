@@ -36,6 +36,11 @@ import java.util.Objects;
  * <p><b>Agregado 2026-10-31 (spec 026, pedido del coordinador tras la 022).</b> Todo lo dicho de «13 semanas» y «el día 90» es el programa de 90 días. Con la
  * duración propia de cada persona ({@code participantes_programa.duracion_dias}: 90 o 365) la última semana es {@code duración / 7 + 1} (13 o 53) y termina
  * en su último día; la semana 1 y la regla de lunes a domingo no cambian.
+ *
+ * <p><b>Agregado 2026-12-24 (D-377, decisión del dueño): quien termina su programa sigue usando Plan.</b> Solo en la vista
+ * {@link #siguiendoDespuesDelFinal} (desde el último día) las semanas continúan sin recortarse en el fin: la que sigue a la última empieza
+ * al día siguiente del último día y llega a su domingo, y de ahí en adelante van de lunes a domingo. Es la misma numeración de
+ * {@code CalendarioDelAnalisis}. Tope: {@link #MAXIMA_SEMANA} (lo que admite la base); la semana tope se estira hasta el domingo de hoy.
  */
 public final class SemanaPrograma {
 
@@ -52,8 +57,15 @@ public final class SemanaPrograma {
     private final LocalDate lunesDeLaSemanaUno;
     private final int duracion;
     private final int ultimaSemana;
+    /** «Hoy» de quien ya llegó a su último día y sigue (D-377); {@code null} mientras el programa está en curso. */
+    private final LocalDate sigueHasta;
 
     private SemanaPrograma(LocalDate primerDia, int duracion) {
+        this(primerDia, duracion, null);
+    }
+
+    private SemanaPrograma(LocalDate primerDia, int duracion, LocalDate sigueHasta) {
+        this.sigueHasta = sigueHasta;
         this.primerDia = Objects.requireNonNull(primerDia, "primerDia es obligatorio");
         this.lunesDeLaSemanaUno = primerDia.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         this.duracion = DuracionDelPrograma.validar(duracion);
@@ -77,6 +89,23 @@ public final class SemanaPrograma {
      */
     public static SemanaPrograma desde(LocalDate primerDia, int duracion) {
         return new SemanaPrograma(primerDia, duracion);
+    }
+
+    /**
+     * Las semanas vistas desde {@code hoy}: si ya es el último día del programa o después, continúan (D-377); antes, son estas mismas.
+     */
+    public SemanaPrograma siguiendoDespuesDelFinal(LocalDate hoy) {
+        return hoy.isBefore(finDelPrograma()) ? this : new SemanaPrograma(primerDia, duracion, hoy);
+    }
+
+    /** Ya llegó al último día y las semanas continúan. */
+    public boolean sigueDespuesDelFinal() {
+        return sigueHasta != null;
+    }
+
+    /** Si {@code fecha} no queda cerrada por el fin del programa: hasta el último día mientras está en curso; después, cualquiera. */
+    public boolean admiteDia(LocalDate fecha) {
+        return sigueDespuesDelFinal() || !fecha.isAfter(finDelPrograma());
     }
 
     /**
@@ -108,12 +137,21 @@ public final class SemanaPrograma {
         return primerDia.plusDays(duracion - 1L);
     }
 
+    /** El lunes de la semana calendario del primer día que sigue al programa: de ahí cuentan las semanas de después. */
+    private LocalDate lunesDespuesDelFinal() {
+        return finDelPrograma().plusDays(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
     /**
      * La semana (1 a 13) de {@code fecha}: cuántos lunes pasaron desde la semana del día 1. Lo anterior al
      * día 1 cuenta como la 1, y todo lo que va del lunes de la 13 en adelante (incluido lo que queda después
      * del día 90) como la 13.
      */
     public int numeroSemanaParaFecha(LocalDate fecha) {
+        if (sigueDespuesDelFinal() && fecha.isAfter(finDelPrograma())) {
+            long despues = Math.floorDiv(ChronoUnit.DAYS.between(lunesDespuesDelFinal(), fecha), DIAS_POR_SEMANA);
+            return (int) Math.min(ultimaSemana + 1L + despues, MAXIMA_SEMANA);
+        }
         long lunesTranscurridos = Math.floorDiv(ChronoUnit.DAYS.between(lunesDeLaSemanaUno, fecha), DIAS_POR_SEMANA);
         return Math.clamp(lunesTranscurridos + 1, 1, ultimaSemana());
     }
@@ -123,10 +161,37 @@ public final class SemanaPrograma {
      * empieza su lunes y termina el día 90, sume los días que sume.
      */
     public LimitesSemana limites(int numeroSemana) {
-        int semana = Math.clamp(numeroSemana, 1, ultimaSemana());
+        int tope = sigueDespuesDelFinal() ? MAXIMA_SEMANA : ultimaSemana();
+        int semana = Math.clamp(numeroSemana, 1, tope);
+        if (sigueDespuesDelFinal() && semana >= ultimaSemana() && (semana > ultimaSemana() || semana == MAXIMA_SEMANA)) {
+            return limitesDespuesDelFinal(semana);
+        }
         LocalDate lunes = lunesDeLaSemanaUno.plusWeeks(semana - 1L);
         LocalDate inicio = semana == 1 ? primerDia : lunes;
         LocalDate fin = semana == ultimaSemana() ? finDelPrograma() : lunes.plusDays(DIAS_POR_SEMANA - 1L);
+        return new LimitesSemana(inicio, fin);
+    }
+
+    /**
+     * Las semanas que siguen al programa. La tope ({@link #MAXIMA_SEMANA}) termina el domingo de hoy si ya la pasó: nunca un rango
+     * al revés. En un programa cuya última semana YA es la tope (365 días), es esa misma, estirada.
+     */
+    private LimitesSemana limitesDespuesDelFinal(int semana) {
+        LocalDate inicio;
+        LocalDate fin;
+        if (semana > ultimaSemana()) {
+            LocalDate lunes = lunesDespuesDelFinal().plusWeeks(semana - ultimaSemana() - 1L);
+            LocalDate primeroDespues = finDelPrograma().plusDays(1);
+            inicio = lunes.isBefore(primeroDespues) ? primeroDespues : lunes;
+            fin = lunes.plusDays(DIAS_POR_SEMANA - 1L);
+        } else {
+            inicio = lunesDeLaSemanaUno.plusWeeks(semana - 1L);
+            fin = finDelPrograma();
+        }
+        LocalDate domingoDeHoy = sigueHasta.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+        if (semana == MAXIMA_SEMANA && domingoDeHoy.isAfter(fin)) {
+            fin = domingoDeHoy;
+        }
         return new LimitesSemana(inicio, fin);
     }
 
@@ -141,7 +206,9 @@ public final class SemanaPrograma {
             return 1;
         }
         int semana = numeroSemanaParaFecha(hoy);
-        return hoy.getDayOfWeek() == DayOfWeek.SUNDAY ? Math.min(semana + 1, ultimaSemana()) : semana;
+        // Sigue después del final solo desde el último día: lo planificado sin red un domingo anterior se mide como antes.
+        int tope = sigueDespuesDelFinal() && !hoy.isBefore(finDelPrograma()) ? MAXIMA_SEMANA : ultimaSemana();
+        return hoy.getDayOfWeek() == DayOfWeek.SUNDAY ? Math.min(semana + 1, tope) : semana;
     }
 
     public record LimitesSemana(LocalDate inicio, LocalDate fin) {

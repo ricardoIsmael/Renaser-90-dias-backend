@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 
@@ -39,7 +40,8 @@ class ProgresoParticipanteRocksTest {
     /**
      * El punto 4 de D-203: para quien NO tiene ajuste, en cualquier estado —antes del día 1, en curso, en el
      * día 90 o ya graduado—, el ancla es el Día 1 y cada fecha cae en la misma semana que en producción (y lo
-     * que allí era 14 o más, en la 13). Con el ancla de D-192 ({@code hoy − (día − 1)}) fallaba para el
+     * que allí era 14 o más, en la 13). Desde el último día, las fechas que siguen al programa van a sus propias
+     * semanas (D-377); las del programa no se mueven. Con el ancla de D-192 ({@code hoy − (día − 1)}) fallaba para el
      * graduado: el ancla se corría un día por cada día que pasaba (E-339).
      */
     @Test
@@ -62,9 +64,19 @@ class ProgresoParticipanteRocksTest {
                 .isEqualTo(inicio);
         for (int offset = -7; offset <= 110; offset++) {
             LocalDate fecha = inicio.plusDays(offset);
+            LocalDate dia90 = inicio.plusDays(89);
+            int esperada = !hoy.isBefore(dia90) && fecha.isAfter(dia90)
+                    ? semanaDespuesDelPrograma(dia90, fecha)
+                    : Math.min(CuentaDeSemanasDeProduccion.numeroSemanaParaFecha(inicio, fecha), 13);
             assertThat(semanas.numeroSemanaParaFecha(fecha)).as("inicio %s, hoy %s, fecha %s", inicio, hoy, fecha)
-                    .isEqualTo(Math.min(CuentaDeSemanasDeProduccion.numeroSemanaParaFecha(inicio, fecha), 13));
+                    .isEqualTo(esperada);
         }
+    }
+
+    /** 14 desde el día siguiente al último hasta su domingo, y una más cada lunes. */
+    private static int semanaDespuesDelPrograma(LocalDate dia90, LocalDate fecha) {
+        LocalDate lunes = dia90.plusDays(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return 14 + (int) (ChronoUnit.DAYS.between(lunes, fecha) / 7);
     }
 
     /**
@@ -77,7 +89,8 @@ class ProgresoParticipanteRocksTest {
         LocalDate primerInicio = LocalDate.of(2026, 5, 4);
         for (int desplazamiento = 0; desplazamiento < 14; desplazamiento++) {
             LocalDate inicio = primerInicio.plusDays(desplazamiento);
-            for (int offsetDeHoy = -6; offsetDeHoy <= 100; offsetDeHoy++) {
+            // Hasta la víspera del último día: desde ahí las semanas continúan (D-377, SemanasDespuesDelProgramaTest).
+            for (int offsetDeHoy = -6; offsetDeHoy <= 88; offsetDeHoy++) {
                 LocalDate hoy = inicio.plusDays(offsetDeHoy);
                 int nueva = conDiaUno(inicio, hoy, 0).semanas(hoy).orElseThrow().semanaAPlanificar(hoy);
                 int enProduccion = CuentaDeSemanasDeProduccion.semanaAPlanificar(inicio, hoy);
