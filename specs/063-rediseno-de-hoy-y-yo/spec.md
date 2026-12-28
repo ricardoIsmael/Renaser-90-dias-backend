@@ -14,7 +14,7 @@ Ajustes se sigue pudiendo hacer, en cada rol y en cada estado (sin programa, Dí
 ## Requisitos funcionales
 
 - **FR-001**: la barra de pestañas es una píldora flotante, igual en las cinco pestañas; nunca tapa contenido y se sigue escondiendo al desplazar.
-- **FR-002**: la pestaña abierta se distingue por color, por el nombre en negrita y por un punto dorado debajo, sin fondo detrás del ícono.
+- **FR-002**: la pestaña abierta se distingue por color y por el nombre en negrita, sin punto ni fondo detrás del ícono (el punto se quitó el 2026-12-28).
 - **FR-003**: Áureo dorado tiene seis gestos (reposo, saluda, escucha, piensa, habla, celebra), con gorro en la temporada de Navidad; con «reducir
   movimiento» hace cada gesto una vez en su sitio y queda en la foto (hasta la 1.8.1 era siempre foto, y en los teléfonos con las animaciones apagadas la
   app se veía plana). Solo uno se mueve por pantalla.
