@@ -14,9 +14,10 @@ Ajustes se sigue pudiendo hacer, en cada rol y en cada estado (sin programa, Dí
 ## Requisitos funcionales
 
 - **FR-001**: la barra de pestañas es una píldora flotante, igual en las cinco pestañas; nunca tapa contenido y se sigue escondiendo al desplazar.
-- **FR-002**: la pestaña abierta se distingue por color, por el nombre en negrita y por un punto dorado debajo, sin fondo detrás del ícono.
+- **FR-002**: la pestaña abierta se distingue por color y por el nombre en negrita, sin punto ni fondo detrás del ícono (el punto se quitó el 2026-12-28).
 - **FR-003**: Áureo dorado tiene seis gestos (reposo, saluda, escucha, piensa, habla, celebra), con gorro en la temporada de Navidad; con «reducir
-  movimiento» es una foto fija y solo uno se mueve por pantalla.
+  movimiento» hace cada gesto una vez en su sitio y queda en la foto (hasta la 1.8.1 era siempre foto, y en los teléfonos con las animaciones apagadas la
+  app se veía plana). Solo uno se mueve por pantalla.
 - **FR-004**: la Bienvenida aparece una vez al día, la primera vez que la persona abre la app en Hoy: fecha, hora, Áureo, la frase del día, «Hablar con
   SER» y «Desliza para empezar» (también se toca). No aparece al llegar desde un aviso, una alarma o un enlace, ni tapa el Código Renaser.
 - **FR-005**: la cabecera de Hoy muestra Áureo, la fecha, los hábitos registrados de hoy sobre el total y el acceso al chat de SER.
@@ -36,6 +37,11 @@ Ajustes se sigue pudiendo hacer, en cada rol y en cada estado (sin programa, Dí
   calcula y las semanas cerradas; el dibujo es Áureo y su gesto acompaña el color sin burlarse.
 - **FR-015**: El Método conserva sus cuatro fases, los días de cada una según la formación, sus textos y el animal que Administración haya configurado.
 - **FR-016**: las ilustraciones de las fases comparten el estilo de Áureo; si Administración puso su propia imagen, manda la suya.
+- **FR-018** (pedido del dueño, 2026-12-28): cada gesto de Áureo sale por algo que pasa. En la Bienvenida saluda y después celebra si ayer se cumplió todo,
+  o piensa si hoy no hay acciones armadas; en Hoy saluda al entrar y celebra al cumplir; en Plan piensa si falta armar la semana y celebra al cumplir una
+  acción; en el 80/20 piensa.
+- **FR-019** (igual pedido): Hoy, Plan y Entrenar entran escalonados una sola vez por apertura de la app, nunca al volver a la pestaña ni al refrescar, y el
+  contenido se ve aunque la animación no corra.
 - **FR-017**: todo funciona en claro y oscuro, de 320 dp a tableta y con letra 1,3, sin texto cortado, y cada control mide al menos 44–48 dp.
 
 ## Lo que no cubre
