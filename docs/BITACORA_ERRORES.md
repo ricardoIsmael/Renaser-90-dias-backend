@@ -16502,3 +16502,16 @@ recibía ninguno. La app tenía un solo texto para todos los casos sin audio.
 
 **Para que no vuelva.** `EspirituServiceTest`: abierta de noche vence al terminar el día, perder uno no deja sin audio, empieza por el 1 en los días 16, 53 y 90, y vuelve a
 empezar al terminar el catálogo.
+
+## E-714 · La API mandaba el JSON sin comprimir: los horarios pesaban 40 KB en vez de 2 y frenaban Entrenar con mala señal (issue #240, 2026-12-28)
+
+**Síntoma.** «Con poca conexión se demora en cargar Muro, Plan y Entrenar». En 3G simulado, `GET /habit-preferences` tardaba 992 ms y el servidor ponía ~10.
+
+**Causa.** Spring Boot trae `server.compression` apagada y nadie la prendió. CloudFront tampoco comprime la API: tiene `Compress` marcado, pero la política
+`CachingDisabled` lo anula. Los tiempos del servidor estaban bien (producción, 24 al 28/12: p50 17 ms, p95 69 ms), así que mirando solo el servidor no se veía.
+
+**Arreglo.** `server.compression` para `application/json` desde 2 KB, en `application.yaml`. CloudFront deja pasar lo que ya viene comprimido. El chat de SER
+(`text/event-stream`) queda fuera. Se apaga con `COMPRIMIR_RESPUESTAS=false`. Emulador, 3G, una vuelta: la espera de red de Entrenar, de 1.448 a 727 ms.
+
+**Para que no vuelva.** `RespuestasComprimidasTest`: contra un Tomcat real y con el `application.yaml` de main, el JSON grande sale con gzip y con los mismos datos, quien no
+lo pide lo recibe igual que antes y el stream no se comprime. Al medir velocidad se mira también el peso de cada respuesta, no solo los milisegundos del servidor.

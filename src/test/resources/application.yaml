@@ -194,3 +194,8 @@ renaser:
 # defecto de Spring y no con el de produccion. `CabecerasReenviadasTest` comprueba que los dos digan lo mismo.
 server:
   forward-headers-strategy: none
+  # Espeja el bloque de main: la suite corre con las respuestas comprimidas como en produccion (solo para quien manda Accept-Encoding).
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB

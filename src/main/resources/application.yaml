@@ -930,6 +930,14 @@ springdoc:
 
 server:
   forward-headers-strategy: none
+  # Las respuestas JSON salen comprimidas con gzip a quien lo acepta (los telefonos y los navegadores lo piden solos). CloudFront
+  # no comprime la API: su politica de cache es CachingDisabled, que apaga la compresion aunque `Compress` este marcado, y deja
+  # pasar tal cual lo que ya viene comprimido. `GET /habit-preferences` baja de ~40 KB a ~2 KB. El chat de SER (text/event-stream) no
+  # se comprime: retendria los trozos. Se apaga con COMPRIMIR_RESPUESTAS=false.
+  compression:
+    enabled: ${COMPRIMIR_RESPUESTAS:true}
+    mime-types: application/json
+    min-response-size: 2KB
 
 # Actuator y metricas: en actuator.yaml (D-237), importado arriba. Ahi esta tambien el razonamiento
 # de la auditoria OUT-2 que vivia aca, y por que todo actuator paso al puerto de administracion 8091.
