@@ -16515,3 +16515,25 @@ empezar al terminar el catálogo.
 
 **Para que no vuelva.** `RespuestasComprimidasTest`: contra un Tomcat real y con el `application.yaml` de main, el JSON grande sale con gzip y con los mismos datos, quien no
 lo pide lo recibe igual que antes y el stream no se comprime. Al medir velocidad se mira también el peso de cada respuesta, no solo los milisegundos del servidor.
+
+## E-715 · La alarma seguía muda después de subir el volumen (issue #375 del frontend, 2026-12-29)
+
+**Síntoma.** Con el volumen de alarma en 0 salía la pantalla sin sonido; al subirlo con los botones seguía sin oírse.
+
+**Causa.** Tres cosas juntas: Android no arranca el sonido de un aviso publicado en 0 ni lo reintenta; los botones movían el volumen de la música; y, aunque muevan el de la
+alarma, Android toma un botón de volumen como «ya la escuché» y calla el aviso.
+
+**Arreglo.** Spec 062 FR-034: la pantalla mueve el volumen de alarma, avisa si está en 0 y retoma la alarma que se calló sola.
+
+**Para que no vuelva.** El primer arreglo cubría solo el volumen en 0 y sus pruebas pasaban; falló al apretar los botones de verdad. Lo que suena se comprueba mirando si está
+sonando (`dumpsys audio`), no solo si subió el volumen. `pantallaDeAlarmaNativa.test.ts`.
+
+## E-716 · Áureo se veía pixelado en los teléfonos (issue #371 del frontend, 2026-12-29)
+
+**Síntoma.** La mascota salía borrosa en Android; en las capturas del emulador reducidas no se notaba.
+
+**Causa.** Los dibujos estaban a la mitad del tamaño al que se muestran en una pantalla de 2,6 o 3 píxeles por punto.
+
+**Arreglo.** Dibujos a 640 px en AVIF: más nítidos y 5 MB en vez de 17.
+
+**Para que no vuelva.** La app tiene una prueba del tamaño mínimo y del peso de los dibujos de Áureo.

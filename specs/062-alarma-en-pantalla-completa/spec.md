@@ -60,8 +60,13 @@ Una notificación se pasa por alto. La persona programa la alarma para levantars
 - **FR-032** Apagar la alarma no es cumplir: al deslizar queda un aviso callado, «Te falta registrar: Jugo verde», que lleva al registro. Se va solo al cumplirlo, al cerrar sesión o al día siguiente. El recordatorio de antes de lo mismo se quita.
 - **FR-033** «Activa tus alarmas» (FR-029) sale solo si el teléfono dice dos veces seguidas que falta un permiso. Si la persona ya fue al ajuste y el teléfono sigue diciendo que falta, puede tocar «Ya lo activé»: no se le vuelve a pedir, salvo que el sistema llegue a verlo activo y después no.
 
+### No se queda muda al tocar el volumen (error que encontró el dueño, 2026-12-29)
+
+- **FR-034** En Android, con la pantalla de la alarma abierta, los botones de volumen mueven el volumen de alarma. Si está en 0 o casi, la pantalla lo dice («Tu volumen de alarma está en 0. Súbelo con los botones.»). Si la alarma se calló sin que la persona la atendiera (se abrió en 0, o Android la calló al apretar un botón de volumen), vuelve a sonar al segundo.
+
 ## Casos de borde
 
+- «No molestar» con las alarmas silenciadas y el teléfono bloqueado: Android no deja abrir la pantalla. En uso, se abre con el aviso de volumen en 0 y suena al recuperarlo.
 - Teléfono desbloqueado y en uso: Android muestra un aviso flotante en vez de la pantalla; al tocarlo se abre la pantalla.
 - Reiniciar el teléfono dentro de los 5 minutos de una pospuesta: la pospuesta se pierde.
 
