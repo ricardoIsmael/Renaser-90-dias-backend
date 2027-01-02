@@ -20,6 +20,18 @@ Reemplaza el dibujo de la spec 063 (FR-003, «Áureo dorado»). Lo demás de la 
 - **FR-012** Las celebraciones de Plan (los 12 videos del cierre de semana y del fin del programa) muestran a «Llama», con la misma escena, duración y música.
 - **FR-011** En la web SER es el mismo y se mueve igual.
 
+## Las manos y el espejo
+
+Pedido del dueño (2027-01-02), con la idea de un colega: «que la gente ponga sus manos y les genere calor», «también un espejo»; y después: «aplica las animaciones de las manos y el espejo en el
+muñeco». Van en la Bienvenida de Hoy, donde SER sale grande.
+
+- **FR-013** Con las manos quietas sobre SER, el calor sube: las mira, cierra los ojos, abre las alas, su llama crece, brilla y suelta brasas, y el teléfono late más rápido mientras más calor. Con
+  dos manos sube antes. Al soltar se enfría de a pocos.
+- **FR-014** Si el dedo se mueve, SER es un espejo: copia el movimiento; con dos dedos, cada uno levanta un ala.
+- **FR-015** Un toque corto sigue saludando. Con la voz abierta o con «reducir movimiento» solo queda el toque. Una línea debajo de SER invita a poner las manos y dice lo que va pasando.
+
+Un teléfono no se calienta a pedido: el calor es luz, movimiento y latido, y así se lo cuenta al dueño.
+
 ## Criterios de éxito
 
 - **SC-001** Los dibujos de SER dejan de pesar 5,3 MB (26 archivos): no queda ninguno en `assets/aureo/`.
@@ -28,4 +40,4 @@ Reemplaza el dibujo de la spec 063 (FR-003, «Áureo dorado»). Lo demás de la 
 
 ## Lo que no cubre todavía
 
-«Manos y calor» y «Espejo», dos ideas de un colega del dueño que están en el mockup: falta que el dueño decida si van y en qué pantalla. Cuando se decidan se agregan al mismo motor.
+El espejo del ánimo («¿Cómo llegas?»: cansado, preocupado, tranquilo, con todo), que está en el mockup: pide botones nuevos en la Bienvenida y falta que el dueño los vea ahí.
