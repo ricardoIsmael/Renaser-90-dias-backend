@@ -17,6 +17,7 @@ Reemplaza el dibujo de la spec 063 (FR-003, «Áureo dorado»). Lo demás de la 
 - **FR-008** Donde es chico o ya hay otro vivo va la foto fija. Nunca queda un hueco: la foto está hasta que el dibujo vivo aparece, y también si el teléfono no pudiera dibujarlo.
 - **FR-009** Fuera de la vista (otra pestaña, app en segundo plano) deja de dibujarse.
 - **FR-010** El ala levantada no tapa los ojos, y el salto y el saludo no salen cortados.
+- **FR-012** Las celebraciones de Plan (los 12 videos del cierre de semana y del fin del programa) muestran a «Llama», con la misma escena, duración y música.
 - **FR-011** En la web SER es el mismo y se mueve igual.
 
 ## Criterios de éxito
