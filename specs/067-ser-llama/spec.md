@@ -32,6 +32,8 @@ muñeco». Van en la Bienvenida de Hoy, donde SER sale grande.
 
 Un teléfono no se calienta a pedido: el calor es luz, movimiento y latido, y así se lo cuenta al dueño.
 
+- **FR-016** (pedido del dueño, 2027-01-02) Plan no dibuja el SER flotante: se entra por el globo de la cabecera, como en las demás pestañas.
+
 ## Criterios de éxito
 
 - **SC-001** Los dibujos de SER dejan de pesar 5,3 MB (26 archivos): no queda ninguno en `assets/aureo/`.
